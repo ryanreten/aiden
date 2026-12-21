@@ -5,6 +5,8 @@ import * as V from './visuals.js';
 import { HEROES } from './heroes.js';
 import { LIGHT, CAMFADE } from './toy.js';
 import { actx, sfx, setSfxVolume } from './sfx.js';
+import { inkWord } from './inkwords.js';
+import { goal, goalsStart, goalsTick, goalsEnd } from './rush.js';
 // Playable roster = the six original heroes (each has 2 colour variants)
 const HERO_KEYS = HEROES.map(h => h.key);
 const HERO_NAME = Object.fromEntries(HEROES.map(h => [h.key, h.name]));
@@ -102,7 +104,7 @@ const S = {
 };
 
 function loadMode() {
-  try { const m = localStorage.getItem('abr-mode'); if (m === 'arena' || m === 'classic') return m; } catch (e) { /* storage unavailable */ }
+  try { const m = localStorage.getItem('abr-mode'); if (m === 'arena' || m === 'classic' || m === 'mini') return m; } catch (e) { /* storage unavailable */ }
   return 'classic';
 }
 
@@ -618,6 +620,14 @@ function dmgNum(pos, amt, kind, vid) {
   S.dmgEls.push(rec);
   S.dmgMerge = vid ? { vid, kind, rec } : null;
 }
+// personal goals (rush.js): solo tests do not count
+function partyGoal(k, n) { if (S.goalsOn && goal(k, n)) sfx.fanfare(); }
+// COMIC INK word burst beside a hit (POW / BONK / KRAK / POPPED / CRUNCH): projects the world point, inkwords.js decides if and where it shows
+function inkAt(kind, pos, o) {
+  _np.copy(pos).project(camera);
+  if (!(_np.z <= 1)) return;
+  inkWord(kind, (_np.x * 0.5 + 0.5) * innerWidth, (-_np.y * 0.5 + 0.5) * innerHeight, o);
+}
 function updateDmgNums(dt) {
   for (let i = S.dmgEls.length - 1; i >= 0; i--) {
     const n = S.dmgEls[i];
@@ -689,6 +699,7 @@ if (modeEl) {
   [
     { id: 'classic', label: 'Classic BR', sub: 'Solid island & the Gloom' },
     { id: 'arena', label: 'Tile Arena', sub: 'Collapsing floor' },
+    { id: 'mini', label: 'INK RUSH', sub: '3-minute mini royale' },
   ].forEach(md => {
     const d = document.createElement('div');
     d.className = 'c'; d.dataset.mode = md.id;
@@ -1958,6 +1969,7 @@ socket.on('matchStart', (m) => {
     S.me.yaw = Math.atan2(mine[0], mine[1]);
     S.me.pitch = -0.1;
     S.me.alive = true; S.me.hp = 100; S.me.sh = 0; S.me.crown = false; S.me.glideT = 0;
+    if (S.matchMode === 'mini') { clearBus(); S.me.onGround = true; S.me.sky = null; S.me.airT = 0; camState.py = null; } // INK RUSH: no blimp, you start on your spawn
     S.slot = 0;
   } else S.me.alive = false;
   S.spectating = null;
@@ -1971,6 +1983,7 @@ socket.on('phase', (m) => {
   S.phase = m.phase;
   if (m.phase === 'PLAYING') {
     sfx.go();
+    S.goalsOn = !m.solo; if (S.goalsOn) goalsStart();
     if (m.bus) {
       S.bus = { sx: m.bus.sx, sz: m.bus.sz, ex: m.bus.ex, ez: m.bus.ez, y: m.bus.y, dur: m.bus.dur,
         t0Local: performance.now() - ((m.now || 0) - (m.busT0 || 0)) };
@@ -1986,7 +1999,8 @@ socket.on('phase', (m) => {
         camState.py = null;
       }
     }
-    showBanner('All aboard the Party Blimp!', 'Look around with the mouse, jump when you are ready', 2300); // style4 X3: 2.3 s (was 3.2), and body[data-ab] lifts banners above the blimp
+    if (m.bus) showBanner('All aboard the Party Blimp!', 'Look around with the mouse, jump when you are ready', 2300); // style4 X3: 2.3 s (was 3.2), and body[data-ab] lifts banners above the blimp
+    else showBanner('INK RUSH!', 'Grab a weapon: the circle closes fast', 2300);
     if (!S.locked && S.view === 'match') $('clickToPlay').classList.remove('hidden');
   } else if (m.phase === 'LOBBY') {
     clearBus();
@@ -2161,13 +2175,15 @@ socket.on('dmg', (m) => {
     if (m.sa > 0) dmgNum(p, m.sa, head && !(m.ha > 0) ? 'head' : 'shield', m.to);
     if (m.ha > 0) dmgNum(_b.copy(p).add(_c.set(0, 0.35, 0)), m.ha, head ? 'head' : 'hp', m.to);
     hitMarker(false, head);
+    partyGoal('dmg', (m.sa || 0) + (m.ha || 0)); if (head) partyGoal('head');
+    inkAt(cracked ? 'shield' : head ? 'head' : 'hit', p, { id: m.to, amt: (m.sa || 0) + (m.ha || 0) });
     if (cracked) { sfx.shieldBreak(); if (V.fx && V.fx.ring) V.fx.ring(p.clone().setY(Math.max(0.2, p.y - 0.8)), 0x5fd0ff); }
     else if (head) sfx.head(); else sfx.hit();
   }
 });
 
 socket.on('whit', (m) => {
-  if (m.by === S.id) { dmgNum(_a.fromArray(m.p), m.amt, 'wall', m.key); hitMarker(false, false, true); }
+  if (m.by === S.id) { dmgNum(_a.fromArray(m.p), m.amt, 'wall', m.key); hitMarker(false, false, true); S.inkWall = { key: m.key, at: performance.now() }; }
   V.fx.sparks(_a.fromArray(m.p), 0xc98a4b, 6);
   wallHitSound(m);
 });
@@ -2187,6 +2203,9 @@ socket.on('elim', (m) => {
   if (m.by === S.id && m.victim !== S.id) {
     S.elims++;
     hitMarker(true);
+    inkAt('elim', p);
+    if (V.inkImpact) V.inkImpact();
+    partyGoal('elim'); if (S.ks.n > 1) partyGoal('streak', S.ks.n);
     sfx.killChime(S.ks.n);
     showElimToast(m, edist); // styleS3: "Eliminated <name>" card with distance + weapon (replaces the big banner)
   }
@@ -2196,6 +2215,7 @@ socket.on('elim', (m) => {
 
 socket.on('build', (m) => {
   addBuild(m);
+  if (m.by === S.id) partyGoal('build');
   const b = S.builds.get(m.key);
   if (b) startPop(b); // live placements pop in (0.7 -> 1 over 120 ms); builds from the welcome list appear at once
   const predicted = m.by === S.id && S.predPlace && S.predPlace.key === m.key && performance.now() - S.predPlace.at < 700; // my own placement already played its sound at the click
@@ -2225,6 +2245,7 @@ socket.on('unbuild', (m) => {
   const b = S.builds.get(m.key);
   if (b) {
     V.fx.sparks(b.mesh.position, 0xc98a4b, 20);
+    if (S.inkWall && S.inkWall.key === m.key && performance.now() - S.inkWall.at < 1500) inkAt('build', b.mesh.position); // only a build I just broke
     const d = b.mesh.position.distanceTo(camera.position);
     if (d < 45) sfx.breakImpact(b.mat, Math.max(0.25, 1 - d / 55)); // splinter / crumble / clang by material
   }
@@ -2234,7 +2255,7 @@ socket.on('unbuild', (m) => {
 socket.on('chest', (m) => {
   const c = S.chests.get(m.id);
   if (c) { V.setChestOpen(c, true); V.fx.confetti(_a.copy(c.userData.wpos || c.position).add(_b.set(0, 1, 0)), 40); }
-  if (m.by === S.id) { sfx.chime(); showToast(m.shield ? '+50 wood, ammo and +50 shield!' : '+50 wood and ammo!'); }
+  if (m.by === S.id) { partyGoal('chest'); sfx.chime(); showToast(m.shield ? '+50 wood, ammo and +50 shield!' : '+50 wood and ammo!'); }
   if (m.arc) {
     if (m.by === S.id) {
       showBanner('BIRTHDAY GOLD!', 'You found the Arc Blaster. Check your hotbar.', 3500, '', 3); // style2V3: top tier is Birthday Gold now (was LEGENDARY!)
@@ -2276,6 +2297,8 @@ function onDrop(m) {
 socket.on('end', (m) => {
   S.phase = 'ENDED';
   S.endInfo = m;
+  if (S.goalsOn) { const mine = (m.stats || []).find(s => s.id === S.id); if (mine && mine.place > 0 && mine.place < 99) partyGoal('top', mine.place); S.goalsOn = false; }
+  goalsEnd();
   S.endAt = performance.now() + (m.in || 10) * 1000;
   S.buildMode = null;
   S.using = null; S.emote = null;
@@ -2484,9 +2507,9 @@ function buildCountdown(m) {
   }
   const nb = Array.isArray(m.bots) ? m.bots.length : 0;
   if (nb) { const more = document.createElement('div'); more.className = 'cdMore'; more.textContent = `+${nb} bot${nb > 1 ? 's' : ''}`; box.appendChild(more); }
-  $('cdSub').textContent = m.solo ? 'Solo test mode: explore, loot, build. Esc, then End test.' : 'Outlast every party guest to claim the cake and the crown!';
+  $('cdSub').textContent = m.solo ? 'Solo test mode: explore, loot, build. Esc, then End test.' : S.matchMode === 'mini' ? '3 minutes, tiny island, last one standing!' : 'Outlast every party guest to claim the cake and the crown!';
   S.cdBus = m.bus && typeof m.bus.sx === 'number' ? { sx: m.bus.sx, sz: m.bus.sz, ex: m.bus.ex, ez: m.bus.ez, x: m.bus.sx, z: m.bus.sz } : null;
-  $('cdCap').textContent = S.cdBus ? 'Party Blimp route' : 'The arena';
+  $('cdCap').textContent = S.cdBus ? 'Party Blimp route' : S.matchMode === 'mini' ? 'You start here' : 'The arena';
   cdState.n = -1; cdState.mapAt = 0;
 }
 function updateCountdown(now) {
@@ -4445,6 +4468,7 @@ function updateR5(now, dt) {
   updateBloom(dt);
   updateCompass(now);
   updateStreakBanner(now);
+  goalsTick(now);
   updateSpectateHud(now);
   updateFootsteps(dt);
 }
@@ -4453,6 +4477,7 @@ function updateR5(now, dt) {
 S.bigMap = false;
 const MAPV = { last: 0, from: '', wasLocked: false };
 const MAP_RANGE = 132; // metres from the centre to each map edge = 11 x 11 tile cells of 24 m (the bus route runs within +-105 m)
+const MINI_MAP_RANGE = 66; // INK RUSH island is about +-60 m
 const KIND_NAME = { start: 'Party Stage', town: 'Adobe Town', plaza: 'Fountain Plaza', mesa: 'Red Mesa', grove: 'Palm Grove', yard: 'Ranch Yard', canyon: 'Canyon Pass', market: 'Bazaar' };
 const KIND_COL = { start: '#86d8ee', town: '#e8c996', plaza: '#eddfb4', mesa: '#c98660', grove: '#a8cc82', yard: '#dbba86', canyon: '#bf7c58', market: '#edc276' };
 const MAP_FONT = '700 12px Oswald, "Arial Narrow", Arial, sans-serif';
@@ -4470,10 +4495,10 @@ function stormLabel(st) {
 // banner + sound cue at every storm phase change (phases: 0 grace, 1/3/5 shrinking, 2/4/6 holding, 7 final circle, 8 done)
 function stormPhaseBanner(st) {
   const ph = st.phase, tl = st.tl >= 0 ? st.tl : 0;
-  if (ph === 0) { showBanner('The Gloom is gathering', tl > 0 ? 'The safe zone shrinks in ' + fmtTime(tl) : 'Get ready to move', 3600, 'storm'); sfx.chime(); }
+  if (ph === 0) { showBanner('The Gloom is gathering', tl > 0 ? (S.matchMode === 'mini' ? 'Loot fast! The circle closes in ' : 'The safe zone shrinks in ') + fmtTime(tl) : 'Get ready to move', 3600, 'storm'); sfx.chime(); }
   else if (ph === 2 || ph === 4 || ph === 6) { showBanner('Gloom closes in ' + fmtTime(tl), 'Your next safe spot is on the map: press M', 3400, 'storm'); sfx.beep(); }
   else if (ph === 7) stormWarn('Last dance!', 'Only one guest wins the Birthday Crown');
-  else if (ph === 1 || ph === 3 || ph === 5) stormWarn('The Gloom is closing in!', S.matchMode === 'classic' ? 'Get inside the glowing circle' : 'Tiles outside the circle will crumble');
+  else if (ph === 1 || ph === 3 || ph === 5) stormWarn('The Gloom is closing in!', S.matchMode === 'arena' ? 'Tiles outside the circle will crumble' : 'Get inside the glowing circle');
 }
 
 // ---- elimination feedback: shooter -> victim distance (metres, -1 when unknown) and the "Eliminated <name>" card for the shooter
@@ -4594,7 +4619,7 @@ function drawBigMap(now) {
   if (!cv || !cv.getContext) return;
   const ctx = cv.getContext('2d');
   if (!ctx) return;
-  const W = cv.width, H = cv.height, k = W / (2 * MAP_RANGE), ts = TILE * k;
+  const W = cv.width, H = cv.height, k = W / (2 * (S.matchMode === 'mini' ? MINI_MAP_RANGE : MAP_RANGE)), ts = TILE * k;
   const X = (x) => W / 2 + x * k, Y = (z) => H / 2 + z * k;
   const st = S.storm, t = cameraTarget();
   ctx.save();

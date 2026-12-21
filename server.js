@@ -123,6 +123,37 @@ const STORM_RADII = [72, 54, 38, 22, 7];  // circle 0..4
 const STORM_OFFS = [0, 40, 30, 20, 10];   // max centre distance from the previous circle
 const LAST_PHASE = STORM_PHASES.length - 1;
 
+// ---- INK RUSH (mode `mini`): the classic solid island rules on a much smaller map, no blimp, a 3 minute circle.
+// Same 9-phase layout as STORM_PHASES (the client and the supply drop rely on the indices). Closing starts at 25 s, the circle is shut at 180 s.
+// (MINI-PHASES-BEGIN/END is read by miniTest.mjs, keep it a plain array literal.)
+const MINI_PHASES = (
+// MINI-PHASES-BEGIN
+[
+  { name: 'Grace',        dur: 25, dps: 0 },
+  { name: 'Arena moving', dur: 30, dps: 2, move: true },
+  { name: 'Holding',      dur: 18, dps: 2 },
+  { name: 'Arena moving', dur: 28, dps: 4, move: true },
+  { name: 'Holding',      dur: 14, dps: 4 },
+  { name: 'Arena moving', dur: 25, dps: 7, move: true },
+  { name: 'Holding',      dur: 10, dps: 7 },
+  { name: 'Final circle', dur: 30, dps: 12, move: true },
+  { name: 'Finished',     dur: Infinity, dps: 30 },
+]
+// MINI-PHASES-END
+).map(p => ({ ...p, dur: p.dur / STORM_SPEED }));
+
+// One config per game mode. solid = tiles never crumble; bus = start on the Party Blimp; tileMargin = extra ring of tiles around circle 0.
+// botEdge(r) = how close to the circle edge a bot runs for safety; botSight = how far a bot notices an enemy; peaceMs = bots only loot at the start unless shot.
+// truceMs = how long bots leave PEOPLE alone while they find a weapon (a person who shoots a bot ends it for that bot); shield = starting shield; wrapMs = once only bots are left the match ends after this long.
+const CLASSIC_ZONE = { phases: STORM_PHASES, radii: STORM_RADII, offs: STORM_OFFS, botEdge: () => 8, botSight: 60, peaceMs: 0, bus: true };
+const MODE_CFG = {
+  classic: { ...CLASSIC_ZONE, solid: true, tileMargin: 14 },
+  arena:   { ...CLASSIC_ZONE, solid: false, tileMargin: 0 },
+  mini:    { phases: MINI_PHASES, radii: [40, 28, 18, 9, 0], offs: [0, 8, 6, 4, 2], botEdge: (r) => (r < 6 ? -99 : Math.min(4, r * 0.25)), botSight: 32, peaceMs: 6000,
+             truceMs: { easy: 22000, normal: 15000, hard: 7000 }, shield: 50, wrapMs: 7000,
+             bus: false, solid: true, tileMargin: 0, mats: 60, spawnR: 35 },
+};
+
 // ---------------------------------------------------------------- helpers
 function mulberry32(a) {
   return function () {
@@ -464,7 +495,8 @@ function newArena() {
   match.tiles = new Map(); match.solids = []; match.chests = []; match.houses = [];
   match.harv = new Map(); match.dead = new Set(); match.kinds = new Map();
   const rk = mulberry32(hash3(match.seed, 77, 99));
-  const R = STORM_RADII[0] + TILE_NEED + (match.mode === 'classic' ? 14 : 0);
+  const cfg = MODE_CFG[match.mode];
+  const R = cfg.radii[0] + TILE_NEED + cfg.tileMargin;
   const list = [];
   for (let gx = -5; gx <= 5; gx++) for (let gz = -5; gz <= 5; gz++) {
     const d = Math.hypot(gx * TILE, gz * TILE);
@@ -475,6 +507,7 @@ function newArena() {
   const setK = (t, kd) => { t.kind = kd; match.kinds.set(tileKeyOf(t.gx, t.gz), kd); };
   const ringT = list.filter(t => t.ring);
   setK(byKey.get('0,0'), 'start');
+  if (match.mode === 'mini') { miniKinds(list, rk, setK); for (const t of list) addTile(genTile(t.gx, t.gz, t.kind, match.seed, 0), 'solid'); miniChests(); return; }
   const pickRing = (kd) => { const c = ringT.filter(t => !t.kind && !kindClash(t.gx, t.gz, kd)); const t = c[Math.floor(rk() * c.length)]; if (t) setK(t, kd); };
   pickRing('town'); pickRing('town'); pickRing('plaza');
   for (const t of list) if (!t.kind) setK(t, chooseKind(t.gx, t.gz, rk));
@@ -485,6 +518,68 @@ function newArena() {
     if (t) setK(t, kd);
   }
   for (const t of list) { addTile(genTile(t.gx, t.gz, t.kind, match.seed, 0), 'solid'); }
+}
+
+// ---- INK RUSH island: mostly lively tiles (town / market / yard / plaza), at most 3 quiet ones, and a chest on every tile. Own RNGs only.
+function miniKinds(list, rk, setK) {
+  const rest = list.filter(t => !t.kind);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rk() * (i + 1)); const t = rest[i]; rest[i] = rest[j]; rest[j] = t; }
+  const quiet = ['grove', 'mesa', 'canyon'], lively = ['town', 'market', 'town', 'yard', 'town', 'plaza'];
+  rest.forEach((t, i) => {
+    if (i < quiet.length) { setK(t, quiet[i]); return; }
+    let kd = lively[i % lively.length];
+    for (let k = 1; k < lively.length && kindClash(t.gx, t.gz, kd); k++) kd = lively[(i + k) % lively.length];
+    setK(t, kd);
+  });
+}
+// a free ground spot on tile T (clear of solids and houses), or null
+function tileSpot(T, rnd, m) {
+  for (let i = 0; i < 80; i++) {
+    const x = T.gx * TILE + (rnd() * 2 - 1) * 10, z = T.gz * TILE + (rnd() * 2 - 1) * 10;
+    if (!blockedXZ(x, z, m) && !underRoof(x, z)) return [x, z];
+  }
+  return null;
+}
+function miniChests() {
+  for (const rec of match.tiles.values()) {
+    const T = rec.T;
+    if (T.chests.some(c => !c.y)) continue; // a ground-level chest is there already
+    const s = tileSpot(T, mulberry32((T.seed ^ 0x6d696e69) >>> 0), 0.9);
+    if (!s) continue;
+    const c = { id: `t${T.gx}_${T.gz}_m`, x: r2(s[0]), z: r2(s[1]), open: false, variant: 'chest' };
+    T.chests.push(c); match.chests.push(c);
+  }
+}
+// n well spread ground spawns inside circle 0: farthest point sampling over free spots
+function miniSpawns(n) {
+  const R = MODE_CFG.mini.spawnR, cand = [];
+  for (let i = 0; i < 4000 && cand.length < 600; i++) {
+    const a = rand() * TAU, d = Math.sqrt(rand()) * R, x = r2(Math.cos(a) * d), z = r2(Math.sin(a) * d);
+    if (!blockedXZ(x, z, 1.0) && !underRoof(x, z) && botFloor(x, z, Date.now())) cand.push({ x, z, d: Infinity });
+  }
+  const out = [];
+  let pick = cand[Math.floor(rand() * cand.length)];
+  while (out.length < n && pick) {
+    out.push([pick.x, pick.z]);
+    let best = null;
+    for (const c of cand) { c.d = Math.min(c.d, Math.hypot(c.x - pick.x, c.z - pick.z)); if (!best || c.d > best.d) best = c; }
+    pick = best;
+  }
+  return out;
+}
+// extra INK RUSH loot: a weapon a few metres from every spawn, and at least 3 floor items (1 of them a weapon) on every tile
+function miniLoot(spots) {
+  const weapon = (x, z) => insertLoot(rollLootItem(x, z, 0, 'weapon'));
+  for (const s of spots) { const q = lootPointNear(s[0], s[1], 3, 7); if (q) weapon(q[0], q[1]); }
+  for (const rec of match.tiles.values()) {
+    const T = rec.T, on = lootList().filter(it => tileKeyAt(it.x, it.z) === T.k);
+    let has = on.some(it => it.k === 'weapon');
+    for (let n = on.length; n < 3 || !has; n++) {
+      const q = tileSpot(T, rand, 0.8);
+      if (!q) break;
+      if (!has) { weapon(q[0], q[1]); has = true; } else insertLoot(rollLootItem(q[0], q[1]));
+    }
+  }
 }
 
 // Solid tile under (x,z) that is not about to drop within `lead` ms
@@ -555,7 +650,7 @@ function beginMoveTiles(st, now) {
     add.push(T);
   });
   const warn = [], drop = [];
-  if (match.mode !== 'classic') {
+  if (!MODE_CFG[match.mode].solid) {
     const dur = Math.max(1, st.end - st.start);
     for (const rec of existing) {
       const T = rec.T;
@@ -722,15 +817,17 @@ function planNextCircle(cx, cz, nr, maxOff) {
 }
 
 function newStorm(now) {
-  const n = planNextCircle(0, 0, STORM_RADII[1], STORM_OFFS[1]);
+  const { radii, offs, phases } = MODE_CFG[match.mode];
+  const n = planNextCircle(0, 0, radii[1], offs[1]);
   return {
-    x: 0, z: 0, r: STORM_RADII[0], nx: n.x, nz: n.z, nr: STORM_RADII[1],
-    fx: 0, fz: 0, fr: STORM_RADII[0], idx: 0, start: now, end: now + STORM_PHASES[0].dur * 1000, step: 0,
+    x: 0, z: 0, r: radii[0], nx: n.x, nz: n.z, nr: radii[1],
+    fx: 0, fz: 0, fr: radii[0], idx: 0, start: now, end: now + phases[0].dur * 1000, step: 0,
   };
 }
 
 function enterStormPhase(st, idx, now) {
-  const ph = STORM_PHASES[idx];
+  const { radii, offs, phases } = MODE_CFG[match.mode];
+  const ph = phases[idx];
   st.idx = idx; st.start = now; st.end = now + ph.dur * 1000;
   if (ph.move) {
     st.fx = st.x; st.fz = st.z; st.fr = st.r;
@@ -738,8 +835,8 @@ function enterStormPhase(st, idx, now) {
   } else if (idx < LAST_PHASE) {
     // a hold phase: lock the circle and plan the next one
     st.step++;
-    const nr = STORM_RADII[st.step + 1];
-    const n = planNextCircle(st.x, st.z, nr, STORM_OFFS[st.step + 1]);
+    const nr = radii[st.step + 1];
+    const n = planNextCircle(st.x, st.z, nr, offs[st.step + 1]);
     st.nx = n.x; st.nz = n.z; st.nr = nr;
   }
   if (idx === 2) spawnDrop(now); // end of the first move -> supply drop
@@ -749,7 +846,7 @@ function enterStormPhase(st, idx, now) {
 function updateStorm(now) {
   const st = match.storm;
   if (!st) return;
-  const ph = STORM_PHASES[st.idx];
+  const ph = MODE_CFG[match.mode].phases[st.idx];
   if (ph.move) {
     const k = clamp((now - st.start) / (st.end - st.start), 0, 1);
     st.x = st.fx + (st.nx - st.fx) * k;
@@ -765,7 +862,7 @@ function updateStorm(now) {
 function stormPayload(now) {
   const st = match.storm;
   if (!st) return null;
-  const ph = STORM_PHASES[st.idx];
+  const ph = MODE_CFG[match.mode].phases[st.idx];
   return {
     x: r2(st.x), z: r2(st.z), r: r2(st.r), nx: st.nx, nz: st.nz, nr: st.nr,
     phase: st.idx, name: ph.name, endsAt: Number.isFinite(st.end) ? st.end : 0,
@@ -859,6 +956,7 @@ function startCountdown() {
   });
   createBots(nBots, now);
   spawnMatchLoot();
+  if (!MODE_CFG[match.mode].bus) groundStart(spawns);
   emitTilesReset();
   io.emit('matchStart', {
     t0: match.t0, now, solo: match.solo, mode: match.mode, difficulty: match.difficulty, spawns,
@@ -870,10 +968,35 @@ function startCountdown() {
   broadcastLobby();
 }
 
+// Modes without the blimp: everybody (humans and bots) stands on a spread-out ground spawn from the countdown on, facing the centre, with the mode's loadout.
+function groundStart(spawns) {
+  const cfg = MODE_CFG[match.mode], parts = participants(), spots = miniSpawns(parts.length);
+  parts.forEach((p, i) => {
+    const s = spots[i] || SPAWN_RING[i % SPAWN_RING.length];
+    p.p = [s[0], 0, s[1]]; p.yaw = Math.atan2(s[0], s[1]);
+    p.inv.mats = p.inv.stone = p.inv.metal = cfg.mats; p.sh = cfg.shield;
+    if (!p.isBot) spawns[p.id] = [s[0], s[1]];
+  });
+  miniLoot(spots);
+}
+function beginOnGround(now) {
+  match.storm = newStorm(now);
+  match.bus = null;
+  for (const p of aliveParticipants()) {
+    p.aboard = false; p.lastMoveAt = now; p.mvAt = 0; p.weak = null;
+    p.landAt = now; p.ejectAt = now; // landing grace of Easy / Normal bots counts from the start
+    if (p.isBot) { p.ai.state = 'GROUND'; p.ai.nextThink = now + rand() * 200; p.ai.stuckAt = now + 1000; p.ai.sx = p.p[0]; p.ai.sz = p.p[2]; }
+  }
+  botLastAt = now;
+  io.emit('phase', { phase: 'PLAYING', solo: match.solo, now });
+  checkEnd();
+}
+
 function beginPlaying() {
   match.phase = 'PLAYING';
   const now = Date.now();
   match.playAt = now; // survival time base (the blimp ride counts)
+  if (!MODE_CFG[match.mode].bus) return beginOnGround(now);
   match.storm = newStorm(now + BUS_MS); // storm timeline starts when the blimp finishes
   // Party Blimp: random line passing within 20 m of the island centre
   const ang = rand() * Math.PI * 2, dx = Math.cos(ang), dz = Math.sin(ang);
@@ -991,6 +1114,20 @@ function eliminate(victim, byId, w) {
   if (match.phase === 'PLAYING') dropInventory(victim); // elimination drops (never after the match ended)
   victim.inv = emptyInventory();
   checkEnd();
+  if (!victim.isBot) wrapUp();
+}
+// INK RUSH: nobody has to watch bots finish a match. When the last person is out, the bots get a few seconds, then the one with the most eliminations (then health) wins.
+function wrapUp() {
+  const { wrapMs } = MODE_CFG[match.mode], at = match.playAt;
+  if (!wrapMs || match.solo || match.phase !== 'PLAYING' || aliveParticipants().some(p => !p.isBot)) return;
+  setTimeout(() => {
+    if (match.phase !== 'PLAYING' || match.playAt !== at) return; // over already, or another match
+    const left = aliveParticipants();
+    if (left.some(p => !p.isBot)) return;
+    left.sort((a, b) => b.kills - a.kills || (b.hp + b.sh) - (a.hp + a.sh));
+    left.forEach((p, i) => { p.place = i + 1; });
+    endMatch(left[0] ? left[0].id : null, 'Only bots were left: most eliminations wins');
+  }, wrapMs);
 }
 
 // random drop point within 0.9 m of the victim on an existing tile (null over the void: the items are lost)
@@ -1814,7 +1951,7 @@ function botAcquire(p, ai, now) {
       const la = Math.min(q.landAt || Infinity, q.ejectAt ? q.ejectAt + 20000 : Infinity);
       if (!(la < Infinity) || now - la < ai.diff.grace) continue;
     }
-    const lim = (hitRecent && q.id === p.lastHitBy) ? 110 : 60;
+    const lim = (hitRecent && q.id === p.lastHitBy) ? 110 : MODE_CFG[match.mode].botSight;
     if (dd > lim * lim) continue;
     if (dd < d1) { c2 = c1; d2 = d1; c1 = q; d1 = dd; } else if (dd < d2) { c2 = q; d2 = dd; }
   }
@@ -1946,10 +2083,13 @@ function botThink(p, ai, now) {
   const inv = p.inv, px = p.p[0], pz = p.p[2];
   for (const h of match.houses) if (Math.abs(px - h.x) < 5 && Math.abs(pz - h.z) < 5) ai.visited.add(h.id);
   if (ai.hasGoal && ai.goalKind === 2 && ai.goalHouse && !match.houses.some(h => h.id === ai.goalHouse)) ai.hasGoal = false; // its tile crumbled
+  const cfg = MODE_CFG[match.mode];
   botAcquire(p, ai, now);
+  if (cfg.peaceMs && now - match.playAt < cfg.peaceMs && now - (p.lastHitAt || 0) >= 4000) ai.enemy = null; // grab a weapon first
+  if (cfg.truceMs && ai.enemy && !ai.enemy.isBot && now - match.playAt < cfg.truceMs[match.difficulty] / STORM_SPEED && p.lastHitBy !== ai.enemy.id) ai.enemy = null;
   const st = match.storm;
   let dC = 0, stormRun = false;
-  if (st) { dC = Math.hypot(px - st.x, pz - st.z); stormRun = dC > st.r - 8; }
+  if (st) { dC = Math.hypot(px - st.x, pz - st.z); stormRun = dC > st.r - cfg.botEdge(st.r); }
   const myRec = tileRecAt(px, pz);
   const crumble = !!(myRec && myRec.T.dropAt && myRec.T.dropAt - now < TILE_WARN_MS + 2000); // standing on a tile that is about to fall
   if (crumble) stormRun = true;
@@ -2379,7 +2519,7 @@ io.on('connection', (socket) => {
     const wantBots = (m && typeof m.bots === 'number') ? m.bots : (match.botsSet ? match.botCount : 0);
     match.botCount = clamp(Math.floor(num(wantBots, 0)) || 0, 0, 12 - act.length);
     if (m && m.difficulty !== undefined) match.difficulty = cleanDifficulty(m.difficulty);
-    match.mode = (m && m.mode === 'classic') ? 'classic' : 'arena';
+    match.mode = (m && typeof m.mode === 'string' && Object.prototype.hasOwnProperty.call(MODE_CFG, m.mode)) ? m.mode : 'arena';
     startCountdown();
   });
 
@@ -2729,7 +2869,7 @@ function tick() {
     }
     if (now - lastStormDmg >= 1000) {
       lastStormDmg = now;
-      const st = match.storm, dps = STORM_PHASES[st.idx].dps;
+      const st = match.storm, dps = MODE_CFG[match.mode].phases[st.idx].dps;
       if (dps > 0) {
         for (const p of parts) {
           if (p.alive && Math.hypot(p.p[0] - st.x, p.p[2] - st.z) > st.r) applyDamage(p, dps, null, 'storm', true);

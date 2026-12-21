@@ -20,3 +20,10 @@ Third card in the lobby after Classic BR and Tile Arena. Reuses the classic soli
 ## Tools (cloud)
 - `node _dev/cloud/shot.cjs --out DIR --port N --mode mini` screenshots (software GL; no fps claims). Start your own server: `PORT=N node server.js`. One browser at a time per agent, keep each script to about a minute, stop only processes you started.
 - `_dev/cloud/gate.sh WORKDIR [name-regex]` runs the 31 suites on a scratch copy.
+
+## Design rules (why things are the way they are)
+1. **One loud effect.** Feedback is ranked: hit = small word, shield break / headshot = bigger word, elimination = the *impact frame* (ink, paper and one spot colour for ~0.1 s, `inkImpact()` in visuals.js). Nothing else may use it. At most once per 1.5 s, off with "reduce motion".
+2. **The first 20 seconds are for looting.** Ink Rush: 50 starting shield, a weapon near every spawn, and bots leave people alone at first (`truceMs`: easy 22 s, normal 15 s, hard 7 s) unless that person shoots them.
+3. **Dead means next match.** When only bots are left the match ends after 7 s (`wrapMs`); most eliminations wins.
+4. **Losing still moves something.** Three party goals are always open (`public/rush.js`, this browser only, no gameplay effect); stars raise a rank.
+5. **Heroes read at 30 m:** big head, hands and shoes; slim waist, broad chest; tops lie over trousers; one crisp shade edge (`INK_CEL`), no dots on faces; one inked upper lid and one inked mouth stroke.
