@@ -19,6 +19,7 @@ import * as R3U from './r3build.js'; // realR3: build pieces, ghost, launch pad
 import * as R3S from './r3stage.js'; // style2V3: lobby stage set dressing (bunting, banner, bokeh lights, balloons)
 
 // Playable roster: six original procedural heroes, 2 colour variants each (public/heroes.js)
+import { INK, INK_SURFACE, INK_GROUND, INK_SKY, INK_LINES, INK_LINES_DECL } from './ink.js';
 export { HEROES };
 export const CHAR_KEYS = HEROES.map(h => h.key);
 export const CHAR_NAMES = Object.fromEntries(HEROES.map(h => [h.key, h.name]));
@@ -55,7 +56,8 @@ const PCF_N = (() => { try { const v = Number(new URLSearchParams(location.searc
       const pc = SC.shadowmap_pars_fragment.replace(/shadow = \(\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ vogelDiskSample\( 0, 5, phi \)[\s\S]*?\) \* 0\.2;/, `float sa = 0.0; for ( int i = 1; i < ${PCF_N}; i += 2 ) sa += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, ${PCF_N}, phi ) * radius, shadowCoord.z ) ); if ( sa > 0.001 && sa < ${PCF_N >> 1}.0 - 0.001 ) { for ( int i = 0; i < ${PCF_N}; i += 2 ) sa += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, ${PCF_N}, phi ) * radius, shadowCoord.z ) ); shadow = sa * ${(1 / PCF_N).toFixed(6)}; } else shadow = sa * ${(1 / (PCF_N >> 1)).toFixed(6)};`); // style5 Y2: the three outer taps decide first; only a fragment inside the penumbra (mixed result) pays for the other three (about half of the shadow fetches on lit / fully shadowed surfaces)
       if (pc !== SC.shadowmap_pars_fragment) SC.shadowmap_pars_fragment = pc; else console.warn('[gfx] 8-tap PCF patch did not match; keeping the stock 5 taps');
     }
-    SC.lights_fragment_end += `
+    if (INK.on && SC.opaque_fragment) SC.opaque_fragment = SC.opaque_fragment.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', INK_SURFACE + 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); // comic ink: every lit material
+    if (!INK.on) SC.lights_fragment_end += `
 #if defined( TOON ) || defined( PHONG )
   { float sunVis = gSunShadow * smoothstep( -0.05, 0.30, dot( normal, gSunDir ) );
     reflectedLight.indirectDiffuse += mix( diffuseColor.rgb, vec3( 0.55 ), 0.12 ) * ${SHADOW_TINT} * ( 1.0 - sunVis ) + diffuseColor.rgb * vec3( 0.09, 0.05, 0.0 ) * ( 1.0 - sunVis ); }
@@ -274,6 +276,7 @@ function worldMat(kind, cfg = {}) {
     if (kind === 'ground') {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = ( modelMatrix * vec4( position, 1.0 ) ).xyz;');
       let fs = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2DArray tWC; uniform sampler2DArray tWN; uniform sampler2D tDetail; uniform float uDetail; uniform float uWind; uniform vec3 uAlb[' + REAL_LAYER_N + ']; varying vec3 vWP;\n' + GROUND_FNS);
+      if (INK.on) fs = fs.replace('#include <color_fragment>', INK_GROUND); else
       fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
         vec2 w = vWP.xz;
         // style2 V2: PAINTED COLOUR PATCHES 6-20 m (warm sand base, pale cream sand, rust packed dirt with a darker rim, dry-grass straw) from two soft low-frequency fetches of the detail
@@ -354,7 +357,7 @@ ${lite ? '' : PEB_GLSL}
           // style5 Y1: the cloud shadows were sampled with the plain bilinear fetch: straight-edged, hard-cornered pale PLATES (the "rectangular plates" under rocks / cacti of review #9); the smooth (C1) sample gives round soft clouds
           if ( uDetail > 0.5 ) { float cs = smoothstep( 0.52, 0.76, smoothNoise( w * 0.0072 + vec2( uWind * 0.0105, uWind * 0.0048 ) ) ); diffuseColor.rgb *= 1.0 - 0.13 * cs; }
         }`);
-      if (!lite) {
+      if (!lite && !INK.on) {
         fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.93 - 0.14 * dirt;');
       }
       if (lite) fs = gradeLite(sh, fs);
@@ -845,12 +848,12 @@ function syncPost() {
   POST.composer.setSize(window.innerWidth, window.innerHeight);
 }
 function applyPostTier() {
-  const hi = QUALITY.mode === 'high', k = QUALITY.mode === 'fast' ? 0 : QUALITY.bk, bl = k > 0.001; // bk: bloom strength factor 0..1 (fades over 1 s when the governor switches it)
+  const hi = QUALITY.mode === 'high', k = QUALITY.mode === 'fast' || INK.on ? 0 : QUALITY.bk, /* print has no glow */ bl = k > 0.001; // bk: bloom strength factor 0..1 (fades over 1 s when the governor switches it)
   // threshold > 1.25 keeps sunlit cream walls/sand out of the bloom while letting HDR sun / neon / muzzle glow
   if (POST.bloom) { POST.bloom.enabled = bl; POST.bloom.strength = (hi ? 0.27 : 0.22) * k; POST.bloom.threshold = 1.28; }
   if (POST.fin) POST.fin.uniforms.uBloom.value = bl ? POST.bloom.strength : 0;
   if (POST.ao) POST.ao.enabled = hi;
-  else if (hi && POST.ready) loadAO();
+  else if (hi && POST.ready && !INK.on) loadAO(); // soft AO does not belong in a flat print
   if (POST.composer && POST.composer.renderTarget1) { // S1: High = 4x MSAA scene target (geometry edges / foliage / rails stay still when the camera moves); Balanced = FXAA + sub-pixel pass
     const want = hi ? 4 : 0, c = POST.composer; if (QUALITY.mode !== 'balanced' && DYN.s !== 1) { DYN.s = 1; DYN.n = 0; DYN.q = 0; } dynApply(); /* review #2: a stale Balanced sub-viewport must not survive a switch to High / Ultra-Fast */
     if (c.renderTarget1.samples !== want) { c.renderTarget1.samples = want; c.renderTarget2.samples = want; c.renderTarget1.dispose(); c.renderTarget2.dispose(); }
@@ -903,6 +906,7 @@ const BLOOM_UP = `uniform sampler2D tSrc; uniform vec2 uPx; varying vec2 vUv;
   }`;
 // final pass: + bloom, FXAA (on the HDR colour, luma in a perceptual curve), Neutral tone mapping + sRGB (renderer chunks, same as the sky shader), grade + vignette
 const FINAL_FRAG = `uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform vec2 uPx; uniform float uBloom; uniform vec2 uSub; uniform vec2 uLo; uniform vec2 uHi; varying vec2 vUv;
+  ${INK.on ? INK_LINES_DECL : ''}
   float lm(vec3 c){ c = sqrt(c / (1.0 + c)); return dot(c, vec3(0.299, 0.587, 0.114)); }
   vec3 S(vec2 uv){ return texture2D(tDiffuse, clamp(uv * uSub, uLo, uHi)).rgb; } // style5 Y2: uSub = the part of the target the scene was drawn into (1 = all); uPx is already divided by uSub
   void main(){
@@ -924,7 +928,7 @@ const FINAL_FRAG = `uniform sampler2D tDiffuse; uniform sampler2D tBloom; unifor
       float sp = clamp(abs(lm(avg) - lM) / (lmax - lmin + 0.0001), 0.0, 1.0);
       col = mix(col, avg, sp * sp * 0.55);
     }
-    col += texture2D(tBloom, vUv).rgb * uBloom;
+    ${INK.on ? '' : 'col += texture2D(tBloom, vUv).rgb * uBloom;'}
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -934,6 +938,7 @@ const FINAL_FRAG = `uniform sampler2D tDiffuse; uniform sampler2D tBloom; unifor
     c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);                   // gentle S-curve
     c += vec3(0.016, 0.008, -0.010) * smoothstep(0.55, 1.0, l);  // warm highlights
     c += vec3(-0.012, 0.004, 0.030) * (1.0 - smoothstep(0.0, 0.5, l)); // S1: soft blue shadows
+${INK.on ? INK_LINES : ''}
     float d = length(vUv - 0.5) * 1.3;
     c *= 1.0 - 0.17 * smoothstep(0.38, 1.0, d);                  // vignette
     gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
@@ -947,6 +952,7 @@ function loadPost() {
     const w = window.innerWidth, h = window.innerHeight;
     // r4: no MSAA on the half-float target (2x MSAA there cost ~13 ms per frame on an Intel iGPU); the final pass does FXAA instead
     const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 0 });
+    if (INK.on) rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); // the ink lines read it
     const composer = new E.EffectComposer(r, rt);
     composer.setPixelRatio(r.getPixelRatio());
     composer.setSize(w, h);
@@ -993,10 +999,11 @@ function loadPost() {
     }
     const bloom = new BloomPass();
     const fin = new S.ShaderPass({
-      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uPx: { value: new THREE.Vector2(1 / w, 1 / h) }, uBloom: { value: 0.22 }, uSub: { value: new THREE.Vector2(1, 1) }, uLo: { value: new THREE.Vector2(0, 0) }, uHi: { value: new THREE.Vector2(1, 1) } },
+      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uPx: { value: new THREE.Vector2(1 / w, 1 / h) }, uBloom: { value: 0.22 }, uSub: { value: new THREE.Vector2(1, 1) }, uLo: { value: new THREE.Vector2(0, 0) }, uHi: { value: new THREE.Vector2(1, 1) }, tDepth: { value: null }, uNF: { value: new THREE.Vector2(0.1, 700) }, uInkW: { value: 1 } },
       vertexShader: FS_VERT, fragmentShader: FINAL_FRAG,
     });
     fin.setSize = (pw, ph) => { fin.uniforms.uPx.value.set(1 / pw, 1 / ph); POST.fin = fin; POST.bloom = bloom; dynApply(); };
+    if (INK.on) { const rr = rp.render.bind(rp); rp.render = (gl, wb, rb, ...a) => { rr(gl, wb, rb, ...a); const u = fin.uniforms, cam = rp.camera; u.tDepth.value = rb.depthTexture; u.uNF.value.set(cam.near, cam.far); u.uInkW.value = Math.max(0.8, rb.height / 760); }; } // the buffers swap every frame: remember the one that holds the scene; line width follows the resolution
     composer.addPass(rp); composer.addPass(bloom); composer.addPass(fin);
     fin.uniforms.tBloom.value = bloom.texture;
     POST.composer = composer; POST.rp = rp; POST.bloom = bloom; POST.fin = fin; POST.ready = true; POST.loading = false; syncPost(); try { window.__abrPost = POST; } catch (e) { /* no window (node harness) */ } // QA hook (S1): AA cost probes toggle composer.renderTarget1.samples
@@ -1150,7 +1157,7 @@ function skyCloudTex() {
 }
 
 export function initRenderer(canvas) {
-  QUALITY.canvasAA = QUALITY.pick === 'fast'; // an MSAA canvas only pays off for the direct-rendering Ultra-Fast tier; the post chain does its own FXAA
+  QUALITY.canvasAA = QUALITY.pick === 'fast' && !INK.on; /* comic ink: Ultra-Fast needs the depth buffer for its lines, so it goes through the (bloom-less) post chain instead of an MSAA canvas */ // an MSAA canvas only pays off for the direct-rendering Ultra-Fast tier; the post chain does its own FXAA
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY.canvasAA, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); // i3 / Intel UHD target: never render above 1x
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -1190,7 +1197,7 @@ export function initRenderer(canvas) {
       vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
       fragmentShader: `uniform vec3 sunDir; uniform vec3 cTop; uniform vec3 cHor; uniform sampler2D tCloud; uniform sampler2D tPano; uniform float uPano; uniform float uT; uniform float uGradeOn; varying vec3 vDir;
         void main(){
-          vec3 d = normalize(vDir);
+${INK.on ? INK_SKY : `          vec3 d = normalize(vDir);
           float h = d.y, s = max(dot(d, sunDir), 0.0);
           float t = pow(clamp(h, 0.0, 1.0), 0.55);
           vec3 c = mix(cHor, cTop, smoothstep(0.0, 0.85, t));
@@ -1203,7 +1210,7 @@ export function initRenderer(canvas) {
           c = mix(c, pow(vec3(0.84, 0.90, 0.97), vec3(2.2)), smoothstep(0.0, -0.2, h));              // below the tiles: soft pale cloud haze
           float sg = 1.0 - s;                                                                       // style3 W2: the sun is a SOFT GLOW (white-hot core that rolls off smoothly, wide warm halo); the hard disc edge read as a cream pellet
           c += vec3(1.0, 0.88, 0.66) * (pow(s, 90.0) * 0.34 + pow(s, 14.0) * 0.09 + exp(-sg * 700.0) * 0.55) + vec3(1.0, 0.95, 0.80) * (exp(-sg * 4200.0) * 1.5 + exp(-sg * 22000.0) * 1.2);
-          if (uPano > 0.5) c = texture2D(tPano, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5)).rgb;
+`}          if (uPano > 0.5) c = texture2D(tPano, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.14159265 + 0.5)).rgb;
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

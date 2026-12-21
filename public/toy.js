@@ -1,6 +1,7 @@
 // toy.js: the ONE shared look of the "smooth toy" art direction (user decision 2026-12-06). Every hero, prop, building, weapon, pickup and
 // effect builds its materials and rounded shapes from here, so the whole game reads as one family of soft vinyl toys.
 // Owner: the lead. Agents may ADD exports at the end (marked with their name); never change the existing ones without asking the lead.
+import { INK } from './ink.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -40,7 +41,7 @@ export function toyMat(color, opt = {}) {
       .replace('#include <common>', '#include <common>\nuniform float uToyRim;\nuniform vec3 uToyRimColor;')
       .replace('#include <dithering_fragment>',
         '{ vec3 tv = normalize(vViewPosition); float tf = pow(1.0 - saturate(dot(normal, tv)), 2.6);\n' +
-        '  gl_FragColor.rgb += uToyRimColor * tf * uToyRim * 0.55; }\n#include <dithering_fragment>');
+        '  ' + (INK.on ? '' : 'gl_FragColor.rgb += uToyRimColor * tf * uToyRim * 0.55;') + ' }\n#include <dithering_fragment>');
   };
   m.customProgramCacheKey = () => 'toy' + (opt.vertexColors ? 'v' : '') + (flat ? 'f' : '');
   MAT_CACHE.set(key, m);
