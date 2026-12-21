@@ -1,0 +1,41 @@
+PASS music defaults: on, volume 0.5 (true, 0.5)
+PASS theme.mp3 is fetched lazily once the loading screen is gone (1 fetch)
+PASS the theme does not play before the first user gesture
+PASS after the first gesture the decoded theme loops through an AudioBufferSourceNode (loop = true, started)
+PASS in the lobby the music gain ramps to 0.5 (target 0.5)
+PASS the lobby speaker button mutes (gain target 0, abr-music 0)
+PASS Esc menu button reads "Music: Off"
+PASS the Esc menu button turns it back on (gain target 0.5, abr-music 1)
+PASS roam is active in the lobby (the stage rigs are the roaming heroes)
+PASS W runs the hero across the plaza (z 6.2 -> -4.4, clamped to the plaza)
+PASS lpos is sent at 10 Hz or once per frame when slower (34 packets in 3.4 s = 10.1 Hz at 32.6 frames/s)
+PASS A / D strafe (x -3.3 -> -9.3)
+PASS a remote hero is drawn from lobbyPos (4.00, -3.00)
+PASS NaN lobbyPos entries are ignored
+PASS matchStart enters the match view (match, COUNTDOWN)
+PASS the theme fades out over 1.5 s at the countdown (target 0, fade 1.5)
+PASS lpos stops with the countdown
+PASS the Match starting overlay is visible during the countdown
+PASS the big number shows (5)
+INFO after 1.5 s: vy -14.00 skyK 0.994 fovBase 89.84 fov 89.83 y 105.8 cam.y 110.0 sky dive
+PASS the glider auto-deploys at about 35 m (opened at y 34.6)
+PASS the FOV widens with dive speed (max 94.7 deg, base 70)
+PASS the deploy pop fires (pop 0.67)
+PASS the bank follows steering (max 0.38 rad with D held)
+PASS landed (y 0.00)
+PASS the FOV returns to 70 after landing (70.02)
+PASS the bank returns to 0 (0.000)
+INFO worst glide frames (mm, idx, cam y): 14.1@417 y35.0 ctx[py31.34 vy-5.25 dip0.00 g0 glide sh0.000 / py31.26 vy-5.00 dip0.00 g0 glide sh0.000 / py31.18 vy-5.00 dip0.00 g0 glide sh0.000 / py31.09 vy-5.00 dip0.00 g0 glide sh0.000] | 10.9@416 y35.2 ctx[py31.43 vy-5.67 dip0.00 g0 glide sh0.000 / py31.34 vy-5.25 dip0.00 g0 glide sh0.000 / py31.26 vy-5.00 dip0.00 g0 glide sh0.000 / py31.18 vy-5.00 dip0.00 g0 glide sh0.000] | 6.0@405 y36.8 ctx[py32.85 vy-10.25 dip0.00 g0 glide sh0.000 / py32.69 vy-9.83 dip0.00 g0 glide sh0.000 / py32.53 vy-9.42 dip0.00 g0 glide sh0.000 / py32.38 vy-9.00 dip0.00 g0 glide sh0.000] | 5.7@406 y36.6 ctx[py32.69 vy-9.83 dip0.00 g0 glide sh0.000 / py32.53 vy-9.42 dip0.00 g0 glide sh0.000 / py32.38 vy-9.00 dip0.00 g0 glide sh0.000 / py32.24 vy-8.58 dip0.00 g0 glide sh0.000] | 5.4@407 y36.4 ctx[py32.53 vy-9.42 dip0.00 g0 glide sh0.000 / py32.38 vy-9.00 dip0.00 g0 glide sh0.000 / py32.24 vy-8.58 dip0.00 g0 glide sh0.000 / py32.10 vy-8.17 dip0.00 g0 glide sh0.000] | deployFrame 395 of 1156
+INFO worst dive frame 397 0.008 [14.349989075515024,38.63136563635049,4.8991552577873065,"dive",34.411111111114735,-13.583333333333304,0,0,"glide",0] [14.349989530701878,38.41537441983463,4.896381453326703,"dive",34.19166666667027,-13.166666666666607,0,0,"glide",0] [14.349989966922612,38.20723508664536,4.890886851750899,"dive",33.97916666667026,-12.749999999999911,0,0,"glide",0]
+INFO dive jerk mean 0.68 mm, max 8.3 mm (345 frames); glide jerk mean 0.36 mm, max 14.1 mm (601 frames)
+PASS camera jerk in the dive stays below 20 mm mean / 20 mm max (0.68 / 8.3 mm)
+PASS camera jerk under the glider (deploy, flare, touchdown) stays below 20 mm mean / 20 mm max (0.36 / 14.1 mm)
+PASS the FOV never jumps within a frame (max step 0.94 deg/frame, max acceleration 0.43 deg/frame^2)
+PASS the bus prompt says: SPACEJump!The Party Blimp leaves the arena in 25 s · look around with the mouse
+PASS phase LOBBY brings the roaming lobby back
+PASS the theme fades back in (target 0.5, fade 1.2)
+PASS the camera state is clean in the lobby (fov 70.00)
+errors: 0
+PASS no client errors
+
+ALL 34 CHECKS PASSED

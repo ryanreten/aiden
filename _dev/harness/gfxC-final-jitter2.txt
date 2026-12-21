@@ -1,0 +1,10 @@
+PASS tiles.now sets the clock offset (4999)
+PASS reset+add registers tiles, harvestables (by id) and chests
+PASS ground rule: tile 0, rising tile void, missing tile void
+JITTER idle flat: frames 96, cam jerk mean 0.0 mm, max 0.0 mm, y-jerk mean 0.0 mm, player y range 0.000 m, ground flips 0, shake frames 0, fov jerk 0.00
+JITTER walk flat: frames 95, cam jerk mean 6.7 mm, max 58.7 mm, y-jerk mean 0.0 mm, player y range 0.000 m, ground flips 0, shake frames 0, fov jerk 0.00
+JITTER sprint flat: frames 95, cam jerk mean 10.3 mm, max 100.2 mm, y-jerk mean 0.0 mm, player y range 0.000 m, ground flips 0, shake frames 0, fov jerk 0.10
+JITTER walk along wall: frames 95, cam jerk mean 6.9 mm, max 60.5 mm, y-jerk mean 0.0 mm, player y range 0.000 m, ground flips 0, shake frames 0, fov jerk 0.01
+JITTER idle on roof slab: frames 80, cam jerk mean 0.1 mm, max 2.2 mm, y-jerk mean 0.0 mm, player y range 0.000 m, ground flips 0, shake frames 0, fov jerk 0.00
+JITTER walk off roof: frames 63, cam jerk mean 77.7 mm, max 1554.1 mm, y-jerk mean 16.2 mm, player y range 3.500 m, ground flips 2, shake frames 0, fov jerk 0.00
+errors: 0

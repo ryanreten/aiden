@@ -1,0 +1,19 @@
+[
+ {"out":"heroscout-lineup","q":"?scene=lineup","w":1800,"h":640},
+ {"out":"heroscout-lineup-chunky","q":"?scene=lineup&prop=1.25","w":1800,"h":640},
+ {"out":"heroscout-lineup3q","q":"?scene=lineup3q&k=captain,astronaut,robot","w":1400,"h":760},
+ {"out":"heroscout-lineup3q-b-chunky","q":"?scene=lineup3q&k=chef,skater,sparkle&prop=1.25","w":1400,"h":760},
+ {"out":"heroscout-faces","q":"?scene=faces","w":1800,"h":560},
+ {"out":"heroscout-run-jog","q":"?scene=run&clip=Jog_Fwd_Loop","w":1800,"h":560},
+ {"out":"heroscout-run-sprint","q":"?scene=run&clip=Sprint_Loop&k=skater&prop=1.25","w":1800,"h":560},
+ {"out":"heroscout-run-walk","q":"?scene=run&clip=Walk_Loop&k=sparkle","w":1800,"h":560},
+ {"out":"heroscout-poses-air","q":"?scene=poses&list=Jump_Start@0.45,Jump_Loop@0.3,Jump_Land@0.3,Roll@0.5,Slide_Loop@0.3","w":1500,"h":560},
+ {"out":"heroscout-poses-misc","q":"?scene=poses&list=Crouch_Fwd_Loop@0.3,Crouch_Idle_Loop@0.3,Dance_Loop@0.3,Interact@0.4,Death01@0.95","w":1500,"h":560},
+ {"out":"heroscout-poses-aim","q":"?scene=poses&list=Pistol_Idle_Loop@0.3,Pistol_Aim_Neutral@0.5,Pistol_Shoot@0.15,Pistol_Reload@0.5,Hit_Chest@0.3","w":1500,"h":560},
+ {"out":"heroscout-layer","q":"?scene=layer","w":1400,"h":620},
+ {"out":"heroscout-glide-test","q":"?scene=glide","w":1900,"h":620},
+ {"q":"?scene=measure","w":640,"h":360},
+ {"q":"?scene=bench&n=10","w":1280,"h":720,"evals":[{"name":"benchNoShadow","expr":"window.__bench(240)"}]},
+ {"out":"heroscout-bench10","q":"?scene=bench&n=10&shadow=1","w":1280,"h":720,"evals":[{"name":"benchShadow","expr":"window.__bench(240)"}]},
+ {"q":"?scene=bench&n=1","w":1280,"h":720,"evals":[{"name":"bench1","expr":"window.__bench(120)"}]}
+]

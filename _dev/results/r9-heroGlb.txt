@@ -1,0 +1,69 @@
+PASS before loading, a hero is the built-in procedural one
+PASS loader result: {"custom":2,"loading":0,"failed":1,"missing":9} (2 models, 1 corrupt, 9 missing)
+PASS status: captain / nova custom, bolt (corrupt) and chef (404) built-in
+PASS status for variant 1 follows the variant fallback
+PASS onHero fired once per loaded model: captain0,nova0
+PASS progress callback is monotone and ends at 1
+PASS exactly ONE warning (the corrupt bolt_0.glb): "[heroes] bolt_0.glb is not usable (Unexpected token 'h', \"this is not\"... is not valid JSON); using the bui
+PASS 404s (missing files) are silent
+PASS all 12 candidate files + heroes.json were requested
+PASS one role-mapping log line per model: [heroes] captain_0.glb: 4712 tris, 1 skinned mesh (5 merged), 69 clips; mapped 14: idle=Idle, aim=2H_Ranged_Aiming, run=Running_A, strafeL=Running_Str
+PASS rig API: glb hero (hero=true, charKey, variant, mixer/actions, no procedural animator)
+PASS rig exposes root, facing, mats, weapons, hand, head, headTop, tag, crown
+PASS captain height normalised to 1.9 m +-2%: 1.900
+PASS nova height override 2.0 m (heroes.json) +-2%: 2.000
+PASS feet at y = 0: -0.000 / -0.000
+PASS centred on x / z
+PASS >= 8 roles mapped: captain 14 (glide,sky,sprint missing), nova 12 (aim,back,glide,sky,sprint missing)
+PASS hand / head / spine bones found by regex: handr / head / chest
+PASS headTop = model top - head bone (rest pose): 0.944
+PASS role names: run / dead mapped by name; heroes.json clips override (idle) and role disable (aim: null)
+PASS missing aim -> idle action; missing back -> private reversed run action
+PASS yaw override applied
+PASS draw calls per hero <= 3 (skinned parts merged): captain 3, nova 3
+PASS name tag height follows the measured model top: 2.40 vs top 1.90
+PASS two rigs of the same hero share geometry and texture
+PASS but each rig has its own skeleton, material and mixer
+PASS weapon attached to the hand bone (distance 0.005 m)
+PASS weapon aims at the target (dot 0.998)
+PASS aiming hand is held out in front of the shoulder, at shoulder height (forward 0.34 m, dy -0.11)
+PASS no aim clip: arm IK holds the gun out front (hand forward -0.23 -> 0.40 m)
+PASS weapon still at the hand with the IK pose
+PASS putting the gun away releases the arm again
+PASS recoil moves the weapon back from the hand (0.007 -> 0.043 m)
+PASS spine follows the aim pitch (0.67 rad between up and down)
+PASS aiming up leans the chest back, down leans it forward (head forward -0.074 < -0.004 < 0.062)
+PASS every network anim code (ANIMS) plays its role: aim,run,strafeL,strafeR,back,jump,fall,glide,dead,cheer,idle,sky,chop,sprint
+PASS all bone matrices stay finite through every role
+PASS skydive keeps the whole-body lean (1.10)
+PASS glider opens on the hero (above the head, follows the facing group)
+PASS dead plays the mapped death clip
+PASS crown sits at the head top (1.83 vs 1.90), tag above it (2.34)
+PASS hips x / z do not drift over a full run clip (0.0 / 0.0 cm)
+PASS root motion: x / z of the hips track frozen at frame 0, height kept, other bones untouched
+PASS run clip speed follows the ground speed with the heroes.json runSpeed 5 (sprint 1.70x, 3 m/s 0.60x)
+PASS nova: run speed measured from the clip's planted foot (3.19 m/s, strafe 3.11, back 3.19)
+PASS moving at the measured speed plays the run clip at 1x: 1.000
+PASS a model without a back clip plays its run clip in reverse
+PASS 404 (chef): the procedural hero
+PASS corrupt file (bolt): the procedural hero
+PASS procedural heroes still animate next to the model heroes
+PASS variant 1 without a _1 file reuses the _0 model
+PASS hit flash lights only the hit rig (0.65 vs 0.00)
+PASS hit flash restored
+PASS the mapped hit clip is triggered as a one-shot
+PASS Mixamo names: idle / run / strafe L R / back
+PASS Mixamo names: jump / fall / land / shoot / aim
+PASS Mixamo names: hit / dead / cheer / chop / sky / glide
+PASS clip names: Blender prefixes stripped, camelCase split
+PASS only a walk clip -> run; only Idle_B -> idle
+PASS fallback table: back = reversed run, fall / aim -> idle, hit / shoot stay empty (one-shots)
+PASS a single unnamed clip becomes the idle
+PASS dispose frees the per-rig materials (1/1)
+PASS dispose frees the per-rig skeletons / bone textures (1/1)
+PASS the shared geometry and textures are NOT freed by a rig dispose (other rigs use them)
+PASS mixer actions stopped
+PASS disposeHeroModels frees the template geometries (10/10) and textures (1/1)
+PASS after disposeHeroModels the hero is the built-in one again
+
+67 passed, 0 failed

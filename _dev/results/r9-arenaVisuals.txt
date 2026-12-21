@@ -1,0 +1,55 @@
+PASS six tiles added
+PASS solids synced
+PASS tileAt
+PASS chest created
+PASS tile fell and removed itself
+PASS removeTile cleans up
+PASS live tile adds queue their content bake (solids/colliders stay synchronous)
+PASS r5: update makes baking progress inside its ~3.5 ms time budget (slices of a tile, not the whole queue)
+PASS the queue drains over a few frames
+PASS removing a queued tile cancels its bake
+PASS r5: a queued far tile is flagged hidden-until-baked
+PASS r5: while its bake is unfinished the tile is not drawn (visible=false)
+PASS r5: finished tile starts its reveal
+PASS r5: the revealed tile rises into place (y=-6.97)
+PASS r5: after 450 ms it sits at y = 0
+PASS r5: bakeStep(0) advances one generator step at a time (7 steps) and completes the tile
+PASS clearTiles
+PASS makeLoot kinds
+PASS storm, cake, minimap
+PASS fence: top 1.18 ~ 1.2
+PASS fence: footprint 2.98 x 0.19 within 3 x 0.3
+PASS sandbags: top 0.91 ~ 0.9
+PASS sandbags: footprint 2.18 x 0.89 within 2.2 x 0.9
+PASS barrelstack: top 1.60 ~ 1.6
+PASS barrelstack: footprint 1.39 x 1.36 within 1.4 x 1.4
+PASS bench: top 0.43 ~ 0.5
+PASS bench: footprint 1.60 x 0.48 within 1.6 x 0.5
+PASS windmill: top 9.00 ~ 9
+PASS windmill: footprint 1.28 x 1.44 within 1.6 x 1.6
+PASS lamp: top 4.44 ~ 4.5
+PASS lamp: footprint 0.34 x 0.30 within 0.3 x 0.3
+PASS fence rot=PI/2 long axis along z
+PASS arch extents x3.20 y6.20 z0.60 (3.2, 6.2, 0.6)
+PASS windmill has turning blades
+PASS blades turn in update
+PASS billboard canvas-text faces
+PASS tallest prop (windmill 9 / billboard 8.5) 9.00
+PASS roof chest at y 3.5
+PASS pinata + gold variants
+PASS chest lid + gift-box lid animate
+PASS house roof+parapet top 4.02 ~ 4.0 (server parapet boxes)
+PASS tile with stairs removed cleanly
+PASS market: content + glow (string lights/lanterns) + street decal (+ foliage cards) geometries
+PASS legacy house payload builds
+PASS bus length 16.0 m
+PASS blimp height -0.8..14.0
+PASS blimp tris 5768
+PASS makeCake userData shape
+PASS crate 1.60x1.31x1.60 = 1.6x1.3x1.6
+PASS balloon pop -> deflated remnant
+PASS makeChest variants
+PASS cactus s=0.9: top 1.82 <= 2.07, reach 0.57
+PASS cactus s=1.3: top 2.62 <= 2.99, reach 0.82
+PASS billboards with negative seeds and string texts build
+PASS fountain within 3.2x3.2x0.9 (half 1.58, 1.58, top 0.89)

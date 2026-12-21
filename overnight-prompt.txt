@@ -1,0 +1,40 @@
+﻿You are the Lead Orchestrator running autonomously until a HARD DEADLINE of 03:30 AM on November 29, 2026 (local time) inside `aidens-birthday-royale/`. I am asleep—do NOT ask questions.
+
+DELEGATION & PARALLELISM RULES (CRITICAL):
+- Delegate aggressively to your custom subagents in `.claude/agents/` (`scout`, `server-builder`, `visuals-builder`, `client-builder`, `qa-runner`) so Sonnet handles code edits in parallel on separate files and Haiku handles audits, checks, and reporting.
+- NEVER spawn two agents to edit the same file simultaneously.
+- Before each phase, check local time with `Get-Date -Format "yyyy-MM-dd HH:mm"`.
+- **SOFT CUTOFF = 03:15 AM (Nov 29, 2026):** At or after 03:15 AM, stop starting new features, ensure clean syntax + git commit, kill any test servers, delegate `MORNING_REPORT.md` to `qa-runner`, and exit cleanly before 03:30 AM.
+- **HARDWARE TARGET:** Intel Core i3, 8 GB RAM, integrated graphics. Keep the 5-file architecture (`package.json`, `server.js`, `public/index.html`, `public/visuals.js`, `public/game.js`), zero build step, no `EffectComposer`/`UnrealBloomPass`/HDRI, no headless browsers.
+
+PHASE 0 — AUDIT, CHECKPOINT & ESM CLEANUP:
+1. Create git safety commit (`git init` if needed, ignore `node_modules/` and `overnight*.log`, commit `"chore: baseline before overnight sprint"`).
+2. Run `scout` (Haiku) to inspect `PLAN.md`, `server.js`, `public/visuals.js`, `public/game.js`, and `public/index.html` for: any leftover `toDynamic.js` wrappers, `THREE.Clock` usage, `hostId` handling, `SkeletonUtils.clone` + character outlines, and exact existing exports/socket events.
+3. If `toDynamic.js` wrappers or contract bugs exist, spawn `visuals-builder` and `client-builder` (Sonnet) in parallel to revert to clean static ES modules and fix them.
+4. Run `qa-runner` (Haiku) for syntax checks across all 3 JS files. Commit `"fix: clean ESM modules and baseline audit"`.
+
+PHASE 1 — LOCK SHARED CONTRACT, THEN BUILD TERRAIN & VISUALS IN PARALLEL:
+1. Check `Get-Date` (jump to Phase 4 if >= 03:15 AM).
+2. Define ONE exact deterministic `getTerrainY(x, z)` function (gentle rolling hills, flat plateaus under the 5 house spots, beach slope at r > 70) and the exact visual exports (`setGraphicsMode('balanced'|'fast')`, terrain/ramp/pickaxe/glider builders).
+3. Spawn THREE Sonnet agents IN PARALLEL with that exact shared spec:
+   - `server-builder`: add `getTerrainY(x, z)` to `server.js` and anchor houses, trees, chests, spawns, builds, and raycasts to terrain height.
+   - `visuals-builder`: build sculpted vertex-colored terrain + animated water, warm golden sun (`1024x1024` player-following shadow map) + cool sky-blue HemisphereLight + `ACESFilmicToneMapping`, cheap additive `THREE.Sprite` glow halos on chests/cake/drop beam, ~250 instanced grass tufts, `pixelRatio = 1`, and Balanced/Ultra-Fast toggle hook.
+   - `client-builder`: add identical `getTerrainY(x, z)` to `public/game.js`, anchor movement/ground clamping to terrain, and wire the "Graphics: Balanced / Ultra-Fast" toggle in the Esc pause menu in `public/index.html`.
+4. Run `qa-runner` (Haiku) for syntax checks; if anything fails, dispatch a targeted Sonnet fix. Commit `"feat: sculpted terrain and i3-optimized visuals"`.
+
+PHASE 2 — TOP 3 FORTNITE MECHANICS IN PARALLEL:
+1. Check `Get-Date` (jump to Phase 4 if >= 03:15 AM).
+2. Lock exact payload contracts for:
+   - Walkable Wood Ramps (`V`, 10 mats, 150 HP, `kind: 'ramp'`, cell plane height `baseY + t * 3`)
+   - Pickaxe Harvesting (`X`, melee hit on trees/rocks -> +10 wood, glowing blue weak-point ring -> +20 wood + rising chime)
+   - Skydive + Glider Drop-In (spawn at `getTerrainY + 55`, skydive `-14 m/s`, auto-glider at +22 m or `Space` at `-5 m/s` until landing)
+3. Spawn `server-builder`, `visuals-builder`, and `client-builder` (Sonnet) IN PARALLEL to implement their respective files cleanly, plus update HUD controls legend (`1/2/3`, `X`, `Q`, `V`, `F`, `E`, `R`) in `public/index.html`.
+4. Run `qa-runner` (Haiku) for syntax checks; fix any mismatches. Commit `"feat: walkable ramps, pickaxe harvesting, and glider drop"`.
+
+PHASE 3 — NODE-ONLY VERIFICATION & FIX LOOP:
+1. Check `Get-Date` (if >= 03:15 AM, run syntax check only and jump to Phase 4).
+2. Run `qa-runner` (Haiku) to create and execute `verify.mjs` (on `PORT=3123 STORM_SPEED=12`, installing `socket.io-client` as devDependency only if missing): verify HTTP 200 for `/`, `/game.js`, `/visuals.js`, `/socket.io/socket.io.esm.min.js`, and all `.glb` models, plus a 2-client flow covering join -> ready -> start -> glide -> shoot/dmg -> wall/ramp/pad -> pickaxe harvest -> chest -> disconnect.
+3. For up to 3 fix passes, dispatch failing modules to the matching Sonnet builder and re-run `qa-runner`. Ensure port 3123 is closed and commit `"test: verified server and assets"`.
+
+PHASE 4 — FINAL REPORT BEFORE 03:30 AM:
+Delegate to `qa-runner` (Haiku) to write `MORNING_REPORT.md` (<50 lines: finish time, git commits, which agents ran, verification results, Render Free deploy settings, 4-player controls cheat sheet, and anything to eyeball in morning testing). Confirm no Node processes remain running, then exit.

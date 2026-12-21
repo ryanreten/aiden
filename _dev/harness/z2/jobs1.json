@@ -1,0 +1,4 @@
+[
+ { "out": "style6-Z2-codehero-BEFORE", "q": "?hero=captain&mocap=0&shots=run,sprint,jump", "w": 1500, "h": 700 },
+ { "out": "style6-Z2-codehero-AFTER", "q": "?hero=captain&mocap=1&shots=run,sprint,jump", "w": 1500, "h": 700 }
+]

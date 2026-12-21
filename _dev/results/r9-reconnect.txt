@@ -1,0 +1,66 @@
+PASS a first connection without a token has no welcome.resume
+PASS join answers with a session token (24 chars, grace 3500 / 2500)
+PASS the first player is the host
+PASS the others hear that Ann is away (grace 2500 ms)
+PASS host hand-over: the host dropped, Ben (connected) is the host now
+PASS the lobby still lists Ann, flagged away
+PASS Ann is held, not removed (2 players)
+PASS the token resumes the session
+PASS the resumed player keeps its id (pr2vqV5xyYGQ5LxxAAAA === pr2vqV5xyYGQ5LxxAAAA)
+PASS welcome.resume.you describes the player (wasAway, not in a match)
+PASS back in the party list with the same name / hero / style ({"n":"Ann","c":"captain","v":1})
+PASS the returning host does not take the host role back
+PASS the others hear that Ann is back
+PASS still 2 players (no duplicate)
+PASS a made-up token is rejected (unknown) and gets its own id
+PASS the real token while its owner is talking is rejected (in-use)
+PASS the owner was not evicted
+PASS the rejected sockets did not become players
+PASS a silent old socket (wifi gone, server has not noticed yet) is taken over by the same token
+PASS the old socket was told `replaced` and closed
+PASS still 2 players after the takeover
+PASS after the lobby grace period Ann is removed (left event)
+PASS and gone from the party list
+PASS a comeback after the grace period is told 'expired' and is a stranger (expired)
+PASS a client without auth never gets a session event (old behaviour)
+PASS Ben is still the host
+PASS host leaves (resumable): the first connected player (Cy) becomes the host
+PASS host leaves (no resume protocol): removed at once, Di is the host
+PASS an emptied server forgets everybody (0 players)
+PASS the next newcomer is the host
+PASS Ed (resumable) dropped: Flo (connected) became the host
+PASS when the old host and every other player are only held (away), a newcomer becomes the host
+PASS server 1 stderr empty
+PASS B is told that Ann is away mid-match (3500 ms)
+PASS B's shots go off (3)
+PASS shots at the away player do no damage (invulnerable, bullets pass through)
+PASS the away player stays in the snapshots, alive, frozen where it was ([-6,0,0] vs [-6,0,0])
+PASS and its animation is idle
+PASS rejoined mid-match with the token, same id
+PASS same position and health ([-6,0,0], hp 100)
+PASS the welcome carries the live tile set for the client to resync
+PASS the inventory is sent again and equals the one before the drop
+PASS Ann was not eliminated and did not leave
+PASS after the comeback she can be hit again (20 dmg, hp 80)
+PASS she can move again (x -4.4)
+PASS after the grace period the player is eliminated as 'left' (3537 ms after the drop, grace 3500)
+PASS ...and not earlier or much later than the grace period (3537 ms)
+PASS and a left event follows
+PASS the match ended with Ben as the winner (the only one left)
+PASS a comeback after the grace period is treated as gone (expired)
+PASS and gets none of the old player state
+PASS server 2 stderr empty
+PASS a silent resumable socket is marked away after ~2.5 s of silence (2644 ms)
+PASS and the server closed that dead socket
+PASS full-rate tier: 15.5 snapshots/s, numbered (n=118)
+PASS snapshot numbers count up (a volatile packet may really be dropped: the gap is what the client reports as loss) 98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,118
+PASS a poor link gets the reduced tier: 7.6 snapshots/s (was 15.5), flagged lo
+PASS reduced-tier snapshots still carry every row (3) and the zone
+PASS reduced-tier numbers count up too 10,11,12,14,15,16,17,18,19,20,21,22
+PASS a good report (after the hold time) restores the full rate: 16.0 snapshots/s
+PASS rows are unchanged (own row alive, hp 100)
+PASS Ben resumed (single human + bots: the match went on while he was away)
+PASS a resumed client starts in the full-rate tier (16.5 snapshots/s)
+PASS server 3 stderr empty
+
+ALL 64 CHECKS PASSED

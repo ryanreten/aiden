@@ -1,0 +1,34 @@
+NOTE arenas 7, tiles 259, houses 159, deck 78, stairs 78, cacti 695, market 19, pinata 48/chest 205, roofChests 25, adjacent pairs 420
+NOTE props: {"fence":170,"lamp":132,"bench":151,"windmill":47,"crate":207,"truck":57,"container":58,"sandbags":123,"barrelstack":114,"bell":27,"well":27,"arch":36,"stall":69,"billboard":30,"fountain":7,"tower":15}
+PASS static checks: none failed
+PASS checked 7 arenas
+PASS every house has slab + parapets; deck houses have stairs (159 houses, 78 deck)
+PASS cacti have ids and boxes (695)
+PASS every new prop type occurs with the contract box
+PASS market tiles occur (19)
+PASS adjacent-kind rule checked on 420 neighbour pairs
+PASS chest variants appear (pinata 48, chest 205)
+PASS roof-deck chests with y 3.5 (25)
+PASS run 1: server stderr empty 
+PASS arena has a roof-deck chest
+PASS roof chest cannot be opened from the ground below it
+PASS roof chest opens from the roof (y 3.5)
+PASS roof chest loot spawns at y 3.65 (3.65,3.65)
+PASS roof loot lies on the roof slab
+PASS roof loot can be picked up from the roof
+PASS build candidates: overlapping -9,-1,0 / free -8,-2,0
+PASS wall overlapping a solid is rejected
+PASS wall overlapping another player is rejected
+PASS same wall accepted once the player left
+PASS ramp over a solid is rejected
+PASS supply drop landed
+PASS landed drop is a 1.6x1.3x1.6 box centred on the drop [-17.21,0,-20.1,-15.61,1.3,-18.5,"drop"]
+PASS late client tile payload contains the drop box
+PASS drop claimed
+PASS drop box removed once taken
+PASS run 2: server stderr empty 
+PASS bot match finished with an end event
+PASS adjacent-kind rule holds across moving-phase tiles too (62 pairs, 38 tiles)
+PASS bot run: server stderr empty 
+
+ALL 30 CHECKS PASSED

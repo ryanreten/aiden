@@ -1,0 +1,12 @@
+tilesTest exit 0 : ALL 37 CHECKS PASSED
+tilesTest2 exit 0 : ALL 30 CHECKS PASSED
+lootTest exit 0 : ALL 21 CHECKS PASSED
+lagTest exit 0 : ALL 11 CHECKS PASSED
+botsTest exit 0 : ALL 23 CHECKS PASSED
+buildTest exit 0 : ALL 46 CHECKS PASSED
+moveJitterTest exit 0 : ALL 13 CHECKS PASSED
+lobbyRoamTest exit 0 : ALL 16 CHECKS PASSED
+netTest exit 1 : 2 check(s) FAILED, 22 passed
+arcLosTest exit 0 : ALL 9 CHECKS PASSED
+walkTest exit 0 : ALL 3 CHECKS PASSED
+ALLDONE

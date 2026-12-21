@@ -1,0 +1,44 @@
+PASS welcome.map contract fields (terrain:null is overwritten by the lib.mjs shim)
+PASS welcome has 37 tiles with the contract shape
+PASS first ring has >= 2 town + 1 plaza
+PASS centre tile is "start"
+PASS every kind appears: mesa,yard,town,canyon,market,grove,plaza,start
+PASS groundY rule data: initial tiles solid, void elsewhere
+PASS content ids unique (147)
+PASS content stays inside its tile
+PASS town has houses + 7-field solids
+PASS tiles reset event at match start
+NOTE harvest replies [{"kind":"tree","id":"t-1_1_0","mat":"wood","amt":10,"crit":false,"weak":[-24.23,1.28,32.41]}]
+PASS harvest by id works (tree)
+PASS chest by id opens
+NOTE pos -30.42,0,-33.41 tree {"id":"t-1_1_0","x":-24.65,"z":32.45,"s":0.94} chest {"id":"t-1_-1_4","x":-31.42,"z":-33.41,"open":false,"variant":"pinata"} corrects 0
+PASS moving phase sends tiles event with warn + drop
+PASS warn = drop - 4000 ms
+PASS new tiles ahead: 2 with staggered appearAt
+NOTE zone {"x":-0.15,"z":0.23,"r":71.83,"nx":-15.58,"nz":23.95,"nr":54,"phase":1,"name":"Arena moving","endsAt":1796926527226,"tl":19.8,"dps":1} phases ,0,1 ev.add 2 ev.drop 13
+PASS zone: moving phase, target R54 within 40 m
+PASS centre tile never drops
+PASS build on an existing tile accepted
+PASS build over the void rejected
+PASS player on a dropping tile fell and was eliminated with weapon void
+PASS build on the dropped tile was removed (unbuild)
+NOTE lootGone events during run: 42 (before: 2)
+PASS dropped tile is gone from a new welcome
+PASS no expired tile lingers
+PASS centre tile still present
+PASS tile count sane (26)
+PASS solo run: server stderr empty 
+PASS matchStart lists 3 bots
+PASS match finished with an end event
+PASS bots never left the tiles (below-plane samples 0, bot void elims 0)
+PASS moving phases sent tiles events (add or drop; phase 1 may need no new tiles when C1 stays near the centre): 4, adds 1
+PASS snapshots carry now + zone
+NOTE elims: ["storm","storm","storm"]
+PASS returned to lobby
+PASS lobby return sent tiles reset with a full fresh arena
+PASS arena is fresh (new seed)
+PASS health endpoint ok
+PASS bot run: server stderr empty 
+PASS no bots in the lobby
+
+ALL 37 CHECKS PASSED

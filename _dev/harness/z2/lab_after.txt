@@ -1,0 +1,51 @@
+installHeroMocap 6 heroes in 99 ms
+  natural speeds captain  walk 0.95 jog 4.58 sprint 5.48
+  natural speeds nova     walk 0.87 jog 4.23 sprint 5.06
+  natural speeds bolt     walk 0.97 jog 4.72 sprint 5.64
+  natural speeds chef     walk 0.88 jog 4.28 sprint 5.11
+  natural speeds kai      walk 0.90 jog 4.36 sprint 5.22
+  natural speeds sparkle  walk 0.86 jog 4.19 sprint 5.00
+--- captain
+walk (ADS 3.9 m/s)   MOC+L  mean 0.32 med 0.04 p95 2.21 m/s (ratio 0.08, n=155)
+run 6.0              MOC+L  mean 0.58 med 0.06 p95 3.31 m/s (ratio 0.10, n=153)
+sprint 8.5           MOC+L  mean 1.07 med 0.06 p95 4.62 m/s (ratio 0.13, n=60)
+strafe L 6.0         MOC+L  mean 2.72 med 1.14 p95 14.35 m/s (ratio 0.45, n=161)
+strafe R 6.0         MOC+L  mean 2.77 med 1.29 p95 14.46 m/s (ratio 0.46, n=162)
+back 6.0             MOC+L  mean 0.00 med 0.00 p95 0.00 m/s (ratio 0.00, n=0)
+--- nova
+walk (ADS 3.9 m/s)   MOC+L  mean 0.34 med 0.04 p95 2.19 m/s (ratio 0.09, n=153)
+run 6.0              MOC+L  mean 0.59 med 0.06 p95 3.38 m/s (ratio 0.10, n=156)
+sprint 8.5           MOC+L  mean 0.69 med 0.06 p95 2.49 m/s (ratio 0.08, n=66)
+strafe L 6.0         MOC+L  mean 2.70 med 1.16 p95 13.40 m/s (ratio 0.45, n=163)
+strafe R 6.0         MOC+L  mean 2.69 med 1.13 p95 13.40 m/s (ratio 0.45, n=163)
+back 6.0             MOC+L  mean 0.00 med 0.00 p95 0.00 m/s (ratio 0.00, n=0)
+--- bolt
+walk (ADS 3.9 m/s)   MOC+L  mean 0.32 med 0.04 p95 2.22 m/s (ratio 0.08, n=159)
+run 6.0              MOC+L  mean 0.54 med 0.05 p95 3.32 m/s (ratio 0.09, n=155)
+sprint 8.5           MOC+L  mean 1.19 med 0.07 p95 5.29 m/s (ratio 0.14, n=63)
+strafe L 6.0         MOC+L  mean 2.71 med 1.29 p95 14.79 m/s (ratio 0.45, n=162)
+strafe R 6.0         MOC+L  mean 2.79 med 1.33 p95 14.92 m/s (ratio 0.47, n=165)
+back 6.0             MOC+L  mean 0.00 med 0.00 p95 0.00 m/s (ratio 0.00, n=0)
+--- chef
+walk (ADS 3.9 m/s)   MOC+L  mean 0.34 med 0.04 p95 2.25 m/s (ratio 0.09, n=156)
+run 6.0              MOC+L  mean 0.64 med 0.05 p95 3.49 m/s (ratio 0.11, n=157)
+sprint 8.5           MOC+L  mean 1.11 med 0.06 p95 4.98 m/s (ratio 0.13, n=68)
+strafe L 6.0         MOC+L  mean 2.69 med 1.16 p95 13.49 m/s (ratio 0.45, n=162)
+strafe R 6.0         MOC+L  mean 2.72 med 1.11 p95 13.68 m/s (ratio 0.45, n=162)
+back 6.0             MOC+L  mean 0.11 med 0.11 p95 0.11 m/s (ratio 0.02, n=1)
+--- kai
+walk (ADS 3.9 m/s)   MOC+L  mean 0.34 med 0.04 p95 2.23 m/s (ratio 0.09, n=158)
+run 6.0              MOC+L  mean 0.52 med 0.06 p95 3.34 m/s (ratio 0.09, n=152)
+sprint 8.5           MOC+L  mean 1.10 med 0.06 p95 5.09 m/s (ratio 0.13, n=68)
+strafe L 6.0         MOC+L  mean 2.73 med 1.15 p95 13.85 m/s (ratio 0.46, n=164)
+strafe R 6.0         MOC+L  mean 2.73 med 1.13 p95 13.80 m/s (ratio 0.45, n=165)
+back 6.0             MOC+L  mean 0.00 med 0.00 p95 0.00 m/s (ratio 0.00, n=0)
+--- sparkle
+walk (ADS 3.9 m/s)   MOC+L  mean 0.34 med 0.04 p95 2.14 m/s (ratio 0.09, n=150)
+run 6.0              MOC+L  mean 0.56 med 0.05 p95 3.25 m/s (ratio 0.09, n=155)
+sprint 8.5           MOC+L  mean 1.07 med 0.07 p95 5.18 m/s (ratio 0.13, n=73)
+strafe L 6.0         MOC+L  mean 2.74 med 1.13 p95 13.26 m/s (ratio 0.46, n=163)
+strafe R 6.0         MOC+L  mean 2.72 med 1.13 p95 13.29 m/s (ratio 0.45, n=162)
+back 6.0             MOC+L  mean 0.00 med 0.00 p95 0.00 m/s (ratio 0.00, n=0)
+(node:14316) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

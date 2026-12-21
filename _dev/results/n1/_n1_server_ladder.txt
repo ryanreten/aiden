@@ -1,0 +1,56 @@
+== tilesTest
+exit 0
+37
+
+ALL 37 CHECKS PASSED
+== tilesTest2
+exit 0
+30
+
+ALL 30 CHECKS PASSED
+== lootTest
+exit 0
+21
+
+ALL 21 CHECKS PASSED
+== lagTest
+exit 0
+11
+
+ALL 11 CHECKS PASSED
+== botsTest
+exit 0
+23
+
+ALL 23 CHECKS PASSED
+== buildTest
+exit 0
+46
+
+ALL 46 CHECKS PASSED
+== moveJitterTest
+exit 0
+13
+
+ALL 13 CHECKS PASSED
+== lobbyRoamTest
+exit 0
+16
+
+ALL 16 CHECKS PASSED
+== orderCheck
+exit 0
+6
+
+ALL 6 CHECKS PASSED
+== awardsTest
+exit 0
+69
+
+ALL 69 CHECKS PASSED
+== difficultyTest
+exit 1
+38
+FAIL fighting-range accuracy easy 28.9 % < normal 36.7 % (margin >= 10 points AND pooled z 2.5 >= 2.326; 153/530 vs 140/381)
+
+1 check(s) FAILED, 38 passed

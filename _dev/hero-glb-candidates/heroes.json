@@ -1,0 +1,98 @@
+{
+ "kai_0": {
+  "yaw": 0,
+  "height": 1.847,
+  "hand": "hand_r",
+  "handL": "hand_l",
+  "head": "Head",
+  "spine": "spine_03",
+  "hips": "pelvis",
+  "armIK": true,
+  "clips": {
+   "run": "Jog_Fwd_Loop",
+   "aim": "Pistol_Aim_Neutral",
+   "idle": "Idle_Loop",
+   "jump": "Jump_Start",
+   "fall": "Jump_Loop",
+   "land": "Jump_Land",
+   "shoot": "Pistol_Shoot",
+   "hit": "Hit_Chest",
+   "dead": "Death01",
+   "cheer": "Dance_Loop",
+   "chop": "Sword_Attack"
+  },
+  "runSpeed": 6.01
+ },
+ "kai_1": {
+  "yaw": 0,
+  "height": 1.847,
+  "hand": "hand_r",
+  "handL": "hand_l",
+  "head": "Head",
+  "spine": "spine_03",
+  "hips": "pelvis",
+  "armIK": true,
+  "clips": {
+   "run": "Jog_Fwd_Loop",
+   "aim": "Pistol_Aim_Neutral",
+   "idle": "Idle_Loop",
+   "jump": "Jump_Start",
+   "fall": "Jump_Loop",
+   "land": "Jump_Land",
+   "shoot": "Pistol_Shoot",
+   "hit": "Hit_Chest",
+   "dead": "Death01",
+   "cheer": "Dance_Loop",
+   "chop": "Sword_Attack"
+  },
+  "runSpeed": 6.01
+ },
+ "captain_0": {
+  "yaw": 0,
+  "height": 2.12,
+  "hand": "hand_r",
+  "handL": "hand_l",
+  "head": "Head",
+  "spine": "spine_03",
+  "hips": "pelvis",
+  "armIK": true,
+  "clips": {
+   "run": "Jog_Fwd_Loop",
+   "aim": "Pistol_Aim_Neutral",
+   "idle": "Idle_Loop",
+   "jump": "Jump_Start",
+   "fall": "Jump_Loop",
+   "land": "Jump_Land",
+   "shoot": "Pistol_Shoot",
+   "hit": "Hit_Chest",
+   "dead": "Death01",
+   "cheer": "Dance_Loop",
+   "chop": "Sword_Attack"
+  },
+  "runSpeed": 6.23
+ },
+ "captain_1": {
+  "yaw": 0,
+  "height": 2.12,
+  "hand": "hand_r",
+  "handL": "hand_l",
+  "head": "Head",
+  "spine": "spine_03",
+  "hips": "pelvis",
+  "armIK": true,
+  "clips": {
+   "run": "Jog_Fwd_Loop",
+   "aim": "Pistol_Aim_Neutral",
+   "idle": "Idle_Loop",
+   "jump": "Jump_Start",
+   "fall": "Jump_Loop",
+   "land": "Jump_Land",
+   "shoot": "Pistol_Shoot",
+   "hit": "Hit_Chest",
+   "dead": "Death01",
+   "cheer": "Dance_Loop",
+   "chop": "Sword_Attack"
+  },
+  "runSpeed": 6.23
+ }
+}

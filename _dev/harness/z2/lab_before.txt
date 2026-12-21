@@ -1,0 +1,51 @@
+installHeroMocap 6 heroes in 132 ms
+  natural speeds captain  walk 0.95 jog 4.58 sprint 5.48
+  natural speeds nova     walk 0.87 jog 4.23 sprint 5.06
+  natural speeds bolt     walk 0.97 jog 4.72 sprint 5.64
+  natural speeds chef     walk 0.88 jog 4.28 sprint 5.11
+  natural speeds kai      walk 0.90 jog 4.36 sprint 5.22
+  natural speeds sparkle  walk 0.86 jog 4.19 sprint 5.00
+--- captain
+walk (ADS 3.9 m/s)   proc  mean 0.76 med 0.59 p95 2.03 m/s (ratio 0.19, n=174)
+run 6.0              proc  mean 1.28 med 0.97 p95 3.24 m/s (ratio 0.21, n=165)
+sprint 8.5           proc  mean 1.87 med 1.39 p95 5.04 m/s (ratio 0.22, n=158)
+strafe L 6.0         proc  mean 2.79 med 2.61 p95 3.92 m/s (ratio 0.47, n=220)
+strafe R 6.0         proc  mean 2.79 med 2.61 p95 3.91 m/s (ratio 0.47, n=221)
+back 6.0             proc  mean 1.53 med 1.60 p95 1.85 m/s (ratio 0.26, n=18)
+--- nova
+walk (ADS 3.9 m/s)   proc  mean 0.76 med 0.64 p95 1.99 m/s (ratio 0.19, n=173)
+run 6.0              proc  mean 1.22 med 0.99 p95 3.36 m/s (ratio 0.20, n=163)
+sprint 8.5           proc  mean 1.84 med 1.40 p95 5.20 m/s (ratio 0.22, n=157)
+strafe L 6.0         proc  mean 3.03 med 2.86 p95 4.07 m/s (ratio 0.50, n=220)
+strafe R 6.0         proc  mean 3.03 med 2.86 p95 4.07 m/s (ratio 0.50, n=221)
+back 6.0             proc  mean 1.16 med 1.18 p95 1.36 m/s (ratio 0.19, n=17)
+--- bolt
+walk (ADS 3.9 m/s)   proc  mean 0.79 med 0.61 p95 1.98 m/s (ratio 0.20, n=175)
+run 6.0              proc  mean 1.35 med 1.04 p95 3.28 m/s (ratio 0.23, n=166)
+sprint 8.5           proc  mean 1.96 med 1.48 p95 5.05 m/s (ratio 0.23, n=160)
+strafe L 6.0         proc  mean 2.71 med 2.52 p95 3.86 m/s (ratio 0.45, n=220)
+strafe R 6.0         proc  mean 2.70 med 2.52 p95 3.85 m/s (ratio 0.45, n=221)
+back 6.0             proc  mean 1.71 med 1.78 p95 2.05 m/s (ratio 0.28, n=18)
+--- chef
+walk (ADS 3.9 m/s)   proc  mean 0.75 med 0.64 p95 1.97 m/s (ratio 0.19, n=174)
+run 6.0              proc  mean 1.23 med 0.98 p95 3.41 m/s (ratio 0.21, n=165)
+sprint 8.5           proc  mean 1.82 med 1.38 p95 5.16 m/s (ratio 0.21, n=158)
+strafe L 6.0         proc  mean 3.00 med 2.83 p95 4.05 m/s (ratio 0.50, n=220)
+strafe R 6.0         proc  mean 3.00 med 2.83 p95 4.05 m/s (ratio 0.50, n=221)
+back 6.0             proc  mean 1.20 med 1.23 p95 1.42 m/s (ratio 0.20, n=18)
+--- kai
+walk (ADS 3.9 m/s)   proc  mean 0.74 med 0.61 p95 1.93 m/s (ratio 0.19, n=173)
+run 6.0              proc  mean 1.23 med 0.96 p95 3.36 m/s (ratio 0.21, n=165)
+sprint 8.5           proc  mean 1.81 med 1.34 p95 5.10 m/s (ratio 0.21, n=157)
+strafe L 6.0         proc  mean 2.94 med 2.77 p95 4.01 m/s (ratio 0.49, n=220)
+strafe R 6.0         proc  mean 2.94 med 2.77 p95 4.01 m/s (ratio 0.49, n=221)
+back 6.0             proc  mean 1.30 med 1.33 p95 1.54 m/s (ratio 0.22, n=17)
+--- sparkle
+walk (ADS 3.9 m/s)   proc  mean 0.76 med 0.65 p95 1.98 m/s (ratio 0.19, n=172)
+run 6.0              proc  mean 1.23 med 1.00 p95 3.39 m/s (ratio 0.21, n=163)
+sprint 8.5           proc  mean 1.85 med 1.44 p95 5.14 m/s (ratio 0.22, n=156)
+strafe L 6.0         proc  mean 3.06 med 2.89 p95 4.09 m/s (ratio 0.51, n=220)
+strafe R 6.0         proc  mean 3.06 med 2.89 p95 4.09 m/s (ratio 0.51, n=221)
+back 6.0             proc  mean 1.12 med 1.14 p95 1.31 m/s (ratio 0.19, n=17)
+(node:18296) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)

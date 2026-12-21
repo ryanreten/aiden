@@ -1,0 +1,170 @@
+--- settings
+PASS a wheel listener is registered on window
+PASS sensitivity slider restored from storage on load (1.7 / 1.7x)
+PASS SFX slider restored from storage on load (50 / 50%)
+PASS master gain applied on load = 0.32 * 0.5 (0.16)
+PASS mouse look uses CAM.sens * 1.7 on load (0.374)
+PASS sensitivity 0.5x: persisted, label, look speed
+PASS sensitivity above 2.5 is clamped to 2.5x
+PASS sensitivity below 0.4 is clamped to 0.4x
+PASS SFX 25%: master = 0.32 * 0.25, persisted, label (0.08)
+PASS SFX 0% = silent
+PASS SFX 100% = the 0.32 baseline
+PASS sensitivity Reset -> 1.0x
+PASS SFX Reset -> 100%
+PASS setSfxVolume(0.5) -> master 0.16
+PASS setSfxVolume(2) -> master 0.32
+PASS setSfxVolume(-1) -> master 0
+PASS setSfxVolume(NaN) -> master 0.32
+PASS setSfxVolume(0.75) -> master 0.24
+--- lobby difficulty
+PASS three skill chips: easy, normal, hard
+PASS saved choice (hard) is highlighted for the host
+PASS host pushes its saved choice once when the lobby differs: [{"bots":5,"difficulty":"hard"}]
+PASS no setup loop when the lobby already matches
+PASS clicking Easy sends setup {bots, difficulty} and saves it
+PASS chip highlight follows the choice
+PASS changing the bot count also sends setup with the difficulty
+PASS start carries bots, mode and difficulty: {"bots":8,"mode":"classic","difficulty":"easy"}
+PASS host sees the controls, not the read-only line
+PASS a non-host never sends setup (chip click ignored, count click ignored)
+PASS non-host line: "Bots: 7 - Hard"
+PASS line follows the lobby payload (Bots: 3 - Easy)
+PASS 0 bots / unknown difficulty -> "Bots: None - Normal"
+PASS lobby payload without bots/difficulty (older server): the line stays hidden, nothing throws
+PASS host again: line hidden
+--- wheel
+PASS wheel down cycles occupied slots then the pickaxe, skipping the empty slot: 2,3,pick,0,2
+PASS wheel up goes the other way: 0,pick,3,2
+PASS slot changes are sent to the server (2,3,0,2,0,3,2)
+PASS throttled to one step per 60 ms (two turns 20 ms apart -> one step, slot 2)
+PASS wheel from build mode leaves it and equips the next weapon
+PASS no weapons at all: the wheel goes to the pickaxe (the only entry)
+PASS pickaxe is the only entry: the wheel does not toggle it away
+PASS HUD weapon name follows the selection (Assault Rifle)
+PASS HUD shows Pickaxe after wheel up from slot 0 (Pickaxe)
+PASS wheel ignored (dead): not consumed, selection unchanged
+PASS wheel ignored (aboard the bus): not consumed, selection unchanged
+PASS wheel ignored (pointer not locked): not consumed, selection unchanged
+PASS wheel ignored (not PLAYING): not consumed, selection unchanged
+PASS wheel consumed (preventDefault) when the game uses it
+PASS a zero-delta wheel event is ignored
+--- spectator
+PASS spectator panel visible while dead and watching
+PASS shows the watched player's name in their colour (Zed)
+PASS health bar = 80
+PASS shield bar = 40
+PASS equipped weapon name (Shotgun)
+PASS panel refreshes at ~10 Hz (after one frame: 80, after 150 ms: 33)
+PASS ArrowRight -> next player (bot2, Assault Rifle)
+PASS Space -> next player, pickaxe shown (bot3, Pickaxe)
+PASS next wraps around
+PASS ArrowLeft -> previous (wraps)
+PASS ArrowLeft again
+PASS left click still goes to the next player
+PASS dead players are skipped (bot1)
+PASS dead players skipped going back too
+PASS panel hidden again when alive
+PASS arrow keys do nothing to spectating while alive
+--- compass
+PASS yaw 0.00 -> N 0 (tape translate3d(-720.0px,0,0))
+PASS yaw -0.79 -> NE 45 (tape translate3d(-810.0px,0,0))
+PASS yaw -1.57 -> E 90 (tape translate3d(-900.0px,0,0))
+PASS yaw -2.36 -> SE 135 (tape translate3d(-990.0px,0,0))
+PASS yaw 3.14 -> S 180 (tape translate3d(-1080.0px,0,0))
+PASS yaw 2.36 -> SW 225 (tape translate3d(-1170.0px,0,0))
+PASS yaw 1.57 -> W 270 (tape translate3d(-1260.0px,0,0))
+PASS yaw 0.79 -> NW 315 (tape translate3d(-1350.0px,0,0))
+PASS compass visible while PLAYING
+PASS tape has N NE E SE S SW W NW three times
+PASS zone marker dead ahead at yaw 0 (translate3d(0.0px,0,0), 100m)
+PASS drop marker pinned to the right edge (east) (translate3d(148.0px,0,0))
+PASS facing east: drop ahead, zone pinned left (translate3d(0.0px,0,0) / translate3d(-148.0px,0,0))
+PASS markers slide with the heading (zone -53.1px, drop 126.9px)
+PASS a claimed supply drop has no marker
+PASS no storm -> no zone marker
+PASS compass tape is written at <= 20 Hz (6 writes in 24 frames = 400 ms)
+PASS and it settles on the final heading
+PASS compass hidden outside PLAYING
+--- killstreak
+PASS first elimination of the match: {"title":"FIRST BLOOD","sub":"Assault Rifle · 50 m","cls":"show a fb mine"}
+PASS second in a row: {"title":"DOUBLE ELIM","sub":"Shotgun · 50 m","cls":"show b k2"}
+PASS third: {"title":"TRIPLE ELIM","sub":"Long Shot · 120 m","cls":"show a k3"}
+PASS fourth: {"title":"UNSTOPPABLE","sub":"Gold Blaster · 50 m","cls":"show b k4"}
+PASS fifth and later stay UNSTOPPABLE
+PASS kill chime escalates with the streak: 1,2,3,4,5
+PASS the banner never stacks: a single element, one animation class
+PASS banner is gone after 2.2 s
+PASS someone else's later kill shows nothing and leaves my streak alone
+PASS dying resets the streak
+PASS first elimination after a death: streak 1, no banner (not first blood any more)
+PASS five seconds later: DOUBLE ELIM
+PASS more than 12 s without a kill: the streak starts again
+PASS first blood by another player: {"title":"FIRST BLOOD","sub":"Pip · Rapid SMG · 3 m","cls":"show a fb other"}
+PASS only the first elimination of the whole match is announced for other players
+PASS a storm elimination is not first blood
+--- crosshair bloom
+PASS idle bloom ~16 px (16.16)
+PASS steady state writes nothing to the DOM (0 --ch writes in 1 s)
+PASS --ch tracks the smoothed value (16.2px vs 16.16)
+PASS walking opens the crosshair (16.2 -> 19.8), monotonic
+PASS ...smoothly: largest per-frame step 1.11 px, first frame 16.16
+PASS sprinting opens it further (19.8 -> 26.8)
+PASS it relaxes back smoothly when you stop (26.8 -> 20.7 -> 16.2)
+PASS jumping opens it (16.2 -> 27.1)
+PASS firing opens it (16.2 -> peak 24.5, mag 6)
+PASS ...and it settles after the burst (16.2)
+PASS aiming down sights tightens it (16.2 -> 7.0, adsK 1.00)
+PASS moving while aiming stays tighter than hip idle (9.9 < 16.2), not wider than ADS idle by much (7.0)
+PASS releasing ADS returns to the hip value (16.2)
+PASS a shotgun has a wider hip crosshair than the rifle (34.5 vs 16.2)
+--- footsteps
+PASS standing still: no footsteps
+PASS walking: ~2.6 steps/s -> 5 steps in 2 s, none flagged sprint
+PASS sprinting: faster cadence (8 steps in 2 s) flagged sprint
+PASS airborne: no footsteps
+PASS on the bus: no footsteps
+PASS in the glider: no footsteps
+PASS remote player running 4-8 m away is heard (3 steps, volumes 0.20/0.18/0.16)
+PASS a remote player 80 m away is silent
+--- event sounds
+PASS build sounds follow the material: stone,metal,wood
+PASS a wall hit chips in the wall's material at low volume (["breakImpact","stone",0.24965739670857512])
+PASS wall-hit sounds are throttled
+PASS break sounds follow the material: metal,wood
+PASS stone break
+--- sfx functions
+PASS sfx.buildImpact / breakImpact / step / killChime / victory / sting + setSfxVolume exist
+PASS none of the new sounds throws with a fake AudioContext
+PASS wood / stone / metal sound different (build and break)
+PASS every impact is a handful of nodes (max 9)
+PASS footstep: <= 6 nodes, sprint differs from walk
+PASS kill chime pitch escalates with the streak (523 < 587 < 659 < 740 < 831 < 932)
+PASS longer arpeggio for bigger streaks (3 -> 6 notes)
+PASS streak is clamped to 1..8
+PASS victory is a fuller fanfare than the sting (23 vs 8 nodes, 0.90 s vs 0.18 s)
+PASS victory stays cheap (23 nodes, one shot)
+PASS oscillators and noise sources disconnect themselves when they end
+PASS no AudioBuffer is allocated per sound (shared noise buffer): 0 new buffers for 36 sounds
+--- end screen
+PASS local win -> victory fanfare: victory
+PASS four award badges rendered
+PASS badge order / ids: sharpshooter,builder,damage,survivor
+PASS titles
+PASS player names
+PASS value labels
+PASS my own award is highlighted
+PASS each badge has an icon, title, name and value
+PASS #awards sits above #stats (below the podium)
+PASS someone else wins -> short sting; two awards render fine
+PASS at most four badges
+PASS no awards in the payload (older server): the strip is hidden
+PASS junk / partial award entries never throw (fallback titles)
+--- markup
+PASS two range sliders in #pause: sensitivity 0.4..2.5, SFX 0..100
+PASS bot skill toggle sits right under the bots row
+PASS compass, streak banner and spectator panel are inside #hud
+PASS the crosshair size is driven by the --ch CSS variable
+PASS no client errors (0)
+
+ALL 156 CHECKS PASSED

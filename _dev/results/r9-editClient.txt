@@ -1,0 +1,84 @@
+PASS S.editApi test handle exists
+PASS my wall is registered with by + mask 0
+PASS the crosshair is on the middle tile (expected 4, picked 4)
+PASS prompt: "Press G to edit this wall (cut a window, door or arch)"
+PASS G opens edit mode on my wall
+PASS tile grid overlay + HUD tag: "EDIT WALL · click / drag tiles · 1 window · 2 door · 3 arch · R clear · G confirm · Esc cancel"
+PASS edit mode leaves build / pickaxe mode
+PASS aiming at each of the 9 tile centres picks exactly that tile (row 0 = bottom, col 0 = low x)
+PASS aiming outside the wall picks nothing
+PASS click on the middle tile cuts it (mask 16)
+PASS the wall previews the window geometry variant (cached, shared)
+PASS window geometry: no vertices inside the cut tile (the plain wall has some)
+PASS clicking a cut tile puts it back (mask 0, plain geometry)
+PASS dragging over tiles 0, 1, 2 cuts the whole bottom row (mask 7)
+PASS moving the crosshair with the button up changes nothing
+PASS a drag that starts on a cut tile erases (mask 1)
+PASS key 1 = window (middle tile)
+PASS key 1 again clears it
+PASS key 2 = door (bottom-middle 2 tiles)
+PASS key 3 = arch (bottom row + middle tile above the centre)
+PASS R clears the grid
+PASS right-click clears the grid (and does not aim down sights)
+PASS clicks in edit mode never fire or build
+PASS Esc cancels: no message, plain geometry back, grid + tag hidden
+PASS Q while editing cancels the edit and enters wall build mode
+PASS second G confirms: editBuild {"key":"0,0,0@0","mask":18}
+PASS the door preview stays until the server answers
+PASS server echo: mask 18, 3 collision boxes (two jambs + lintel)
+PASS lintel box y [1.88, 2.95]
+PASS echo keeps the door geometry and clears the pending state
+PASS door (mask 18): walking forward goes through the wall (z 9.60)
+PASS window (mask 16): walking forward is stopped by the wall (z 3.47)
+PASS aiming through the cut window tile still offers "Press G to edit"
+PASS G with the crosshair in the window hole re-opens the grid with the current mask (16)
+PASS closed again
+PASS solid wall (mask 0): walking forward is stopped by the wall (z 3.47)
+PASS arch (mask 23): walking forward goes through the wall (z 9.60)
+PASS arch: 3 boxes (two side blocks above the 1 m low openings + the top row)
+PASS hold G, pick the window, release G: confirmed
+PASS preview shown while waiting
+PASS no answer from the server within 0.9 s: the piece goes back to what it was
+PASS a quick tap of G keeps the grid open
+PASS confirming an unchanged grid sends nothing
+PASS all nine tiles cut: confirm is refused (grid stays open, nothing sent)
+PASS the all-cut preview is an empty geometry (no crash)
+PASS cancelled again
+PASS no edit prompt on someone else's wall ("")
+PASS G on another player's wall does nothing (no grid, no message)
+PASS grid open again
+PASS walking out of reach (> 8.5 m) closes the grid
+PASS dying closes the grid
+PASS the piece being destroyed closes the grid
+PASS floor: the crosshair is on the middle tile (picked 4)
+PASS G opens the floor grid: "EDIT FLOOR · click / drag tiles · 1 window · 2 door · 3 arch · R clear · G confirm · Esc cancel"
+PASS click cuts the centre tile and previews the floor variant
+PASS confirm sends the floor mask
+PASS floor: 4 boxes around a hole in the middle (the centre point is not covered)
+PASS a player over the cut tile falls through the level-1 floor to the ground (y 0.00)
+PASS a player over a solid tile of the same floor stands on it (y 2.90)
+PASS G on a ramp sends { key } only: {"key":"0,0|ramp@0"}
+PASS game.js wall / floor mask boxes == server.js for all 511 masks (1533 comparisons, 0 differ)
+PASS server validEditMask: 0..510 integers only
+PASS wall boxes cover exactly the solid tiles (area check, all masks)
+PASS tile-mask geometry for 3 materials x 13 masks x wall / floor: all non-empty and cached (78 variants)
+PASS the legacy edit presets (1 door / 2 window / 3 low) still resolve to their own geometry when no mask is given
+PASS makeWall(ghost, mat, edit, mask) picks the mask variant
+PASS a piece that arrives already edited shows its mask: 3 boxes, door geometry
+PASS d = 1 wall: mesh +x runs along world +z (12.02 -> 15.98)
+PASS body hit: plain marker
+PASS headshot: gold ring marker (class head)
+PASS a hit on a build: small grey marker (class wall)
+PASS elimination: big marker (class kill)
+PASS two quick hits on one body merge into one number (35): 3 -> 4 -> 4
+PASS a different victim gets its own number
+PASS numbers fade out and are removed (no leak)
+PASS floor mode, ghost target -2,-1|floor@0
+PASS a click sends the build AND plays the place sound in the same instant (no wait for the server echo)
+PASS the server echo of my own placement does not play the sound a second time
+PASS a new target cell: the ghost snaps at once (-1,-1|floor@0) and starts slightly small (scale 0.982)
+PASS ...and is full size 120 ms later (1)
+PASS turbo-build: the client repeats every 45 ms, the server bucket refills every 30 ms (burst 3), so no placement is ever dropped
+PASS no client errors (0)
+
+ALL 82 CHECKS PASSED

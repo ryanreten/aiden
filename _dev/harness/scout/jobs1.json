@@ -1,0 +1,5 @@
+[
+ {"out":"heroscout-bare","q":"?scene=bare","w":1000,"h":720},
+ {"out":"heroscout-lineup","q":"?scene=lineup","w":1600,"h":720},
+ {"q":"?scene=measure","w":640,"h":360}
+]

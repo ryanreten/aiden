@@ -1,0 +1,22 @@
+PASS 'pingc' ack arrives immediately (1 ms)
+NOTE rtt={"ms":200} behind=200ms: aimed 0.85 m behind B's latest snapshot (B hp 100, alive 1)
+PASS rtt 200: pistol shot aimed 200 ms behind a 6 m/s runner HITS
+NOTE rtt={"ms":0} behind=200ms: aimed 0.87 m behind B's latest snapshot (B hp 80, alive 1)
+PASS rtt 0: the same shot MISSES (no dmg to B)
+NOTE rtt={"ms":200} behind=200ms: aimed 0.95 m behind B's latest snapshot (B hp 80, alive 1)
+PASS rtt 200 again: HITS (repeatable)
+NOTE rtt={"ms":0} behind=200ms: aimed 0.96 m behind B's latest snapshot (B hp 60, alive 1)
+PASS rtt 0 again: MISSES (repeatable)
+NOTE rtt={"ms":99999} behind=300ms: aimed 1.50 m behind B's latest snapshot (B hp 60, alive 1)
+PASS rtt 99999 is clamped to 400: rewind 300 ms still hits an aim 300 ms behind
+NOTE rtt={"ms":99999} behind=480ms: aimed 2.31 m behind B's latest snapshot (B hp 40, alive 1)
+PASS rtt 99999: an aim 480 ms behind MISSES (rewind never exceeds 350 ms)
+NOTE rtt={"ms":-5000} behind=200ms: aimed 0.96 m behind B's latest snapshot (B hp 40, alive 1)
+PASS rtt -5000 clamps to 0: no rewind (miss)
+NOTE rtt={"ms":"abc"} behind=200ms: aimed 0.96 m behind B's latest snapshot (B hp 40, alive 1)
+PASS rtt 'abc' is ignored (0): no rewind (miss)
+NOTE rtt={"ms":200} behind=200ms: aimed 0.87 m behind B's latest snapshot (B hp 40, alive 1)
+PASS server still healthy after garbage rtt packets: rtt 200 hits again
+PASS server stderr empty
+
+ALL 11 CHECKS PASSED

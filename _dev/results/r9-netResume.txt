@@ -1,0 +1,24 @@
+PASS the client exposes its connection state (S.nq)
+PASS the session token from the server is kept in sessionStorage (24 chars)
+PASS the socket hands its token to the server in the handshake (auth callback)
+PASS overlay shows "Reconnecting…" / "Your hero waits for you (20 s left)"
+PASS resumed as the same player (id unchanged)
+PASS "Back in!" is shown (Back in!)
+PASS the token stays valid for the session
+PASS back in the lobby list, not flagged away
+PASS an unknown token is NOT resumed: the client became a new player
+PASS and got a fresh session token after its new join
+PASS no "Back in!" for a new player
+PASS indicator green at 40 ms (good, "40")
+PASS indicator yellow at 150 ms (fair)
+PASS indicator red at 320 ms with "jitter 70 ms · loss 8%"
+PASS no ping yet -> grey "--"
+PASS sequence gaps are counted as loss (53 received, 5 lost)
+PASS a big jump or a tier change is not counted as loss
+PASS a warning toast appears when the link stays poor ("Weak connection (ping 60 ms). The game is adapting to keep you smooth.")
+PASS 10 Hz stream: the interpolation delay adapts inside 100..250 ms (119..120 ms)
+PASS ...and widens for the slower stream (120 ms)
+PASS the remote player never moves backwards (0 backwards frames)
+PASS no client errors (0)
+
+ALL 22 CHECKS PASSED

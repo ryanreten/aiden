@@ -1,0 +1,10 @@
+NOTE arena 0: 37 tiles, 830 solids, free 17755 m2, main region 100.0%, sealed pockets >6 m2: 0, ground chests 36 unreachable 0
+NOTE arena 1: 37 tiles, 890 solids, free 17554 m2, main region 100.0%, sealed pockets >6 m2: 0, ground chests 36 unreachable 0
+NOTE arena 2: 37 tiles, 785 solids, free 17044 m2, main region 100.0%, sealed pockets >6 m2: 0, ground chests 31 unreachable 0
+NOTE arena 3: 37 tiles, 873 solids, free 16735 m2, main region 100.0%, sealed pockets >6 m2: 0, ground chests 30 unreachable 0
+NOTE arena 4: 37 tiles, 853 solids, free 16878 m2, main region 100.0%, sealed pockets >6 m2: 0, ground chests 29 unreachable 0
+PASS at least 97% of walkable ground is connected in every arena (100.0, 100.0, 100.0, 100.0, 100.0 %)
+PASS no sealed pockets bigger than 6 m2 (0, 0, 0, 0, 0)
+PASS every ground chest can be reached on foot (0, 0, 0, 0, 0 unreachable)
+
+ALL 3 CHECKS PASSED

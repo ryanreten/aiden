@@ -1,0 +1,37 @@
+NEW flat walk              offset step 0 mm/frame, cam dy 0, player dy 0, cam step 100, reversals 0, shake 0 mm
+NEW flat sprint            offset step 0 mm/frame, cam dy 0, player dy 0, cam step 141.7, reversals 0, shake 0 mm
+NEW flat walk (irregular dt) offset step 9.4 mm/frame, cam dy 0, player dy 0, cam step 109.4, reversals 80, shake 0 mm
+NEW ledges                 offset step 414.7 mm/frame, cam dy 77.1, player dy 450, cam step 126.3, reversals 6, shake 0 mm
+NEW stairs (jumping)       offset step 400.4 mm/frame, cam dy 233.6, player dy 545.6, cam step 338.8, reversals 3, shake 0 mm
+NEW colonnade walk         offset step 0 mm/frame, cam dy 0, player dy 0, cam step 100, reversals 0, shake 0 mm
+NEW colonnade sprint       offset step 0 mm/frame, cam dy 0, player dy 0, cam step 141.7, reversals 0, shake 0 mm
+NEW wall on the shoulder side offset step 267.2 mm/frame, cam dy 31.9, player dy 0, cam step 366.5, reversals 0, shake 0 mm
+NEW wall on the far side   offset step 0.1 mm/frame, cam dy 0, player dy 0, cam step 100, reversals 0, shake 0 mm
+NEW under the roof slab    offset step 0 mm/frame, cam dy 0, player dy 0, cam step 100, reversals 0, shake 0 mm
+NEW turn beside the wall   offset step 245.8 mm/frame, cam dy 29.4, player dy 0, cam step 234.5, reversals 0, shake 0 mm
+NEW turn beside a pillar   offset step 267.9 mm/frame, cam dy 31.9, player dy 0, cam step 284.2, reversals 1, shake 0 mm
+NEW turn + walk (irregular) offset step 259.5 mm/frame, cam dy 0.6, player dy 0, cam step 134.2, reversals 39, shake 0 mm
+NEW flicker: lens distance 3.56 -> 2.94 m; steady-state frame change max 10.5 mm, range 155.6 mm, direction reversals 0 in 120 frames
+NEW ramp (placed ramps)    offset step 68.8 mm/frame, cam dy 75, player dy 75, cam step 125, reversals 0, shake 0 mm
+NEW damage while standing  offset step 19.7 mm/frame, cam dy 16.9, player dy 0, cam step 19.7, reversals 69, shake 22.2 mm
+NEW damage while walking   offset step 14.7 mm/frame, cam dy 11.9, player dy 0, cam step 101.1, reversals 66, shake 13.6 mm
+NEW 0.7 m correction while walking offset step 28.2 mm/frame, cam dy 0, player dy 0, cam step 100, reversals 1, shake 0 mm
+NEW 2.4 m correction       offset step 37 mm/frame, cam dy 0, player dy 0, cam step 124.9, reversals 0, shake 0 mm
+NEW jump + landing         offset step 0 mm/frame, cam dy 127.2, player dy 127.2, cam step 127.2, reversals 0, shake 0 mm
+PASS flat walk / sprint (after the start): the camera offset is constant, < 3 mm per frame (0 / 0)
+PASS flat walk with irregular frame times (12-33 ms): offset change < 15 mm per 60 Hz frame (9.4)
+PASS ledge auto-steps (0.3 / 0.45 m) and step-downs: the camera height changes < 110 mm per frame (77.1; the body itself snaps 450)
+PASS stairs climbed by jumping: the camera height changes < 260 mm per frame (233.6; the body itself moves 545.6)
+PASS colonnade: the lens never snaps (offset change 0 / 0 mm per frame, limit 150)
+PASS walking along a thin wall: no shoulder / lens snap (267.2 / 0.1 mm per frame)
+PASS walking under a roof slab: no snap (0)
+PASS turning with the mouse beside a wall / pillar: the lens is eased, no snap (245.8 / 267.9 / 259.5 mm per frame, limit 330; the old code snapped 1-3.6 m)
+PASS hysteresis: an edge flickering on / off every frame gives no saw-tooth in the lens distance (0 direction reversals, max frame change 10.5 mm)
+PASS walking up a built ramp: smooth camera height (75 mm per frame)
+PASS damage shake is small and smooth: 19.7 / 14.7 mm per frame, peak amplitude 22.2 mm
+PASS a 0.7 m server correction while walking: no kick (28.2 mm per frame)
+PASS a 2.4 m server correction: eased (37 mm per frame)
+PASS an ordinary jump landing does not shake the camera (shake 0 mm)
+PASS no client errors (0)
+
+ALL 15 CHECKS PASSED

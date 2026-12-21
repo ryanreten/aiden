@@ -1,0 +1,11 @@
+PASS PLAYING
+PASS free strip found: {"gx":-8,"gz":-3,"wx":-28,"zc":-10}
+PASS chest gave the Arc Blaster (slot 1)
+PASS no wall: the arc hits B (22) and chains to C (13), ch=[[-26,1,-10]]
+PASS chain damage is 60% of the direct hit (13 vs 22)
+PASS wall built between B and C: -8,-3,1@0
+PASS with the wall the arc still hits B (22)
+PASS the chain does not pass through the wall: ch=[], damage to C none
+PASS server stderr empty
+
+ALL 9 CHECKS PASSED

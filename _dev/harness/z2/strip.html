@@ -1,0 +1,79 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Z2 strips</title>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
+<style>html,body{margin:0;background:#202830;overflow:hidden}canvas{display:block}#game{position:absolute;left:0;top:0}</style></head>
+<body><canvas id="game"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import * as V from '/pub/visuals.js';
+const q = new URLSearchParams(location.search);
+const UBCM = q.get('ubc'), UBC = UBCM === '1' || UBCM === '2', KEY = q.get('hero') || 'captain', VAR = +(q.get('variant') || 0), MOC = q.get('mocap') !== '0', SHOTS = (q.get('shots') || 'run,sprint').split(','), WEAPON = q.get('weapon') || '';
+window.__strips = {}; window.__log = [];
+const log = (...a) => window.__log.push(a.join(' '));
+try {
+  const R = V.initRenderer(document.getElementById('game'));
+  const { renderer, scene, camera } = R;
+  log('gpu', renderer.getContext().getParameter(renderer.getContext().VERSION));
+  if (UBC) { V.setHeroModelBase(UBCM === '2' ? '/pub/heroes/' : '/z2heroes/'); await V.loadAnimPack('/pub/anim/ual-pack.bin'); await V.loadHeroModels(); log('ubc status', V.heroModelStatus(KEY, 0)); }
+  else if (MOC) { const pack = await V.loadAnimPack('/pub/anim/ual-pack.bin'); log('pack', pack ? pack.clips.size + ' clips' : 'none', 'mocap tables', JSON.stringify(V.heroMocapInfo(KEY))); } else { V.HERO_TUNE.mocap = 0; V.HERO_TUNE.lock = 0; }
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x9aa56a, roughness: 1 })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; scene.add(gr);
+  // dashed floor marks so the eye can read the ground speed (a planted foot stays at its mark)
+  const marks = new THREE.Group(); for (let i = -40; i < 80; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.01, 0.06), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xe8e0c0 : 0x6a7040 })); m.position.set(0.9, 0.006, -i * 0.5); marks.add(m); } scene.add(marks);
+  const W = innerWidth, H = innerHeight;
+  const rig = V.makeCharacter(null, KEY, '#ffffff', { variant: VAR, anim: 'idle' }); scene.add(rig.root); log('rig glb', !!rig.glb, 'ctl', !!(rig.glb && rig.glb.ctl));
+  const sun = scene.children.find((o) => o.isDirectionalLight); log('scene children', scene.children.length, 'sun', !!sun);
+  const CELLW = 300, CELLH = 460, COLS = 10;
+  const mk = (name, rows) => { const c = document.createElement('canvas'); c.width = CELLW * COLS; c.height = CELLH * rows; const g = c.getContext('2d'); g.fillStyle = '#202830'; g.fillRect(0, 0, c.width, c.height); window.__strips[name] = { c, g, n: 0 }; return window.__strips[name]; };
+  const cam = { fov: 24, dist: 9, h: 1.0, lookH: 0.95, ang: 0 }; // ang = 0: side view from +X (the runner moves toward -Z = to the right of the image)
+  const place = (px, py, pz, o = cam) => { camera.fov = o.fov; camera.aspect = W / H; camera.updateProjectionMatrix(); const a = o.ang; camera.position.set(px + Math.cos(a) * o.dist, py + o.h, pz + Math.sin(a) * o.dist); camera.lookAt(px, py + o.lookH, pz); camera.updateMatrixWorld(true); if (sun) { sun.position.set(px + 18, py + 24, pz + 12); sun.target.position.set(px, py, pz); sun.target.updateMatrixWorld(); } };
+  const snap = (strip, label) => { const col = strip.n % COLS, row = Math.floor(strip.n / COLS); strip.g.drawImage(renderer.domElement, (W - CELLW) / 2, (H - CELLH) / 2 + 20, CELLW, CELLH, col * CELLW, row * CELLH, CELLW, CELLH); strip.g.fillStyle = '#fff'; strip.g.font = '13px sans-serif'; strip.g.fillText(label, col * CELLW + 6, row * CELLH + 16); strip.n++; };
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const dt = 1 / 60;
+  const wk = WEAPON || null;
+  let px = 0, py = 0, pz = 0, vyv = 0;
+  const step = (role, vx, vz, o = {}) => { // advance the character one fixed step and animate it
+    px += vx * dt; pz += vz * dt; rig.root.position.set(px, py, pz);
+    V.animateCharacter(rig, { anim: role, yaw: o.yaw || 0, pitch: o.pitch || 0, alive: true, weapon: o.weapon === undefined ? wk : o.weapon, reloading: !!o.reloading }, dt);
+  };
+  const warm = (role, vx, vz, secs, o) => { for (let i = 0; i < Math.round(secs / dt); i++) step(role, vx, vz, o); };
+  const capture = async (strip, n, every, role, vx, vz, label, o, camO) => { for (let i = 0; i < n; i++) { for (let k = 0; k < every; k++) step(role, vx, vz, o); place(px, py, pz, camO); renderer.render(scene, camera); snap(strip, label(i)); await frame(); } };
+  for (let i = 0; i < 45; i++) { place(0, 0, 0); V.animateCharacter(rig, { anim: 'idle', yaw: 0, pitch: 0, alive: true, weapon: null }, 1 / 60); renderer.render(scene, camera); await frame(); } // warm-up: shader compile + first frames
+  window.__nums = {};
+  const slideTest = (name, role, speed, dF, dL, weapon) => { // planted-foot world speed (ball bones for the UBC hero): lower foot, near the floor, moving backward relative to the body
+    px = pz = 0; py = 0; const nrm = Math.hypot(dF, dL) || 1, vx = -(dL / nrm) * speed, vz = -(dF / nrm) * speed; const rec = [];
+    const bl = rig.glb ? rig.glb.body.getObjectByName('ball_l') : null, br = rig.glb ? rig.glb.body.getObjectByName('ball_r') : null, vl = new THREE.Vector3(), vr = new THREE.Vector3();
+    for (let i = 0; i < 400; i++) { step(role, vx * Math.min(1, i / 20), vz * Math.min(1, i / 20), { weapon }); if (i > 120) { rig.root.updateMatrixWorld(true); (bl || rig.extras.ankleL).getWorldPosition(vl); (br || rig.extras.ankleR).getWorldPosition(vr); rec.push({ l: vl.clone(), r: vr.clone(), rx: px, rz: pz }); } }
+    const lo = Math.min(...rec.flatMap((e) => [e.l.y, e.r.y])), sl = [], dx = vx / speed, dz = vz / speed, band = bl ? 0.07 : 0.15;
+    for (let i = 1; i < rec.length; i++) { const a = rec[i - 1], b = rec[i], s0 = a.l.y <= a.r.y ? 'l' : 'r'; if ((b.l.y <= b.r.y ? 'l' : 'r') !== s0) continue; const p0 = a[s0], p1 = b[s0]; if (!(p0.y < lo + band && p1.y < lo + band)) continue; const rvx = ((p1.x - b.rx) - (p0.x - a.rx)) / dt, rvz = ((p1.z - b.rz) - (p0.z - a.rz)) / dt; if (rvx * dx + rvz * dz > -0.3 * speed) continue; sl.push(Math.hypot(p1.x - p0.x, p1.z - p0.z) / dt); }
+    sl.sort((a, b) => a - b); const mean = sl.reduce((a, b) => a + b, 0) / (sl.length || 1);
+    window.__nums[name] = { n: sl.length, mean: +mean.toFixed(2), med: +(sl[Math.floor(sl.length / 2)] || 0).toFixed(2), p95: +(sl[Math.floor(sl.length * 0.95)] || 0).toFixed(2), ratio: +(mean / speed).toFixed(2) };
+  };
+  for (const sh of SHOTS) {
+    if (sh === 'slide') { slideTest('walk3.9', 'run', 3.9, 1, 0, wk); slideTest('run6', 'run', 6, 1, 0, wk); slideTest('sprint8.5', 'sprint', 8.5, 1, 0, wk); slideTest('strafeL6', 'strafeL', 6, 0, 1, wk); slideTest('back6', 'back', 6, -1, 0, wk); continue; }
+    const strip = mk(sh, 1);
+    if (sh === 'run' || sh === 'runaim') { px = pz = 0; warm('run', 0, -6, 1.4, sh === 'runaim' ? { weapon: 'ar' } : {}); await capture(strip, 10, 5, 'run', 0, -6, (i) => `run 6 m/s t=${(i * 5 / 60).toFixed(2)}`, sh === 'runaim' ? { weapon: 'ar' } : {}); }
+    else if (sh === 'sprint' || sh === 'sprintaim') { px = pz = 0; warm('sprint', 0, -8.5, 1.4, sh === 'sprintaim' ? { weapon: 'ar' } : {}); await capture(strip, 10, 4, 'sprint', 0, -8.5, (i) => `sprint 8.5 t=${(i * 4 / 60).toFixed(2)}`, sh === 'sprintaim' ? { weapon: 'ar' } : {}); }
+    else if (sh === 'walk') { px = pz = 0; warm('run', 0, -3.9, 1.4, { weapon: 'ar' }); await capture(strip, 10, 7, 'run', 0, -3.9, (i) => `ADS walk 3.9 t=${(i * 7 / 60).toFixed(2)}`, { weapon: 'ar' }); }
+    else if (sh === 'strafe') { px = pz = 0; warm('strafeL', -6, 0, 1.4, { weapon: 'ar' }); await capture(strip, 10, 5, 'strafeL', -6, 0, (i) => `strafe L t=${(i * 5 / 60).toFixed(2)}`, { weapon: 'ar' }, { fov: 24, dist: 9, h: 1.0, lookH: 0.95, ang: -Math.PI / 2 }); }
+    else if (sh === 'back') { px = pz = 0; warm('back', 0, 6, 1.4, { weapon: 'ar' }); await capture(strip, 10, 5, 'back', 0, 6, (i) => `back t=${(i * 5 / 60).toFixed(2)}`, { weapon: 'ar' }); }
+    else if (sh === 'jump') { // run, jump (v0 8, g 22), fall, land back into the run
+      px = pz = 0; py = 0; warm('run', 0, -6, 1.2, {}); let vy = 8, air = true, n = 0, land = -1;
+      for (let i = 0; i < 10; i++) {
+        for (let k = 0; k < 4; k++) {
+          if (air) { vy -= 22 * dt; py += vy * dt; if (py <= 0) { py = 0; air = false; V.triggerAnim(rig, 'land'); } }
+          step(air ? (vy > 0 ? 'jump' : 'fall') : 'run', 0, -6, {});
+        }
+        place(px, py, pz); renderer.render(scene, camera); snap(strip, `jump t=${((i + 1) * 4 / 60).toFixed(2)} y=${py.toFixed(2)}`); await frame();
+      }
+    }
+    else if (sh === 'glide') { px = pz = 0; py = 30; warm('glide', 0, -10, 1.2, {}); await capture(strip, 6, 6, 'glide', 0, -10, (i) => `glide t=${(i * 6 / 60).toFixed(2)}`, {}, { fov: 30, dist: 9, h: 1.2, lookH: 1.3, ang: 0 }); py = 0; }
+    else if (sh === 'glidefront') { px = pz = 0; py = 30; warm('glide', 0, -10, 1.2, {}); await capture(strip, 4, 8, 'glide', 0, -10, (i) => `glide front t=${(i * 8 / 60).toFixed(2)}`, {}, { fov: 30, dist: 9, h: 1.2, lookH: 1.3, ang: Math.PI * 0.5 }); py = 0; }
+    else if (sh === 'build') { px = pz = 0; warm('aim', 0, 0, 0.5, { weapon: 'ar' }); V.triggerAnim(rig, 'build'); await capture(strip, 8, 5, 'aim', 0, 0, (i) => `build t=${(i * 5 / 60).toFixed(2)}`, { weapon: null }); }
+    else if (sh === 'cheer') { px = pz = 0; warm('cheer', 0, 0, 0.5, { weapon: null }); await capture(strip, 10, 6, 'cheer', 0, 0, (i) => `cheer t=${(i * 6 / 60).toFixed(2)}`, { weapon: null }); }
+    else if (sh === 'idle') { px = pz = 0; warm('idle', 0, 0, 0.5, { weapon: null }); await capture(strip, 5, 40, 'idle', 0, 0, (i) => `idle t=${(i * 40 / 60).toFixed(2)}`, { weapon: null }); }
+    else if (sh === 'hit') { px = pz = 0; warm('aim', 0, 0, 0.5, { weapon: 'ar' }); V.triggerAnim(rig, 'hit'); await capture(strip, 6, 3, 'aim', 0, 0, (i) => `hit t=${(i * 3 / 60).toFixed(2)}`, { weapon: 'ar' }); }
+    window.__strips[sh] = strip.c.toDataURL('image/png');
+  }
+  window.__done = true; window.__log.push('nums ' + JSON.stringify(window.__nums));
+} catch (e) { window.__err = String(e && e.stack || e); window.__done = true; }
+</script></body></html>

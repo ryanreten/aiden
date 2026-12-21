@@ -1,0 +1,74 @@
+PASS server.js carries the AWARDS-BEGIN / AWARDS-END block
+PASS no rows -> no awards
+PASS all-zero stats -> no awards (every award needs a meaningful value)
+PASS sharpshooter from 1 headshot
+PASS builder needs >= 5 builds (4 -> none)
+PASS builder with exactly 5 builds
+PASS survivor needs >= 30 s (29.9 -> none)
+PASS survivor with exactly 30 s (value 30, label '0:30 alive')
+PASS damage leader from 1 damage
+PASS award order is sharpshooter, builder, damage, survivor (sharpshooter,builder,damage,survivor)
+PASS sharpshooter -> most headshots
+PASS builder -> most builds
+PASS damage -> most damage
+PASS survivor -> longest survival (label '1:10 alive')
+PASS every award has id, title, playerId, name, numeric value, label
+PASS award shape is exactly { id, title, playerId, name, value, label } (id,label,name,playerId,title,value)
+PASS headshot tie -> the better placed player (place 1)
+PASS builds tie -> place 2 beats place 3
+PASS damage tie -> place 4 beats place 5
+PASS survival tie -> the better placed player
+PASS a higher value beats a better placement
+PASS a dominating player does not remove awards (4 awards)
+PASS the dominating player keeps the first two awards (sharpshooter, builder)
+PASS the rest go to the next best player (p) who qualifies
+PASS <= 2 awards per player ({"w":2,"p":2})
+PASS a lone participant gets at most 2 awards (sharpshooter,builder)
+PASS the runner-up only gets awards whose minimum it reaches (sharpshooter:w,builder:w,damage:p)
+PASS rows without the new fields (older payloads) do not crash and award nothing
+PASS fuzz: 2000 random stat tables agree with the reference implementation (0 mismatches; most awards in one table: 4)
+PASS fuzz: never more than 2 awards per player or 4 in total (0 violations)
+PASS Ann is the host
+PASS three humans, no bots, not solo
+NOTE landed after 11.1 s
+PASS Ben placed 6 floors (server accepted)
+PASS Ann's shot at Cy's head is a headshot (dmg event head=true, amt 40)
+PASS Cy eliminated Ann and Ben (true, true)
+PASS match ended
+PASS Cy won
+PASS three stats rows
+PASS every row keeps the old fields and has numeric headshots / builds / survived / stormDmg
+FAIL placements C 1, B 2, A 3; Cy kills 1
+PASS headshots A 1 (want 1), B 0, C 0
+PASS headshots rows = head=true dmg events per shooter
+PASS builds B 6 (want >= 6), A 0, C 0
+PASS builds rows = accepted build events per player
+PASS dmg rows = dealt damage in the dmg events (A 40, B 0, C 155)
+PASS Cy dealt the most damage; Ann dealt her headshot
+PASS stormDmg rows = storm dmg events taken (A 20, B 25, C 22)
+PASS winner survived the whole match: 33.5 s (client clock 33.8 s)
+PASS survival follows elimination order (A 32.4, B 33.5, C 33.5)
+PASS end carries an awards array
+NOTE awards: sharpshooter=Ann (1 headshot), builder=Ben (6 pieces built), damage=Cy (155 damage), survivor=Cy (0:34 alive)
+PASS sharpshooter -> Ann (1 headshot)
+PASS builder -> Ben (6 pieces)
+PASS damage leader -> Cy (155)
+PASS survivor -> Cy (0:34 alive)
+PASS four awards (4)
+PASS <= 2 awards per player ({"dbHXuSWxI8lGlHxjAAAA":1,"N2R0OeCqGl6fGzDLAAAB":1,"QTJP8fzgjxPpS2MbAAAC":2})
+PASS award objects have exactly the contracted fields
+PASS server stderr empty
+PASS solo test mode
+PASS solo player placed 6 floors
+PASS solo run ended by endTest
+PASS one stats row
+PASS solo builds 6 = events 6
+PASS solo stormDmg 10 > 0 and equals the storm dmg events (10)
+PASS solo: no headshots, no damage dealt
+PASS solo survived 24.2 s (client clock 24.2 s)
+PASS solo end carries an awards array
+NOTE solo awards: ["builder"]
+PASS solo test mode gets the builder award; no survivor award under 30 s, nothing for damage / headshots
+PASS solo server stderr empty
+
+1 check(s) FAILED, 68 passed

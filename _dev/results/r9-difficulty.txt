@@ -1,0 +1,63 @@
+PASS welcome lobby defaults: bots 0, difficulty normal ({"b":0,"d":"normal"})
+PASS first player is the host
+PASS setup from a non-host is ignored
+PASS host setup bots 5 / easy is in the host's lobby payload
+PASS ...and in the guest's lobby payload ('Bots: 5 - Easy')
+PASS bots 99 clamps to 11, difficulty untouched (missing key keeps it): bots 11 (want 11), difficulty easy (want easy)
+PASS bots -4 clamps to 0: bots 0 (want 0), difficulty easy (want easy)
+PASS bots 3.7 floors to 3: bots 3 (want 3), difficulty easy (want easy)
+PASS bots 'abc' becomes 0: bots 0 (want 0), difficulty easy (want easy)
+PASS unknown difficulty 'insane' becomes normal: bots 4 (want 4), difficulty normal (want normal)
+PASS difficulty 'HARD' (any case) is accepted, bots untouched: bots 4 (want 4), difficulty hard (want hard)
+PASS numeric difficulty becomes normal: bots 4 (want 4), difficulty normal (want normal)
+PASS back to easy: bots 4 (want 4), difficulty easy (want easy)
+PASS null difficulty becomes normal: bots 4 (want 4), difficulty normal (want normal)
+PASS garbage setup payloads do not throw
+PASS final setup before the start: 2 bots, hard: bots 2 (want 2), difficulty hard (want hard)
+PASS start { bots: 2, difficulty: 'normal' }: matchStart.difficulty = normal, 2 bots
+PASS lobby payload after the start still carries bots + difficulty
+PASS setup during the countdown is ignored
+PASS server stderr empty
+PASS an emptied server forgets the old setup (bots 0, normal)
+PASS old-style start { bots: 3 }: difficulty defaults to normal, 3 bots (normal, 3)
+PASS bare start {} without a setup keeps the old meaning: solo test mode, 0 bots (solo true, 0 bots)
+PASS start { bots: 2 } after setup easy keeps easy (easy, 2 bots)
+PASS start {} after setup { bots: 3, easy } uses the setup (easy, 3 bots)
+NOTE normal seed 31337: 111 bot shots, 24 damaging hits (21.6 %), 4 headshots, 3 bot builds, 5 elims, window 40.2 s; 8-30 m non-shotgun: 16/52 hit, mean aim error 2.56 deg over 110 shots
+NOTE easy seed 4242: 95 bot shots, 24 damaging hits (25.3 %), 8 headshots, 1 bot builds, 7 elims, window 40.2 s; 8-30 m non-shotgun: 14/56 hit, mean aim error 3.93 deg over 88 shots
+NOTE easy seed 31337: 107 bot shots, 22 damaging hits (20.6 %), 5 headshots, 0 bot builds, 5 elims, window 40.2 s; 8-30 m non-shotgun: 9/25 hit, mean aim error 4.63 deg over 101 shots
+NOTE hard seed 4242: 67 bot shots, 42 damaging hits (62.7 %), 3 headshots, 7 bot builds, 6 elims, window 40.2 s; 8-30 m non-shotgun: 37/42 hit, mean aim error 1.41 deg over 66 shots
+NOTE hard seed 31337: 82 bot shots, 32 damaging hits (39.0 %), 6 headshots, 3 bot builds, 8 elims, window 40.2 s (match ended early); 8-30 m non-shotgun: 22/31 hit, mean aim error 2.19 deg over 82 shots
+NOTE normal seed 4242: 72 bot shots, 27 damaging hits (37.5 %), 7 headshots, 6 bot builds, 7 elims, window 40.2 s; 8-30 m non-shotgun: 21/49 hit, mean aim error 2.54 deg over 71 shots
+NOTE easy seed 777: 78 bot shots, 36 damaging hits (46.2 %), 8 headshots, 2 bot builds, 7 elims, window 40.1 s; 8-30 m non-shotgun: 18/42 hit, mean aim error 4.13 deg over 76 shots
+NOTE easy seed 90210: 146 bot shots, 35 damaging hits (24.0 %), 9 headshots, 1 bot builds, 5 elims, window 40.1 s; 8-30 m non-shotgun: 14/86 hit, mean aim error 4.40 deg over 136 shots
+NOTE hard seed 777: 63 bot shots, 38 damaging hits (60.3 %), 5 headshots, 4 bot builds, 7 elims, window 40.2 s; 8-30 m non-shotgun: 23/36 hit, mean aim error 1.97 deg over 59 shots
+NOTE hard seed 90210: 86 bot shots, 39 damaging hits (45.3 %), 7 headshots, 3 bot builds, 6 elims, window 40.2 s; 8-30 m non-shotgun: 27/40 hit, mean aim error 2.46 deg over 82 shots
+NOTE normal seed 777: 111 bot shots, 30 damaging hits (27.0 %), 6 headshots, 2 bot builds, 6 elims, window 40.2 s; 8-30 m non-shotgun: 17/34 hit, mean aim error 3.01 deg over 111 shots
+NOTE normal seed 90210: 88 bot shots, 32 damaging hits (36.4 %), 6 headshots, 3 bot builds, 5 elims, window 40.2 s; 8-30 m non-shotgun: 20/55 hit, mean aim error 2.91 deg over 81 shots
+NOTE normal seed 2468: 132 bot shots, 30 damaging hits (22.7 %), 9 headshots, 4 bot builds, 7 elims, window 40 s; 8-30 m non-shotgun: 20/70 hit, mean aim error 2.52 deg over 131 shots
+NOTE easy seed 2468: 176 bot shots, 21 damaging hits (11.9 %), 4 headshots, 0 bot builds, 3 elims, window 40 s; 8-30 m non-shotgun: 12/81 hit, mean aim error 4.24 deg over 173 shots
+NOTE easy seed 5150: 167 bot shots, 35 damaging hits (21.0 %), 7 headshots, 0 bot builds, 7 elims, window 40 s; 8-30 m non-shotgun: 32/125 hit, mean aim error 3.84 deg over 164 shots
+NOTE hard seed 2468: 70 bot shots, 28 damaging hits (40.0 %), 3 headshots, 5 bot builds, 5 elims, window 40 s; 8-30 m non-shotgun: 17/28 hit, mean aim error 1.57 deg over 68 shots
+NOTE normal seed 5150: 124 bot shots, 35 damaging hits (28.2 %), 13 headshots, 2 bot builds, 7 elims, window 40.1 s; 8-30 m non-shotgun: 31/80 hit, mean aim error 2.52 deg over 122 shots
+NOTE hard seed 5150: 99 bot shots, 49 damaging hits (49.5 %), 11 headshots, 9 bot builds, 7 elims, window 40.1 s; 8-30 m non-shotgun: 38/56 hit, mean aim error 1.74 deg over 98 shots
+ACCURACY {"easy":{"runs":6,"shots":769,"hits":173,"overall":0.225,"meanOfRuns":0.248,"bandShots":415,"bandAcc":0.239,"aimErrDeg":4.19,"aimN":738,"builds":4,"botHitsTaken":151},"normal":{"runs":6,"shots":638,"hits":178,"overall":0.279,"meanOfRuns":0.289,"bandShots":340,"bandAcc":0.368,"aimErrDeg":2.67,"aimN":626,"builds":20,"botHitsTaken":145},"hard":{"runs":6,"shots":467,"hits":228,"overall":0.488,"meanOfRuns":0.495,"bandShots":233,"bandAcc":0.704,"aimErrDeg":1.91,"aimN":455,"builds":31,"botHitsTaken":201}}
+PASS easy: enough samples (415 fighting-range shots, 738 shots with a known target, 769 shots in all, over 6 runs)
+PASS normal: enough samples (340 fighting-range shots, 626 shots with a known target, 638 shots in all, over 6 runs)
+PASS hard: enough samples (233 fighting-range shots, 455 shots with a known target, 467 shots in all, over 6 runs)
+PASS mean aim error normal 2.67 deg > 1.2 x hard 1.91 deg (x1.40; pooled z 3.9 over 626 / 455 shots)
+PASS mean aim error easy 4.19 deg > 1.2 x normal 2.67 deg (x1.57; pooled z 10.9 over 738 / 626 shots)
+NOTE fighting-range accuracy (pooled, 95 % Wilson): easy 23.9 % [20-28 %] (99/415), normal 36.8 % [32-42 %] (125/340), hard 70.4 % [64-76 %] (164/233); z normal-easy 3.9, hard-normal 8.5, hard-easy 12.7
+PASS fighting-range accuracy easy 23.9 % < normal 36.8 % (margin >= 10 points AND pooled z 3.9 >= 2.326; 99/415 vs 125/340)
+PASS fighting-range accuracy normal 36.8 % is not significantly above hard 70.4 % (z of hard - normal = 8.5, fails only below -1.645; 125/340 vs 164/233)
+PASS pooled hit rates are ordered normal < hard: fighting range 36.8 % < 70.4 % (z 8.5), all ranges 27.9 % < 48.8 % (z 7.2)
+PASS fighting-range accuracy easy 23.9 % < hard 70.4 % (margin >= 20 points AND pooled z 12.7 >= 2.326)
+PASS overall hits/shots easy 22.5 % < hard 48.8 % (pooled z 9.5; mean of runs 24.8 % vs 49.5 %; normal 28.9 %; pooled 22.5 % / 27.9 % / 48.8 %)
+NOTE overall hits/shots pooled: easy 22.5 % (173/769), normal 27.9 % (178/638), hard 48.8 % (228/467); mean of runs 24.8 % / 28.9 % / 49.5 %
+NOTE bot builds easy 4, normal 20, hard 31 (hits taken by bots 151 / 145 / 201)
+PASS bot builds easy 4 < normal 20 (Poisson z 3.3 >= 1.645)
+PASS bot builds normal 20 is not significantly above hard 31 (Poisson z of normal - hard -1.5 < 1.645; per-hit build chance is 22 % vs 45 % but the 6 s cooldown saturates the hard bots, so the counts are close)
+PASS bot builds easy 4 < hard 31 (Poisson z 4.6 >= 1.645)
+PASS no server stderr in any measured run
+
+ALL 39 CHECKS PASSED

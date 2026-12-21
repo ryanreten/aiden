@@ -1,0 +1,9 @@
+jitterDeterministic exit=1 pass=7 fail=1 | 1 check(s) FAILED, 7 passed
+done
+cameraStab exit=1 pass=0 fail=2 |     at process.processTimers (node:internal/timers:615:9)
+runAroundTest exit=1 pass=3 fail=2 |     at file:///C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/_dev/harness/runAroundTest.mjs:185:26
+gliderTest exit=1 pass=11 fail=2 | errors: 0
+featuresTest exit=1 pass=19 fail=5 |     at file:///C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/_dev/harness/featuresTest.mjs:67:46
+clientTiles exit=1 pass=7 fail=3 |     at file:///C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/_dev/harness/clientTiles.mjs:81:38
+jitterDeterministic exit=1 pass=7 fail=1 | 1 check(s) FAILED, 7 passed
+done

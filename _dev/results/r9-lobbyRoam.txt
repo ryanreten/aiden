@@ -1,0 +1,19 @@
+PASS lobbyPos arrives at ~10 Hz (8.5/s)
+PASS rows are [id,x,z,yaw,anim]: ["fVIwv8AU-3ZS277pAAAA",-1.2,2,1.5,1]
+PASS A's position/yaw/anim relayed: ["fVIwv8AU-3ZS277pAAAA",-1.2,2,1.5,1]
+PASS B's row relayed to A: ["WFOcO23wVCBhzDlgAAAB",4,-2.9,-0.5,0]
+PASS a connected, not-yet-joined viewer receives lobbyPos too (it is a lobby client)
+NOTE one lobbyPos message is about 78 bytes
+PASS x=50,z=-50 is clamped to the start tile: ["fVIwv8AU-3ZS277pAAAA",11,-11,0,3]
+PASS anim is clamped to 0..15: ["fVIwv8AU-3ZS277pAAAA",5,5,0.25,15]
+PASS garbage lpos is ignored, position stays ["fVIwv8AU-3ZS277pAAAA",5,5,0.25,15]
+PASS an un-joined socket cannot appear in lobbyPos
+PASS a flood of 200 lpos packets does not raise the relay rate (1 messages in 1 s)
+PASS after B left, no row for B in 1 further lobbyPos messages
+PASS no lobbyPos during the countdown / match (0 after matchStart)
+PASS host endTest brought the server back to LOBBY
+PASS back in the lobby with no stale roam positions (0 messages, rows: 0)
+PASS roaming works again after the match: ["fVIwv8AU-3ZS277pAAAA",-1,1,0,0]
+PASS server stderr empty
+
+ALL 16 CHECKS PASSED

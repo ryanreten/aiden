@@ -1,0 +1,51 @@
+NOTE arena seeds: 1663331109 (levels), 1663331110 (tile drop); replay with BT_SEED=1663331109
+PASS 3 players: countdown -> PLAYING on 3720
+PASS free build layout found at cell 1,-1
+PASS ground floor: key 1,-1|floor@0, y -0.1 (legacy y 9 ignored), lvl 0
+PASS ground ramp: key 2,-1|ramp@0, y -0.1
+PASS ground wall: key 3,-1,0@0, y -0.25
+PASS the same key twice is rejected
+PASS level-1 floor in an empty cell with feet on the ground (nothing below) is rejected
+PASS second floor in the SAME cell at level 1 (piece below): key 1,-1|floor@1, y 2.9
+PASS level-1 wall on the same edge as a level-0 wall: key 3,-1,0@1, y 2.75
+PASS level-1 floor beyond the top of a ramp (ramp end below) accepted: 2,0|floor@1
+PASS reach: a floor 10+ m from the builder is rejected
+PASS tower: level-2 floor on level 1: 1,-1|floor@2, y 5.9
+PASS reach: |piece y - feet y| > 6 (level 3 from the ground) is rejected even with a piece below
+PASS wall overlapping another player is rejected
+PASS same wall accepted once the player stepped away
+PASS walls overlapping a solid are all rejected (3/3) and cost nothing
+PASS standing at level 1 (feet 2.9) supports a floor with nothing below: 3,0|floor@1
+PASS level-2 floor with feet at level 1 and nothing below is rejected
+PASS a bullet hits the level-1 floor (hp 80)
+PASS tower of 4 floors: level 3 at feet 5.9: 1,-1|floor@3, y 8.9
+PASS feet at level 2 supports a level-2 floor with nothing below: 3,1|floor@2
+PASS materials charged 10 per piece: 100 -> 0 (10 pieces)
+PASS every build event carries key, kind, hp, by, y, lvl, mat
+PASS clear air spot for the shot test at -12,0 (clear margin 12 m)
+PASS control: with nothing in between the shot hits the target at level 2
+PASS level-1 wall built by a player standing at level 2 (feet >= 2.2): -4,-1,1@1
+PASS a level-1 wall (top y 5.95) does not stop a shot travelling at y ~ 7
+PASS level-2 wall: -4,-1,1@2, y 5.75
+PASS a bullet stops on the level-2 wall (wall hp 130, no damage to the target behind it)
+PASS no 'correct' events during the whole levels test (0)
+PASS server stderr empty
+PASS 1 players: countdown -> PLAYING on 3721
+NOTE bridge cell 21,0 (centre x 86) has no tile
+PASS bridge: level-1 floor over the void accepted (no tile needed): 21,0|floor@1
+PASS bridge: level-2 floor on it accepted: 21,0|floor@2
+PASS level-0 floor over the void is rejected (needs a tile)
+PASS bridge: level-1 wall over the void accepted: 21,0,0@1
+PASS moving phase announced tiles that drop
+PASS dropping tile chosen: 3,0, drops in 10.9 s
+PASS free cell on the dropping tile: 15,-1
+PASS 3 pieces built on the dropping tile (ground floor, level-1 floor over the tile, ground wall): 15,-1|floor@0 15,-1|floor@1 15,-1,0@0
+NOTE tile drops in 8.4 s
+PASS all pieces on the dropped tile were removed with 'unbuild' (3/3)
+PASS bridge pieces over the void were NOT removed (tk null)
+PASS late joiner's welcome.builds has the 3 bridge pieces and none of the removed ones (3 builds)
+PASS welcome.builds carries lvl / y: {"key":"21,0|floor@2","kind":"floor","hp":100,"y":5.9,"lvl":2,"edit":0,"mask":0,"mat":"wood","by":"TWBOGuRjh3Ie3eHbAAAA"}
+PASS no 'correct' events (0)
+PASS server stderr empty
+
+ALL 46 CHECKS PASSED

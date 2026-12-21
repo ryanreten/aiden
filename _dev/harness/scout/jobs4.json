@@ -1,0 +1,5 @@
+[
+ {"out":"heroscout-run-jog","q":"?scene=run&clip=Jog_Fwd_Loop","w":1800,"h":560},
+ {"out":"heroscout-run-sprint","q":"?scene=run&clip=Sprint_Loop&k=skater&prop=1.25","w":1800,"h":560},
+ {"out":"heroscout-run-walk","q":"?scene=run&clip=Walk_Loop&k=sparkle","w":1800,"h":560}
+]

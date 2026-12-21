@@ -1,0 +1,16 @@
+PASS PLAYING on 3725
+PASS legit walk 6 / sprint 8.5 / launch +20 m/s / glide 14 m/s with 0-400 ms delay + bunching: 0 correct events
+PASS server position follows the client (-68,50.5,15 vs -68,50.5,15)
+PASS a 0.8 s stall flushed in one burst is not corrected (0)
+PASS server stderr empty
+PASS PLAYING on 3726
+NOTE cheater claimed 160.0 m in 5.0 s; server accepted 107.2 m; 5 corrections
+PASS speed hack at 40 m/s is corrected (5 correct events)
+PASS corrections are rate limited, not one per packet (5 in 5.0 s)
+PASS server only allowed ~budget (107.2 m of 160.0 m claimed)
+PASS a 100 m teleport is clamped (15.0 m accepted) and corrected
+PASS honest player on the same server: 0 corrections
+PASS a +60 m vertical jump is clamped (22.0 m) and corrected
+PASS server stderr empty
+
+ALL 13 CHECKS PASSED

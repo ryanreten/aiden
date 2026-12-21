@@ -1,0 +1,25 @@
+PASS welcome carries an (empty) loot list in the lobby
+PASS matchStart carries 87 loot items
+PASS all four loot kinds spawn (weapon, ammo, shield, heal)
+PASS every item is well-formed, on the island and on the ground
+NOTE weapon rarities (common..legendary): 20/4/7/3/1; weapon types: ar,sg,smg,pistol,sniper,arc
+PASS no item spawns inside a wall or trunk
+PASS start loadout is pickaxe + pistol: ["pistol",null,null,null] mag 12 ammo 36
+PASS picking up an item that is far away is refused
+PASS weapon pickup (smg, rarity 2) fills the first empty slot 1 with its rarity and a full mag
+PASS the other player is told the item is gone
+PASS an item cannot be picked up twice
+PASS pistol body shot: 20 dmg, head=false, src [-6,0,0]
+PASS pistol headshot doubles damage: 40, head=true
+PASS smg at rarity 2 deals 13 (expected 13 = 11 x 1.16)
+PASS medkit goes into the stack (heal=1)
+NOTE B hp before using: 40
+PASS medkit use starts (5000 ms)
+PASS medkit finishes after 4996 ms: hp 40 -> 90, stack 0
+PASS chest spills 2 items that fly out from the chest (src present): weapon:sg, ammo:sg
+PASS chest gives ammo for the guns you hold (pistol 36 -> 48)
+PASS B is eliminated by A (pistol)
+PASS eliminated player drops their gear (weapon:pistol, ammo:pistol)
+PASS server stderr empty
+
+ALL 21 CHECKS PASSED

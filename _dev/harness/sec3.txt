@@ -1,0 +1,64 @@
+// ------------------------------------------------------------------ 3. wall sliding, corners, seams, doorways
+{
+  emit('tiles', { now: Date.now(), reset: true, add: [mkTile(0, 0), mkTile(1, 0), mkTile(0, 1), mkTile(1, 1), mkTile(-1, 0), mkTile(-1, -1), mkTile(0, -1), mkTile(1, -1)], warn: [], drop: [], gone: [] });
+  enterMatch(); advance(200);
+  const SB = A.S.world.solidBoxes; const clear = () => { SB.length = 0; };
+  const face = (fx, fz) => { me.yaw = Math.atan2(-fx, -fz); }; // forward = (-sin yaw, -cos yaw)
+  const run = (ms, sprint) => { K.KeyW = true; K.ShiftLeft = !!sprint; advance(ms); K.KeyW = K.ShiftLeft = false; };
+  // a. slide along a 50 m wall (east face at x = 5): run north (-z) with `deg` degrees of lean into the wall
+  clear(); SB.push([5, 0, -45, 5.3, 3, 10, -1]);
+  for (const deg of [3, 8, 20, 45, 70]) {
+    placeAt(4.5, 5, 0); const r = deg * Math.PI / 180; face(Math.sin(r), -Math.cos(r));
+    const z0 = me.pos.z; run(1000); const along = z0 - me.pos.z; const expect = 6 * Math.cos(r);
+    ok(me.pos.x < 4.62 && along > expect * 0.9, `slides along a wall leaning ${deg} deg into it: ${along.toFixed(2)} m in 1 s (expect ${expect.toFixed(2)}), x ${me.pos.x.toFixed(2)}`);
+  }
+  // b. the same wall made of 6 abutting boxes (seams every 4 m), sprinting
+  clear(); for (let i = 0; i < 6; i++) SB.push([5, 0, -24 + i * 4, 5.25, 3.2, -20 + i * 4, i + 1]);
+  placeAt(4.55, 0, 0); const r8 = 8 * Math.PI / 180; face(Math.sin(r8), -Math.cos(r8)); const zs = me.pos.z; run(2500, true);
+  const alongB = zs - me.pos.z; ok(alongB > 8.5 * Math.cos(r8) * 2.5 * 0.95, `sprinting along a wall with 5 seams never stalls (${alongB.toFixed(1)} m in 2.5 s, free run ${(8.5 * Math.cos(r8) * 2.5).toFixed(1)} m)`);
+  // c. inside corner: run into it diagonally, then walk straight back out at once
+  clear(); SB.push([5, 0, -10, 5.3, 3, 4, -1], [-10, 0, -10.3, 5.3, 3, -10, -1]);
+  placeAt(3, -8, 0); face(1, -1); run(1500);
+  const inCorner = me.pos.x > 4.5 && me.pos.z < -9.5;
+  face(-1, 1); const ox = me.pos.x; run(500);
+  ok(inCorner && ox - me.pos.x > 2.2, `an inside corner does not trap the player: wedged ${inCorner} (${me.pos.x.toFixed(2)}, ${me.pos.z.toFixed(2)}), walks out ${(ox - me.pos.x).toFixed(2)} m in 0.5 s`);
+  // d. outside corner: running along a wall and then past its end, still pressed against it
+  clear(); SB.push([5, 0, -20, 5.3, 3, 0, -1]);
+  placeAt(4.5, 4, 0); face(0.1, -1); run(1500);
+  ok(me.pos.z < -3, `walks on past the end of a wall it was brushing along (z ${me.pos.z.toFixed(2)})`);
+  // d2. running at an outside corner head-on, offset 0.2 m from its face: must not stick (slides off the corner)
+  clear(); SB.push([5, 0, -20, 6, 3, 0, -1]);
+  placeAt(4.95, 6, 0); face(0, -1); run(1200);
+  ok(me.pos.z < -2 || Math.abs(me.pos.x - 5) > 0.5, `walking into the end of a 1 m pillar with a 0.05 m overlap does not stick (x ${me.pos.x.toFixed(2)}, z ${me.pos.z.toFixed(2)})`);
+  // e. doorway: 1.6 m gap in a 0.3 m wall, entered at an angle
+  clear(); SB.push([-12, 0, -0.15, -0.8, 3, 0.15, -1], [0.8, 0, -0.15, 12, 3, 0.15, -1]);
+  placeAt(-2.2, 6, 0); face(2.0, -6); run(2200);
+  ok(me.pos.z < -1.5, `walks through a 1.6 m doorway entered at an angle (z ${me.pos.z.toFixed(2)}, x ${me.pos.x.toFixed(2)})`);
+  // f. a 0.85 m gap between two boxes (the body is 0.8 m wide), aligned
+  clear(); SB.push([-6, 0, -0.5, -0.425, 3, 0.5, -1], [0.425, 0, -0.5, 6, 3, 0.5, -1]);
+  placeAt(0, 4, 0); face(0, -1); run(1200);
+  ok(me.pos.z < -1.5, `squeezes through a 0.85 m gap (z ${me.pos.z.toFixed(2)})`);
+  // g. strafing away from a wall leaves it at once
+  clear(); SB.push([5, 0, -40, 5.3, 3, 40, -1]);
+  placeAt(4.55, 0, 0); face(0, -1); K.KeyD = true; advance(300); K.KeyD = false; const xw = me.pos.x; K.KeyA = true; advance(300); K.KeyA = false;
+  ok(xw < 4.62 && me.pos.x < 4.55 - 1.2, `strafing away from a wall leaves it at once (x ${xw.toFixed(2)} -> ${me.pos.x.toFixed(2)})`);
+  // h. stacked 0.3 / 0.45 m kerbs are stepped without jumping
+  clear(); SB.push([2, 0, -6, 12, 0.3, 6, -1], [3, 0, -6, 4, 0.45, 6, -1]);
+  placeAt(0, 0, 0); face(1, 0); run(1300);
+  ok(me.pos.x > 6 && me.onGround, `walks over stacked 0.3 / 0.45 m kerbs (x ${me.pos.x.toFixed(2)}, y ${me.pos.y.toFixed(2)})`);
+  // i. stairs: 4 steps of 0.8 m (0.9 m runs), W + Space held, roof slab on top: reaches the roof
+  clear(); const st = []; for (let i = 0; i < 4; i++) st.push([6 + 0.9 * i, 0, -0.9, 6 + 0.9 * (i + 1), 0.8 * (i + 1), 0.9, 'st']);
+  SB.push(...st, [9.6, 3.1, -4, 14, 3.4, 4, 'roof']);
+  placeAt(3, 0, 0); face(1, 0); K.KeyW = true; K.Space = true; let maxY = 0, xAtMax = 0; advance(2400, () => { if (me.pos.y > maxY) { maxY = me.pos.y; xAtMax = me.pos.x; } }); K.KeyW = K.Space = false; advance(300);
+  ok(maxY > 3.3 && xAtMax > 9.6, `holding W + Space climbs the 0.8 m staircase onto the roof (top y ${maxY.toFixed(2)} at x ${xAtMax.toFixed(2)})`);
+  // j. landing next to a wall and holding W against it never wedges the player into the floor/wall
+  clear(); SB.push([5, 0, -40, 5.3, 6, 40, -1]);
+  placeAt(4.55, 0, 0); me.pos.y = 5; me.onGround = false; face(1, 0); K.KeyW = true; advance(1500); K.KeyW = false;
+  ok(me.onGround && Math.abs(me.pos.y) < 0.01 && me.pos.x < 4.62, `falling against a wall lands cleanly on the ground (y ${me.pos.y.toFixed(3)}, x ${me.pos.x.toFixed(2)})`);
+  // k. jumping straight up while pressed into a corner of two boxes
+  clear(); SB.push([5, 0, -10, 5.3, 6, 4, -1], [-10, 0, -10.3, 5.3, 6, -10, -1]);
+  placeAt(4.55, -9.55, 0); face(1, -1); K.KeyW = true; K.Space = true; advance(1200); K.KeyW = K.Space = false; advance(600);
+  ok(me.onGround && me.pos.x <= 4.6001 && me.pos.z >= -9.6001 && me.pos.x > 4.4, `jumping in a corner keeps the body in the corner pocket (${me.pos.x.toFixed(3)}, ${me.pos.z.toFixed(3)})`);
+  clear();
+}
+finish();

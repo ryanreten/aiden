@@ -1,0 +1,49 @@
+NOTE arena seed 2015010085; replay with BT_SEED=2015010085
+PASS 3 players: countdown -> PLAYING
+PASS free wall cell found at 2,1
+PASS free floor + ramp lane found at 4,3
+PASS wall built by A with mask 0: 2,1,0@0
+PASS a solid wall blocks a bot at the centre of the wall
+PASS solid wall: the shot is stopped (whit, no damage to C)
+PASS B (not the owner) cannot edit A's wall: no buildEdit broadcast
+PASS B gets a toast: You can only edit your own builds
+PASS the wall is still solid after the refused edit
+PASS invalid masks rejected (13 tried: -1, 511, 512, 1.5, '16', null, NaN, 1e9, true, [16], {}, undefined, 0.2)
+PASS the wall is still solid after the invalid masks
+PASS mask 0 on an unedited piece is a no-op (no broadcast)
+PASS an unknown key is ignored
+PASS owner edit window -> buildEdit {mask 16, by URgr-8JF5c64nM3tAAAA}
+PASS the broadcast reaches the other clients (B and C)
+PASS window: a bot is still blocked at the centre (the window sill is solid)
+PASS window: a shot through the middle tile reaches C (damage, no whit on the wall)
+PASS edit window -> door (a mask is a full replacement)
+PASS door: a bot can walk through the doorway centre
+PASS door: the left jamb still blocks
+PASS door: the right jamb still blocks
+PASS door: a shot through the doorway reaches C
+PASS edit door -> arch
+PASS arch: the middle is open
+PASS arch: the low side tiles are open only 1 m high, so a bot cannot pass at the side
+PASS edit arch -> window
+PASS rate limit: two edits back to back -> one buildEdit (mask 18)
+PASS a shot at the solid tile damages the wall (hp 110)
+PASS late joiner's welcome has the edit survive the damage: mask 18, hp 110
+PASS reset (mask 0) is broadcast
+PASS after the reset the wall blocks again
+PASS after the reset the shot is stopped again
+PASS floor built: 4,3|floor@0
+PASS B cannot edit A's floor
+PASS owner cuts the centre tile out of the floor
+PASS floor: a shot straight down through the cut centre tile does not hit the floor
+PASS floor: a shot down onto a corner tile hits the floor
+PASS floor reset
+PASS ramp built: 5,3|ramp@0
+PASS B cannot turn A's ramp
+PASS owner turns the ramp: dir 1
+PASS a ramp ignores a mask
+PASS out of reach (> 7.5 m): the edit is refused
+PASS back in reach: the edit works
+PASS no correct events during the test
+PASS server stderr empty
+
+ALL 46 CHECKS PASSED

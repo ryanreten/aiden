@@ -1,0 +1,46 @@
+
+// ---------------- jitter probe: record the real camera + player every frame in 4 situations
+const cam = A.camera;
+const rec = [];
+async function runRec(ms, label) {
+  const out = [];
+  const end = performance.now() + ms;
+  while (performance.now() < end) {
+    if (rafCb) { const cb = rafCb; rafCb = null; try { cb(performance.now()); } catch (e) { errors.push('frame: ' + (e && e.stack || e)); rafCb = rafCb || cb; } }
+    out.push([performance.now(), cam.position.x, cam.position.y, cam.position.z, A.S.shake || 0, me.pos.x, me.pos.y, me.pos.z, me.onGround ? 1 : 0, cam.fov]);
+    await sleep(16);
+  }
+  // jitter metrics: second difference of camera position (frame-to-frame change of velocity), y oscillation, ground flips
+  let j2 = 0, j2max = 0, jy = 0, flips = 0, shakeFrames = 0, py = [], fovJ = 0;
+  for (let i = 2; i < out.length; i++) {
+    const a = out[i - 2], b = out[i - 1], c = out[i];
+    const ddx = (c[1] - b[1]) - (b[1] - a[1]), ddy = (c[2] - b[2]) - (b[2] - a[2]), ddz = (c[3] - b[3]) - (b[3] - a[3]);
+    const m = Math.hypot(ddx, ddy, ddz); j2 += m; j2max = Math.max(j2max, m); jy += Math.abs(ddy);
+    if (c[8] !== b[8]) flips++;
+    if (c[4] > 0.002) shakeFrames++;
+    fovJ = Math.max(fovJ, Math.abs((c[9] - b[9]) - (b[9] - a[9])));
+    py.push(c[6]);
+  }
+  const n = Math.max(1, out.length - 2);
+  const pyR = py.length ? (Math.max(...py) - Math.min(...py)) : 0;
+  console.log(`JITTER ${label}: frames ${out.length}, cam jerk mean ${(j2 / n * 1000).toFixed(1)} mm, max ${(j2max * 1000).toFixed(1)} mm, y-jerk mean ${(jy / n * 1000).toFixed(1)} mm, player y range ${pyR.toFixed(3)} m, ground flips ${flips}, shake frames ${shakeFrames}, fov jerk ${fovJ.toFixed(2)}`);
+  rec.push({ label, out });
+  return { mean: j2 / n, max: j2max, flips, shakeFrames, pyR };
+}
+const press = (code, down) => (dl[down ? 'keydown' : 'keyup'] || []).forEach(f => f({ code, preventDefault() {} }));
+A.S.locked = true; document.pointerLockElement = els.get('game') || document.getElementById('game');
+me.yaw = 0; me.pitch = -0.1;
+emit('tiles', { now: Date.now() + A.S.srvOff, reset: true, add: [-2,-1,0,1,2].flatMap(gx => [-2,-1,0,1,2].map(gz => mk(gx, gz))), warn: [], drop: [], gone: [] }); me.pos.set(0, 0, 20); me.vel.set(0,0,0); await run(300);
+await runRec(3000, 'idle flat');
+me.pos.set(0,0,20); press('KeyW', true); await runRec(3000, 'walk flat'); press('KeyW', false); await run(400);
+me.pos.set(0,0,30); await run(200); press('ShiftLeft', true); press('KeyW', true); await runRec(3000, 'sprint flat'); press('KeyW', false); press('ShiftLeft', false); await run(400);
+// a long wall right next to the path (house-wall thickness), and a roof slab to stand on
+const wallTile = mk(0, 0, { solids: [[1.2, 0, -11, 1.5, 3.2, 11, 'w'], [-6, 3.2, -6, -2, 3.5, -2, 'roof']] });
+emit('tiles', { now: Date.now() + A.S.srvOff, reset: true, add: [wallTile, mk(1, 0), mk(0, 1), mk(0, -1), mk(-1, 0)], warn: [], drop: [], gone: [] });
+me.pos.set(0.6, 0, 8); me.vel.set(0, 0, 0); me.yaw = 0; await run(300);
+press('KeyW', true); await runRec(3000, 'walk along wall'); press('KeyW', false); await run(400);
+me.pos.set(-4, 3.6, -4); me.vel.set(0, 0, 0); await run(600);
+await runRec(2500, 'idle on roof slab');
+press('KeyW', true); await runRec(2000, 'walk off roof'); press('KeyW', false);
+console.log('errors: ' + errors.length + (errors.length ? ' ' + errors.slice(0, 2).join(' | ').slice(0, 400) : ''));
+srv.kill(); process.exit(0);

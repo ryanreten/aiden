@@ -1,0 +1,137 @@
+
+// ============================== plan 2: REAL collision tests (real game.js physics + camera against injected boxes) ==============================
+{
+  const K = A.S.keys, SB = A.S.world.solidBoxes;
+  const clearBoxes = () => { SB.length = 0; };
+  const keysOff = () => { K.KeyW = K.Space = K.ShiftLeft = false; };
+  const place = (x, y, z, yaw, onG = true) => { me.pos.set(x, y, z); me.vel.set(0, 0, 0); me.onGround = onG; me.sky = null; me.glideT = 0; me.yaw = yaw; me.airT = 0; };
+  const inside = (b) => me.pos.x + 0.4 > b[0] + 0.005 && me.pos.x - 0.4 < b[3] - 0.005 && me.pos.z + 0.4 > b[2] + 0.005 && me.pos.z - 0.4 < b[5] - 0.005 && me.pos.y + 1.8 > b[1] + 0.005 && me.pos.y < b[4] - 0.005;
+  async function runChk(ms, boxes) { let bad = 0; const end = performance.now() + ms; while (performance.now() < end) { await run(16); for (const b of boxes) if (inside(b)) bad++; } return bad; }
+  keysOff(); clearBoxes();
+
+  // 1. sprint into a 0.3 m thick wall
+  const wall = [3, 0, -6, 3.3, 3, 6, -1]; SB.push(wall);
+  place(-3, 0, 0, -Math.PI / 2); K.KeyW = true; K.ShiftLeft = true;
+  let bad = await runChk(1800, [wall]);
+  ok(me.pos.x < 2.62 && me.pos.x > 2.4 && bad === 0, `sprint into a 0.3 m wall stops at the face (x ${me.pos.x.toFixed(3)}, inside-frames ${bad})`);
+  keysOff();
+  // 1b. 40 m/s horizontal glide into the same wall (tall version)
+  clearBoxes(); const tall = [3, 0, -6, 3.3, 14, 6, -1]; SB.push(tall);
+  place(-2, 6, 0, -Math.PI / 2, false); me.sky = 'glide'; me.vel.set(40, 0, 0);
+  bad = await runChk(300, [tall]);
+  ok(me.pos.x < 2.62 && bad === 0, `40 m/s horizontal dive into a 0.3 m wall does not tunnel (x ${me.pos.x.toFixed(3)}, inside-frames ${bad})`);
+  me.sky = null;
+
+  // 2. fall at -30 m/s onto a 0.3 m roof slab
+  clearBoxes(); const slab = [-4, 3.2, -4, 4, 3.5, 4, 'h1']; SB.push(slab);
+  place(0, 14, 0, 0, false); me.vel.set(0, -30, 0);
+  await until(() => me.onGround, 3000, 'land on slab');
+  ok(me.onGround && Math.abs(me.pos.y - 3.5) < 0.01 && me.vel.y === 0, `falling at -30 m/s lands ON the 0.3 m roof slab (y ${me.pos.y.toFixed(3)})`);
+  place(1, 100, 1, 0, false); me.vel.set(0, -70, 0);
+  await until(() => me.onGround, 4000, 'land on slab fast');
+  ok(Math.abs(me.pos.y - 3.5) < 0.01, `falling at -70 m/s still lands on the slab (y ${me.pos.y.toFixed(3)})`);
+  await run(500);
+  ok(me.onGround && Math.abs(me.pos.y - 3.5) < 0.001, 'stands steadily on the roof');
+
+  // 3. walk off the roof edge: falls to the ground
+  place(3, 3.5, 0, -Math.PI / 2); K.KeyW = true;
+  await until(() => me.pos.x > 4.8 && me.pos.y < 3, 3000, 'leave roof');
+  ok(me.pos.y < 3 && !me.onGround, `walking off the roof edge falls (y ${me.pos.y.toFixed(2)})`);
+  await until(() => me.onGround, 3000, 'land after roof edge');
+  ok(me.onGround && Math.abs(me.pos.y) < 0.01, `lands on the ground after the roof edge (y ${me.pos.y.toFixed(3)})`);
+  keysOff();
+
+  // 4. jump up a 4-step 0.8 m staircase (0.9 m runs) onto a roof whose slab top is 3.5
+  clearBoxes();
+  const steps = [];
+  for (let i = 0; i < 4; i++) steps.push([6 + 0.9 * i, 0, -0.9, 6 + 0.9 * (i + 1), 0.8 * (i + 1), 0.9, 'st']);
+  const roof = [9.6, 3.2, -4, 14, 3.5, 4, 'h2']; SB.push(...steps, roof);
+  place(4, 0, 0, -Math.PI / 2); K.KeyW = true;
+  await run(600);
+  ok(me.pos.x < 5.6 && me.pos.y === 0, `walking into a 0.8 m step without jumping is blocked (x ${me.pos.x.toFixed(2)}, y ${me.pos.y.toFixed(2)})`);
+  K.Space = true;
+  bad = await runChk(5000, [...steps, roof]);
+  ok(me.pos.y > 3.45 && me.pos.x > 9.6 && bad === 0, `jumping up the 4-step staircase reaches the roof (x ${me.pos.x.toFixed(2)}, y ${me.pos.y.toFixed(2)}, inside-frames ${bad})`);
+  keysOff();
+
+  // 5. cactus-sized box (0.7 x 2.3 x 0.7): walk into it
+  clearBoxes(); const cactus = [-0.35, 0, -5.35, 0.35, 2.3, -4.65, -1]; SB.push(cactus);
+  place(0, 0, 0, 0); K.KeyW = true; // walk -z
+  bad = await runChk(1500, [cactus]);
+  ok(me.pos.z > -4.65 + 0.39 && me.pos.z < -4.65 + 0.45 && bad === 0, `walking into a cactus box stops at its face (z ${me.pos.z.toFixed(3)})`);
+  keysOff();
+
+  // 6. ledges: 0.4 m is stepped, 0.6 m is not (until jumping)
+  clearBoxes(); const l4 = [3, 0, -3, 6, 0.4, 3, -1]; SB.push(l4);
+  place(0, 0, 0, -Math.PI / 2); K.KeyW = true;
+  await until(() => me.pos.x > 4, 3000, 'cross 0.4 ledge');
+  await run(100);
+  ok(me.onGround && Math.abs(me.pos.y - 0.4) < 0.01, `auto-steps a 0.4 m ledge without jumping (y ${me.pos.y.toFixed(3)})`);
+  await until(() => me.pos.x > 6.6, 3000, 'walk off 0.4 ledge');
+  await run(100);
+  ok(me.onGround && Math.abs(me.pos.y) < 0.01, `walks off the ledge and sticks to the ground (y ${me.pos.y.toFixed(3)})`);
+  keysOff();
+  clearBoxes(); const l6 = [3, 0, -3, 6, 0.6, 3, -1]; SB.push(l6);
+  place(0, 0, 0, -Math.PI / 2); K.KeyW = true;
+  await run(1500);
+  ok(me.pos.x < 2.61 && me.pos.y === 0, `does NOT step up a 0.6 m ledge (x ${me.pos.x.toFixed(2)}, y ${me.pos.y.toFixed(2)})`);
+  K.Space = true;
+  await until(() => me.pos.y > 0.55, 3000, 'jump onto 0.6 ledge');
+  await run(200);
+  ok(me.pos.x > 3 && Math.abs(me.pos.y - 0.6) < 0.01 && me.onGround, `jumping gets onto the 0.6 m ledge (x ${me.pos.x.toFixed(2)}, y ${me.pos.y.toFixed(2)})`);
+  keysOff();
+
+  // 7. never end inside a box: teleport into one (mostly above the top -> up, otherwise sideways)
+  clearBoxes(); const blk = [-1, 0, 5, 1, 2, 7, -1]; SB.push(blk);
+  place(0, 1.7, 6, 0, false); await run(100);
+  ok(!inside(blk) && Math.abs(me.pos.y - 2) < 0.02 && me.onGround, `teleported mostly above a box is pushed up onto it (y ${me.pos.y.toFixed(2)})`);
+  place(0.8, 0, 6, 0, true); await run(100);
+  ok(!inside(blk) && me.pos.y === 0 && (me.pos.x >= 1.39 || me.pos.x <= -1.39 || me.pos.z <= 4.59 || me.pos.z >= 7.39), `teleported into a box side is pushed out along the smallest axis (x ${me.pos.x.toFixed(2)}, z ${me.pos.z.toFixed(2)})`);
+
+  // 8. fuzz: random inputs around a cluster of boxes never end inside one
+  clearBoxes();
+  const cluster = [[2, 0, 2, 4, 1, 4], [5, 0.5, -2, 7, 1.3, 3], [-4, 0, -4, -3.7, 3, 3], [-2, 2, -2, 2, 2.3, 2], [8, 0, 0, 8.3, 4, 6], [-7, 0, 6, -5, 0.8, 8]].map(b => [...b, -1]);
+  SB.push(...cluster);
+  let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  place(0, 0, 0, 0); let fbad = 0;
+  for (let it = 0; it < 90; it++) {
+    K.KeyW = rnd() < 0.8; K.Space = rnd() < 0.4; K.ShiftLeft = rnd() < 0.5; K.KeyA = rnd() < 0.2; K.KeyD = rnd() < 0.2;
+    me.yaw += (rnd() - 0.5) * 3;
+    if (rnd() < 0.1) place(rnd() * 14 - 7, rnd() * 6, rnd() * 14 - 7, me.yaw, false);
+    if (me.pos.y < -3 || Math.hypot(me.pos.x, me.pos.z) > 11) place(0, 0, 0, me.yaw);
+    fbad += await runChk(110, cluster);
+  }
+  K.KeyA = K.KeyD = false; keysOff();
+  ok(fbad === 0, `fuzz: ${fbad} frames ended inside a box (0 expected)`);
+
+  // 9. camera: pulled in by a wall box between the pivot and the desired lens position; never inside a box
+  clearBoxes(); keysOff();
+  place(0, 0, 0, 0); me.pitch = -0.1; await run(500);
+  const camFree = camera.position.z;
+  ok(camFree > 3, `camera control: no box, lens ${camFree.toFixed(2)} m behind`);
+  const cwall = [-4, 0, 1.5, 4, 4, 1.8, -1]; SB.push(cwall);
+  await run(500);
+  const cp = camera.position;
+  const camIn = cp.x > cwall[0] && cp.x < cwall[3] && cp.y > cwall[1] && cp.y < cwall[4] && cp.z > cwall[2] && cp.z < cwall[5];
+  ok(cp.z < 1.5 && !camIn, `camera is pulled in by the wall box (z ${cp.z.toFixed(2)} < 1.5, inside=${camIn})`);
+  clearBoxes(); const ceil = [-6, 2.2, -6, 6, 2.6, 6, -1]; SB.push(ceil);
+  place(0, 0, 0, 0); me.pitch = 0.9; await run(600);
+  const c2 = camera.position;
+  ok(!(c2.x > ceil[0] && c2.x < ceil[3] && c2.y > ceil[1] && c2.y < ceil[4] && c2.z > ceil[2] && c2.z < ceil[5]), `camera is not inside an overhead slab (y ${c2.y.toFixed(2)})`);
+  me.pitch = -0.1;
+  clearBoxes(); keysOff();
+
+  // 10. 3D interaction distance: a roof-deck chest (y 3.5) is not reachable from the street, is from the roof
+  A.S.chestPos.set('roofchest', { x: 0, y: 3.5, z: 0, tk: '0,0' });
+  A.S.chests.set('roofchest', { userData: { open: false } });
+  A.S.locked = true;
+  const sent = []; const origEmit = A.socket.emit; A.socket.emit = (...a) => { sent.push(a); return A.socket; };
+  const pressE = () => { delete A.S.keys.KeyE; dl.keydown.forEach(f => f({ code: 'KeyE', preventDefault() {} })); dl.keyup && dl.keyup.forEach(f => f({ code: 'KeyE' })); };
+  place(0, 0, 0, 0); pressE(); await run(50);
+  const sentStreet = sent.filter(a => a[0] === 'interact' && a[1] && a[1].id === 'roofchest').length;
+  place(0, 3.5, 0, 0); pressE(); await run(50);
+  const sentRoof = sent.filter(a => a[0] === 'interact' && a[1] && a[1].id === 'roofchest').length;
+  A.socket.emit = origEmit; A.S.chests.delete('roofchest'); A.S.chestPos.delete('roofchest'); A.S.locked = false;
+  ok(sentStreet === 0 && sentRoof >= 1, `chest interaction uses 3D distance (street ${sentStreet} sends, roof ${sentRoof} sends)`);
+  place(0, 0, 0, 0);
+}

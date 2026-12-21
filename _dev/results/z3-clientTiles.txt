@@ -1,0 +1,37 @@
+PASS tiles.now sets the clock offset (4998)
+PASS reset+add registers tiles, harvestables (by id) and chests
+PASS ground rule: tile 0, rising tile void, missing tile void
+PASS stands on tile (0,0)
+PASS walking onto the neighbouring tile stays grounded
+PASS walking off an edge falls (y -4.1)
+PASS void banner + vignette while falling
+PASS falling onto a tile lands on it
+PASS sprint into a 0.3 m wall stops at the face (x 2.599, inside-frames 0)
+PASS 40 m/s horizontal dive into a 0.3 m wall does not tunnel (x 2.599, inside-frames 0)
+PASS falling at -30 m/s lands ON the 0.3 m roof slab (y 3.500)
+PASS falling at -70 m/s still lands on the slab (y 3.500)
+PASS stands steadily on the roof
+PASS walking off the roof edge falls (y 2.99)
+PASS lands on the ground after the roof edge (y 0.000)
+PASS walking into a 0.8 m step without jumping is blocked (x 5.60, y 0.00)
+PASS jumping up the 4-step staircase reaches the roof (x 11.87, y 3.50, inside-frames 0)
+PASS walking into a cactus box stops at its face (z -4.249)
+PASS auto-steps a 0.4 m ledge without jumping (y 0.400)
+PASS walks off the ledge and sticks to the ground (y 0.000)
+PASS does NOT step up a 0.6 m ledge (x 2.60, y 0.00)
+PASS jumping gets onto the 0.6 m ledge (x 4.11, y 0.60)
+PASS teleported mostly above a box is pushed up onto it (y 2.00)
+PASS teleported into a box side is pushed out along the smallest axis (x 1.40, z 6.00)
+PASS fuzz: 0 frames ended inside a box (0 expected)
+PASS camera control: no box, lens 3.56 m behind
+PASS camera is pulled in by the wall box (z 1.23 < 1.5, inside=false)
+PASS camera is not inside an overhead slab (y 0.63)
+PASS chest interaction uses 3D distance (street 0 sends, roof 1 sends)
+PASS build ghost: free blue (5cc8ff), over a solid red (ff4a4a), free blue again (5cc8ff)
+PASS collapsing-tile warning toast
+PASS standing tile dropped: player falls (y -2.8)
+PASS gone removes tile, harvestables and chests
+PASS zone label "Gloom closes in 0:12"
+PASS moving zone x/z follow the snapshot
+PASS elim w=void shows FELL INTO THE VOID
+PASS no client errors (0)

@@ -1,0 +1,31 @@
+
+// ---------------- glider toggle + auto-deploy, real game.js physics
+const press = (code, down) => (dl[down ? 'keydown' : 'keyup'] || []).forEach(f => f({ code, preventDefault() {} }));
+const tapSpace = async () => { press('Space', true); await run(120); press('Space', false); await run(120); };
+A.S.locked = true; document.pointerLockElement = document.getElementById('game');
+emit('tiles', { now: Date.now() + A.S.srvOff, reset: true, add: [-3, -2, -1, 0, 1, 2, 3].flatMap(gx => [-3, -2, -1, 0, 1, 2, 3].map(gz => mk(gx, gz))), warn: [], drop: [], gone: [] });
+me.pos.set(0, 120, 0); me.vel.set(0, 0, 0); me.onGround = false; me.sky = 'dive'; me.glideT = 0; me.airT = 0; A.S.spaceBlock = false;
+await run(200);
+ok(me.sky === 'dive', `starts in a skydive (${me.sky}, y ${me.pos.y.toFixed(1)})`);
+await tapSpace();
+ok(me.sky === 'glide', `SPACE opens the glider high up (${me.sky}, y ${me.pos.y.toFixed(1)})`);
+// a new press toggles exactly once; holding it must not flip it again
+press('Space', true); const seen = []; for (let i = 0; i < 12; i++) { await run(50); seen.push(me.sky); } press('Space', false); await run(120);
+const flips = seen.reduce((n, s, i) => n + (i && s !== seen[i - 1] ? 1 : 0), 0);
+ok(seen[seen.length - 1] === 'dive' && flips === 0 && seen[0] === 'dive', `holding SPACE closes the glider once and never flips it back (${seen.join(',')})`);
+await tapSpace(); ok(me.sky === 'glide', `SPACE re-opens it (${me.sky})`);
+await tapSpace(); ok(me.sky === 'dive', `and SPACE closes it again (${me.sky})`);
+await run(600);
+ok(me.vel.y < -8, `closed glider = fast dive again (vy ${me.vel.y.toFixed(1)})`);
+const tUntil = performance.now() + 20000;
+while (me.sky === 'dive' && performance.now() < tUntil) await run(50);
+ok(me.sky === 'glide' && me.pos.y <= 37.5 && me.pos.y > 25, `the glider opens by itself at about 35 m (opened at y ${me.pos.y.toFixed(1)})`);
+await run(300);
+await tapSpace();
+ok(me.sky === 'glide', `below 35 m SPACE cannot close it (${me.sky}, y ${me.pos.y.toFixed(1)})`);
+let lastVy = 0; const tl = performance.now() + 30000;
+while (!me.onGround && performance.now() < tl) { lastVy = me.vel.y; await run(50); }
+await run(200); // the glider state is cleared on the frame after touchdown
+ok(me.onGround && me.sky === null && lastVy > -3.2, `soft landing on the tile (vy before touchdown ${lastVy.toFixed(2)}, onGround ${me.onGround}, sky ${me.sky}, y ${me.pos.y.toFixed(2)}, alive ${me.alive})`);
+console.log('errors: ' + errors.length + (errors.length ? ' ' + errors.slice(0, 2).join(' | ').slice(0, 400) : ''));
+srv.kill(); process.exit(errors.length ? 1 : process.exitCode || 0);

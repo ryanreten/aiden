@@ -1,0 +1,10 @@
+import { startServer, client, sleep } from './lib.mjs';
+const port = Number(process.argv[2] || 3802);
+const s = startServer(port); await s.ready;
+const c = client(port, 'a'); await c.open; await sleep(600);
+const w = c.seen.welcome && c.seen.welcome[0];
+console.log('phase', w && w.phase, 'tiles', w && w.map.tiles.length, JSON.stringify((w.map.tiles || []).slice(0, 3).map(t => ({ k: t.k, ap: t.appearAt, dr: t.dropAt, now: w.now, sol: (t.solids || []).length }))));
+console.log('events', Object.keys(c.seen).join(','));
+c.send('lpos', { x: 1, z: 2, yaw: 0, anim: 1 }); await sleep(500);
+console.log('lobbyPos', JSON.stringify(c.seen.lobbyPos));
+s.stop(); process.exit(0);

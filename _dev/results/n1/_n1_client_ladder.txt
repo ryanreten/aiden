@@ -1,0 +1,15 @@
+== clientNetTest
+exit 0
+39
+ALL 39 CHECKS PASSED
+[gfx] post-processing unavailable, rendering directly ENOENT: no such file or directory, open 'C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\harness\three\examples\jsm\postprocessing\EffectComposer.js'
+== featuresTest
+exit 0
+156
+
+ALL 156 CHECKS PASSED
+== clientTiles
+exit 0
+37
+PASS elim w=void shows FELL INTO THE VOID
+PASS no client errors (0)

@@ -1,0 +1,7269 @@
+{
+ "heroscout-lineup": {
+  "ok": true,
+  "wallMs": 3416,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1258,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "deab97d9-c35f-475c-9be1-7051c7a6c0d7": 1.0353441818666547,
+   "5b7a5f31-4562-45fe-869c-dc9e500bd63a": 1.0164721304885487,
+   "79c6bf48-cdb3-4166-85db-1ae0eefba552": 1.0353441818666547,
+   "88f299fe-8895-4788-af38-a5345bf7be80": 1.0353441818666547,
+   "333ad368-d116-436e-92b5-4fe7de0e7621": 1.0353441818666547,
+   "3ff4ab4b-96e5-43a5-85a4-10fa0607e28f": 1.0164721304885487
+  },
+  "h": {
+   "male": 1.790481164209169,
+   "female": 1.7489501698306995
+  },
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-lineup-chunky": {
+  "ok": true,
+  "wallMs": 3215,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1194,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "52fb2520-a407-44b7-bec8-0cfe5012f677": 1.0353441818666547,
+   "c935408f-179e-4985-a622-95fe12e18065": 1.0164721304885487,
+   "89ebf3ec-c3a9-4096-bd6c-74e4286de92b": 1.0353441818666547,
+   "cfc20af6-6029-4bad-9dab-370f639445d2": 1.0353441818666547,
+   "c4ef2bae-f3e6-40b9-a721-596663a93547": 1.0353441818666547,
+   "da8b62ce-bc19-41fa-bc7d-01457b835bdf": 1.0164721304885487
+  },
+  "h": {
+   "male": 1.869096140327114,
+   "female": 1.827332072584326
+  },
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-lineup3q": {
+  "ok": true,
+  "wallMs": 1904,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1077,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "785288cb-6b1d-41d4-a627-f2730c39a551": 1.0353441818666547,
+   "47909c7c-6b6d-4483-aa05-6eeb084030a2": 1.0164721304885487,
+   "0d02e3b7-eec0-44d6-a8f5-71378e2918e9": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-lineup3q-b-chunky": {
+  "ok": true,
+  "wallMs": 1912,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1033,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "4b6d3aac-bcd6-4f85-8b98-92212a1619fb": 1.0353441818666547,
+   "980d511d-92d1-4bc0-8592-28572f9dae4d": 1.0353441818666547,
+   "a7a5ad77-1dc7-48b5-8557-9d099cc84fe3": 1.0164721304885487
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-faces": {
+  "ok": true,
+  "wallMs": 2154,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 975,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "1f750da3-c266-4f26-91c4-96d2f2698089": 1.0353441818666547,
+   "7164e85c-d7cc-4b99-b17c-b2f59d0eeff0": 1.0164721304885487,
+   "c2cc3f08-96fc-4749-92a1-c86b2e9e6eee": 1.0353441818666547,
+   "dc76edae-3847-4db9-b4ef-f97ca839e420": 1.0164721304885487,
+   "63ff1d13-4074-49a2-a115-1262125bb662": 1.0164721304885487
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-run-jog": {
+  "ok": true,
+  "wallMs": 1859,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1113,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "be58f9da-6699-4c43-82ce-56c97535d728": 1.0353441818666547,
+   "eb1cd853-d435-4d9c-94ab-fecec41b8525": 1.0353441818666547,
+   "bbbcde06-9b2a-4c97-8a43-592e382536e5": 1.0353441818666547,
+   "2497df43-c7ed-4ad7-9fbb-ab225e0da89f": 1.0353441818666547,
+   "b4149074-e8c3-4a8d-aea0-70de6854af1d": 1.0353441818666547,
+   "08748419-3234-4b5c-9a7c-af3be6ec9fbc": 1.0353441818666547,
+   "952d27ec-ad92-4174-afe2-1cc4913b6778": 1.0353441818666547,
+   "f956b9eb-9ddf-4afe-9f35-7f989eba89aa": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-run-sprint": {
+  "ok": true,
+  "wallMs": 2108,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1510,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "b1c69f52-4c61-459c-b98f-03a3cf74c0af": 1.0353441818666547,
+   "6ce1cd44-625d-4dbf-89cf-a34420577655": 1.0353441818666547,
+   "d9214ddd-444d-48ec-b60f-e9f9c8a9106f": 1.0353441818666547,
+   "6690ba20-0b07-4bbe-b44b-0ad2ba58ccb1": 1.0353441818666547,
+   "6901f142-eb84-4f4c-9232-62c4fb880f82": 1.0353441818666547,
+   "92c3839b-2a83-4833-9a8f-20d19de62d2b": 1.0353441818666547,
+   "b02de6d2-0fac-48c5-9e77-600b1613df1d": 1.0353441818666547,
+   "7f9492ca-2663-4abe-ba5d-0b34fbbb20fa": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-run-walk": {
+  "ok": true,
+  "wallMs": 1807,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1223,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "b135616c-0cb0-410a-bff2-abb0b90372bf": 1.0164721304885487,
+   "994345a4-20b9-494e-ad00-b55fecd39cc0": 1.0164721304885487,
+   "eea6d379-63eb-48ea-a493-ebf74995563b": 1.0164721304885487,
+   "67f6c7f5-182b-45fc-9223-5bca301cb518": 1.0164721304885487,
+   "7e427f5c-b45f-49ec-b04c-ee4fdbbd22a9": 1.0164721304885487,
+   "09858f05-b8b7-4c3a-87e5-8abad249dd99": 1.0164721304885487,
+   "9cb6cd3b-3bbe-48ea-b91f-5402cd8490f5": 1.0164721304885487,
+   "e8ca51db-fc09-47b6-8702-7a4fd1835d99": 1.0164721304885487
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-poses-air": {
+  "ok": true,
+  "wallMs": 2196,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1132,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "779d036f-a70c-41a4-9083-0ced6c18ef8c": 1.0353441818666547,
+   "9b20097f-5146-477b-a9ef-63466711e331": 1.0164721304885487,
+   "e5fab322-b526-40ae-8a24-00bc2ab83a2a": 1.0353441818666547,
+   "af269aeb-2052-4c05-b1c6-78c10b122dac": 1.0353441818666547,
+   "bfa2b6f1-3865-4fd6-a621-a7447643254b": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-poses-misc": {
+  "ok": true,
+  "wallMs": 2002,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1120,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "a203361f-9f2e-4336-a94e-65c6cfefee5f": 1.0353441818666547,
+   "13af2555-e052-4ff0-8306-46f146f7a571": 1.0164721304885487,
+   "e37ece74-8abf-4e43-b655-a6642a964cdb": 1.0353441818666547,
+   "53e5761c-e1f8-44b1-b6d7-63ffde6ab1de": 1.0353441818666547,
+   "06348b65-fbce-4689-ab8d-90232fd1f418": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-poses-aim": {
+  "ok": true,
+  "wallMs": 2222,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1123,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "61b32b9c-8282-476f-b44c-cc83192e07d4": 1.0353441818666547,
+   "36e5a0c3-3dba-4321-9b75-fe8abf23d146": 1.0164721304885487,
+   "ddf2fee0-ca98-4bb0-ba1b-a1df04e97c09": 1.0353441818666547,
+   "06d165bf-95ff-4158-9b48-0b1587fcf2e7": 1.0353441818666547,
+   "64ceabaf-1164-4324-bfc1-9137bb6f4619": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-layer": {
+  "ok": true,
+  "wallMs": 2628,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1526,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "0f08ff92-499c-440a-96f7-a15f326f9431": 1.0353441818666547,
+   "69252caa-243a-4b05-abd4-9db234403041": 1.0353441818666547,
+   "01826fc0-b5d4-44d1-91ab-611453229ddf": 1.0164721304885487,
+   "b8b98666-e39d-4f49-99c8-7e8787ee2c70": 1.0164721304885487
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "heroscout-glide-test": {
+  "ok": true,
+  "wallMs": 3110,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1844,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "01c05049-93ca-40c3-a29e-e578b3474b67": 1.0353441818666547,
+   "5fb37c81-18a9-4df5-b21b-45e476708769": 1.0164721304885487,
+   "3d336750-b62c-4337-9ef5-9a456540e533": 1.0353441818666547,
+   "2524ab1c-ecbd-4454-b5f9-6eef5a389080": 1.0353441818666547,
+   "c07ef49b-9251-4c57-8150-b31a64e3fcfc": 1.0353441818666547,
+   "35694a2d-a313-425d-930a-b9cc66832875": 1.0164721304885487
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "?scene=measure": {
+  "ok": true,
+  "wallMs": 2285,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1449,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "fcbc1a14-59c8-4c1b-b6b3-fb89337b3091": 1.0353441818666547
+  },
+  "h": null,
+  "measure": {
+   "Walk_Loop": {
+    "dur": 1.333,
+    "plantedSamples": 124,
+    "groundSpeedMedian": 1.03,
+    "p25": 1.02,
+    "p75": 1.04,
+    "ballZrange": 0.84,
+    "stepsPerSec": 1.5,
+    "ankleMinY": 0.085
+   },
+   "Walk_Formal_Loop": {
+    "dur": 1.333,
+    "plantedSamples": 124,
+    "groundSpeedMedian": 1.03,
+    "p25": 1.02,
+    "p75": 1.04,
+    "ballZrange": 0.84,
+    "stepsPerSec": 1.5,
+    "ankleMinY": 0.085
+   },
+   "Jog_Fwd_Loop": {
+    "dur": 0.933,
+    "plantedSamples": 36,
+    "groundSpeedMedian": 6.23,
+    "p25": 6.09,
+    "p75": 6.37,
+    "ballZrange": 1.51,
+    "stepsPerSec": 2.14,
+    "ankleMinY": 0.115
+   },
+   "Sprint_Loop": {
+    "dur": 0.667,
+    "plantedSamples": 27,
+    "groundSpeedMedian": 9.41,
+    "p25": 9.12,
+    "p75": 9.62,
+    "ballZrange": 1.4,
+    "stepsPerSec": 3,
+    "ankleMinY": 0.105
+   },
+   "Crouch_Fwd_Loop": {
+    "dur": 2,
+    "plantedSamples": 161,
+    "groundSpeedMedian": 0.75,
+    "p25": 0.61,
+    "p75": 0.78,
+    "ballZrange": 0.92,
+    "stepsPerSec": 1,
+    "ankleMinY": 0.111
+   },
+   "Swim_Fwd_Loop": {
+    "dur": 1.333,
+    "plantedSamples": 29,
+    "groundSpeedMedian": 0.14,
+    "p25": 0.06,
+    "p75": 0.4,
+    "ballZrange": 0.44,
+    "stepsPerSec": 1.5,
+    "ankleMinY": -0.165
+   },
+   "Zombie_Walk_Fwd_Loop": {
+    "dur": 1.333,
+    "plantedSamples": 188,
+    "groundSpeedMedian": 1.02,
+    "p25": -0.04,
+    "p75": 1.04,
+    "ballZrange": 0.81,
+    "stepsPerSec": 1.5,
+    "ankleMinY": 0.085
+   },
+   "Walk_Carry_Loop": {
+    "dur": 2,
+    "plantedSamples": 144,
+    "groundSpeedMedian": 0.69,
+    "p25": 0.68,
+    "p75": 0.7,
+    "ballZrange": 0.81,
+    "stepsPerSec": 1,
+    "ankleMinY": 0.06
+   }
+  },
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ]
+ },
+ "?scene=bench&n=10": {
+  "ok": true,
+  "wallMs": 2302,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1157,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "027fb2cf-83d4-45c3-8705-b86dae0054d0": 1.0353441818666547,
+   "b403446e-d43f-4058-b9d6-db1b0f634ca0": 1.0164721304885487,
+   "9d1aa77d-f1a1-4998-bbc6-8249c9775ab3": 1.0353441818666547,
+   "9a88c2b9-085b-4c1e-ab77-3c54ff6ad8b9": 1.0353441818666547,
+   "852bc934-be25-4dd4-8d02-d75eac25c969": 1.0353441818666547,
+   "68936776-85f9-447d-bd6f-eb5a44243118": 1.0164721304885487,
+   "06085346-9fe0-47d5-a1bd-4eb9ab244c14": 1.0353441818666547,
+   "7c0f7b13-64da-40f0-99b6-f91ece391040": 1.0164721304885487,
+   "0f9dcd96-b201-4ae1-9764-e7c2746d338b": 1.0353441818666547,
+   "29fcc589-eaf6-4ba5-96ff-9c01e458a0e9": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ],
+  "benchNoShadow": {
+   "renderPlusFinishMsAvg": 3.85,
+   "renderPlusFinishMsP95": 5.2,
+   "instances": 10,
+   "shadows": false,
+   "frames": 240,
+   "avgMs": 16.67,
+   "p95Ms": 17,
+   "maxMs": 30.3,
+   "fps": 60,
+   "calls": 88,
+   "tris": 169633,
+   "geos": 58,
+   "textures": 50,
+   "buildMs": 36
+  }
+ },
+ "heroscout-bench10": {
+  "ok": true,
+  "wallMs": 1955,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 901,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "4f6daee9-31a4-43d9-84fe-b2574e9ca797": 1.0353441818666547,
+   "99c011d4-af47-4cc8-a425-97414b752651": 1.0164721304885487,
+   "64634bcd-8b83-4cfe-ae1d-abe62b3266ae": 1.0353441818666547,
+   "0d85591f-e3d5-4fce-a385-f647275e7577": 1.0353441818666547,
+   "d8c3d05e-6978-43a9-a2ec-6e7df14e2287": 1.0353441818666547,
+   "3f0224fc-1b34-4d3b-878f-1c209a618bd6": 1.0164721304885487,
+   "8b89c94c-f623-4df3-807e-b17e1110f88e": 1.0353441818666547,
+   "a294a427-b01a-433a-8400-baa9d01d1d07": 1.0164721304885487,
+   "c63e00b4-08bc-4921-96ae-d20721a9dcd2": 1.0353441818666547,
+   "bc8f7614-e16f-4922-b231-74ac035c9077": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ],
+  "benchShadow": {
+   "renderPlusFinishMsAvg": 5.73,
+   "renderPlusFinishMsP95": 7.4,
+   "instances": 10,
+   "shadows": true,
+   "frames": 240,
+   "avgMs": 16.88,
+   "p95Ms": 17.3,
+   "maxMs": 56.8,
+   "fps": 59.3,
+   "calls": 175,
+   "tris": 339264,
+   "geos": 58,
+   "textures": 52,
+   "buildMs": 33
+  }
+ },
+ "?scene=bench&n=1": {
+  "ok": true,
+  "wallMs": 1562,
+  "err": null,
+  "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009B41) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "loadMs": 1025,
+  "rest": {
+   "male": {
+    "meanDiff": 0.0137,
+    "maxDiff": 0.0523,
+    "worst": "thigh_l",
+    "pelvisY": 0.042999982833862305,
+    "mannPelvisY": 0.05010002851486206
+   },
+   "female": {
+    "meanDiff": 0.0198,
+    "maxDiff": 0.0827,
+    "worst": "upperarm_l",
+    "pelvisY": 0.045700013637542725,
+    "mannPelvisY": 0.05010002851486206
+   }
+  },
+  "axes": {
+   "root": {
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     -1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "pelvis": {
+    "pos": [
+     0,
+     0.949,
+     -0.043
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.28
+    ],
+    "localZ": [
+     0,
+     -0.28,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_01": {
+    "pos": [
+     0,
+     1.072,
+     -0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.99,
+     0.1
+    ],
+    "localZ": [
+     0,
+     -0.1,
+     0.99
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "spine_03": {
+    "pos": [
+     0,
+     1.311,
+     0.007
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.97,
+     -0.22
+    ],
+    "localZ": [
+     0,
+     0.22,
+     0.97
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "neck_01": {
+    "pos": [
+     0,
+     1.52,
+     -0.041
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0.96,
+     0.29
+    ],
+    "localZ": [
+     0,
+     -0.29,
+     0.96
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "Head": {
+    "pos": [
+     0,
+     1.6,
+     -0.017
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     1,
+     0.03
+    ],
+    "localZ": [
+     0,
+     -0.03,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_l": {
+    "pos": [
+     0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     -1,
+     0
+    ],
+    "localY": [
+     1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "clavicle_r": {
+    "pos": [
+     -0.031,
+     1.495,
+     0.033
+    ],
+    "localX": [
+     0.44,
+     0,
+     -0.9
+    ],
+    "localY": [
+     -0.9,
+     0,
+     -0.44
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "upperarm_r": {
+    "pos": [
+     -0.212,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     -0.03
+    ],
+    "localZ": [
+     -0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "lowerarm_r": {
+    "pos": [
+     -0.463,
+     1.455,
+     -0.073
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0.03
+    ],
+    "localZ": [
+     0.03,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "hand_r": {
+    "pos": [
+     -0.706,
+     1.455,
+     -0.065
+    ],
+    "localX": [
+     0,
+     1,
+     0
+    ],
+    "localY": [
+     -1,
+     0,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "thigh_r": {
+    "pos": [
+     -0.114,
+     0.971,
+     -0.036
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -1,
+     0
+    ],
+    "localZ": [
+     0,
+     0,
+     -1
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "foot_r": {
+    "pos": [
+     -0.114,
+     0.086,
+     -0.088
+    ],
+    "localX": [
+     1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     -0.45,
+     0.89
+    ],
+    "localZ": [
+     0,
+     -0.89,
+     -0.45
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   },
+   "ball_r": {
+    "pos": [
+     -0.114,
+     0.015,
+     0.055
+    ],
+    "localX": [
+     -1,
+     0,
+     0
+    ],
+    "localY": [
+     0,
+     0,
+     1
+    ],
+    "localZ": [
+     0,
+     1,
+     0
+    ],
+    "boneScale": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  "mannY": 0.9166999758688575,
+  "pelvisK": {
+   "ad8063a5-cac4-4168-bfe2-7c3b9e4706b6": 1.0353441818666547
+  },
+  "h": null,
+  "measure": null,
+  "clips": 85,
+  "logs": [
+   "error: THREE.GLTFLoader: Couldn't load texture T_Hair_1_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png",
+   "error: THREE.GLTFLoader: Couldn't load texture T_Eye_Normal_png.png"
+  ],
+  "bench1": {
+   "renderPlusFinishMsAvg": 0.74,
+   "renderPlusFinishMsP95": 1.3,
+   "instances": 1,
+   "shadows": false,
+   "frames": 120,
+   "avgMs": 16.67,
+   "p95Ms": 16.9,
+   "maxMs": 17.1,
+   "fps": 60,
+   "calls": 11,
+   "tris": 16799,
+   "geos": 11,
+   "textures": 13,
+   "buildMs": 7
+  }
+ }
+}

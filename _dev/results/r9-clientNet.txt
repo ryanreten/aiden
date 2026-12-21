@@ -1,0 +1,45 @@
+NOTE j80a: new  maxStep 0.112 m/frame, stalls 0.1 %, back 0.0000 m, err 0.007 m, delay 119..164 ms | old maxStep 0.448, stalls 0.4 %
+PASS j80a: the rendered remote player never moves backwards (worst backwards step 0.0000 m)
+PASS j80a: stays within 0.3 m of the true position at the shown time under 80 ms jitter (worst 0.007 m)
+PASS j80a: stays on the path (radial deviation 0.007 m <= 0.3)
+PASS j80a: no jerks: largest per-frame step 0.112 m (steady = 0.100 m)
+PASS j80a: deliberate delay stays in 100..220 ms (119..164 ms)
+PASS j80a: remote player almost never freezes (0.1 % of frames; the old client froze 0.4 %)
+NOTE j80b: new  maxStep 0.112 m/frame, stalls 0.0 %, back 0.0000 m, err 0.007 m, delay 122..167 ms | old maxStep 0.408, stalls 0.3 %
+PASS j80b: the rendered remote player never moves backwards (worst backwards step 0.0000 m)
+PASS j80b: stays within 0.3 m of the true position at the shown time under 80 ms jitter (worst 0.007 m)
+PASS j80b: stays on the path (radial deviation 0.006 m <= 0.3)
+PASS j80b: no jerks: largest per-frame step 0.112 m (steady = 0.100 m)
+PASS j80b: deliberate delay stays in 100..220 ms (122..167 ms)
+PASS j80b: remote player almost never freezes (0.0 % of frames; the old client froze 0.3 %)
+NOTE j80c: new  maxStep 0.113 m/frame, stalls 0.0 %, back 0.0000 m, err 0.007 m, delay 119..155 ms | old maxStep 0.428, stalls 0.7 %
+PASS j80c: the rendered remote player never moves backwards (worst backwards step 0.0000 m)
+PASS j80c: stays within 0.3 m of the true position at the shown time under 80 ms jitter (worst 0.007 m)
+PASS j80c: stays on the path (radial deviation 0.006 m <= 0.3)
+PASS j80c: no jerks: largest per-frame step 0.113 m (steady = 0.100 m)
+PASS j80c: deliberate delay stays in 100..220 ms (119..155 ms)
+PASS j80c: remote player almost never freezes (0.0 % of frames; the old client froze 0.7 %)
+PASS calm network: error 0.007 m, delay settles at 100 ms (after the 80 ms runs)
+PASS out-of-order / duplicate rows are dropped (buffer 0,1)
+PASS after a long silence the player holds its old position, then moves (no slow glide across the gap)
+NOTE correct blend per frame: 0.01 0.04 0.08 0.14 0.20 0.28 0.37 0.46 0.56 0.67 0.77 0.87 0.98 1.07
+PASS the first frame moves only a sliver (smoothstep ease-in: 0.009 of 1.5 m), no snap
+PASS smooth monotone blend, largest step 0.104 m
+PASS still easing after ~230 ms (x 1.074, 1.5 m takes 180 + 120*1.5 = 360 ms)
+PASS done after ~360 ms (x 1.500)
+PASS the camera glides with it (largest per-frame camera step 0.100 m)
+PASS a correction while running blends in and does not stop the player
+PASS ... and the player keeps running (x 0.80, z -3.10)
+PASS a 20 m correction snaps (x 20.00)
+PASS malformed corrections are ignored
+PASS io() starts with the websocket transport only (["websocket"])
+PASS the 4 s fallback does nothing while the socket is connected
+PASS the rtt ping runs every 2 s (events pingc,rtt,netq,pingc,rtt,netq, rtt 0.0 ms)
+PASS not connected after 4 s -> transports become ["polling","websocket"]
+PASS the graphics button cycles Auto -> Ultra-Fast -> Balanced -> High -> Auto (Graphics: Auto | Graphics: Ultra-Fast | Graphics: Balanced | Graphics: High | Graphics: Auto)
+PASS the pick is saved in abr-gfx (fast,balanced,high,auto)
+PASS V.perf.tick(dtMs) is called once per frame (30 frames -> 30 ticks)
+PASS fps text shows the effective level: "19 fps · Auto: Balanced"
+PASS no client errors (0)
+
+ALL 39 CHECKS PASSED

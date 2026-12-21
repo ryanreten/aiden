@@ -1,0 +1,15 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import fs from "node:fs"; globalThis.self = globalThis;
+globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
+const buf = fs.readFileSync('C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/public/models/' + process.argv[2]);
+const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+const t0 = performance.now();
+const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
+console.log('parsed in', Math.round(performance.now() - t0), 'ms', gltf.animations.length, 'clips');
+console.log(gltf.animations.map(a => a.name + ':' + a.duration.toFixed(2)).join(', '));
+const bones = []; let tris = 0, sk = 0;
+gltf.scene.traverse(o => { if (o.isBone) bones.push(o.name); if (o.isMesh) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; if (o.isSkinnedMesh) sk++; console.log('mesh', o.name, o.isSkinnedMesh, o.material.map ? 'map' : 'nomap', o.material.type); } });
+console.log(bones.length, 'bones', tris, 'tris', sk, 'skinned');
+console.log(bones.filter(n => /hand|head|spine|hips|root|chest/i.test(n)).join(', '));
+const tr = gltf.animations[0].tracks.slice(0, 6).map(t => t.name); console.log(tr);

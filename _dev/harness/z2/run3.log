@@ -1,0 +1,3 @@
+chrome.lock held: PERF-BISECT 23:51 cur fast ... waiting
+stale lock (546.3 min old): PERF-BISECT 23:51 cur fast
+style6-Z2-code-BEFORE {"ok":true,"wallMs":18537,"err":null,"log":["gpu WebGL 2.0 (OpenGL ES 3.0 Chromium)","rig glb false ctl false","scene children 77 sun true","nums {}"],"shots":["run","sprint","runaim","jump"],"logs":[]}

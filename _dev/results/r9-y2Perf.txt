@@ -1,0 +1,29 @@
+PASS tile 2,0 baked
+PASS static tile content, tile group and scene have matrixAutoUpdate off
+PASS frozen content mesh sits at its tile (x=48) after the first updateMatrixWorld
+PASS world chest is frozen
+PASS the chest lid swings open and its world matrix follows (lid.rotation.x=-1.92)
+PASS a settled lid stays put
+PASS a tile waiting to appear sits 40 m down (matrix updated)
+PASS the ground mesh follows the rising tile (y=-42.30)
+PASS cull: tiles behind the camera are hidden (2), tiles in front stay
+PASS uncull restores every tile
+PASS every collider carries its box (userData.sb)
+PASS solidVer exists
+PASS solidVer bumps when boxes are added / removed
+PASS shadowLod: a non-indexed content-like mesh (4000 tris, a third of them large) gets a per-threshold draw count
+PASS shadowLod: the shadow draw count at thr 0.01 is exactly the large triangles (4002 vertices = 1334 triangles)
+PASS shadowLod: the first nbig triangles are all >= 0.01 m2, the rest all smaller
+PASS shadowLod: every triangle is kept exactly once and its other attributes (colour) travel with it (4000 of 4000)
+PASS shadow pass draw range = the large prefix, restored to Infinity after the object (main pass draws everything)
+PASS SHL.on = false leaves the draw range alone
+PASS shadowLod: a small mesh (< 3000 triangles) is left untouched
+PASS cull(cam, shadowNow=true): a tile behind the camera but inside the shadow box stays visible, a tile far outside still hides (without shadow it hides)
+PASS DYN targets the 95th percentile under 16.5 ms with the 0.85 floor (p 0.95, hi 15.8, min 0.85)
+PASS a slow GPU (20 ms) lowers the scale after the 120-sample warm-up (s = 0.850)
+PASS and it stops at the floor 0.85 (s = 0.850)
+PASS a fast GPU (9 ms) brings it back to 1
+PASS a 96th percentile inside the band (about 14.6 ms, between lo and hi) leaves the scale alone (s = 0.900)
+PASS a 96th percentile of ~18.7 ms pulls the scale down (s = 0.850)
+PASS hitch samples (> 45 ms: shader links / bakes) are ignored
+PASS outside Balanced nothing moves

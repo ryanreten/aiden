@@ -1,0 +1,44 @@
+PASS six tiles added
+PASS solids synced
+PASS tileAt
+PASS chest created
+PASS tile fell and removed itself
+PASS removeTile cleans up
+PASS clearTiles
+PASS makeLoot kinds
+PASS storm, cake, minimap
+PASS fence: top 1.20 ~ 1.2
+PASS fence: footprint 3.00 x 0.30 within 3 x 0.3
+PASS sandbags: top 0.90 ~ 0.9
+PASS sandbags: footprint 2.19 x 0.90 within 2.2 x 0.9
+PASS barrelstack: top 1.61 ~ 1.6
+PASS barrelstack: footprint 1.32 x 1.35 within 1.4 x 1.4
+PASS bench: top 0.50 ~ 0.5
+PASS bench: footprint 1.60 x 0.50 within 1.6 x 0.5
+PASS windmill: top 9.00 ~ 9
+PASS windmill: footprint 1.60 x 1.60 within 1.6 x 1.6
+PASS lamp: top 4.50 ~ 4.5
+PASS lamp: footprint 0.30 x 0.30 within 0.3 x 0.3
+PASS fence rot=PI/2 long axis along z
+PASS arch extents x3.20 y6.20 z0.60 (3.2, 6.2, 0.6)
+PASS windmill has turning blades
+PASS blades turn in update
+PASS billboard canvas-text faces
+PASS tallest prop (windmill 9 / billboard 8.5) 9.00
+PASS roof chest at y 3.5
+PASS pinata + gold variants
+PASS chest lid + pinata burst animate
+PASS house roof+parapet top 4.00 ~ 4.0 (server parapet boxes)
+PASS tile with stairs removed cleanly
+PASS market: content + glow (string lights/lanterns) + street decal geometries
+PASS legacy house payload builds
+PASS bus length 12.4 m
+PASS bus + balloon height -0.2..19.3
+PASS makeCake userData shape
+PASS crate 1.60x1.30x1.60 = 1.6x1.3x1.6
+PASS balloon pop -> deflated remnant
+PASS makeChest variants
+PASS cactus s=0.9: top 2.07 <= 2.07, reach 0.58
+PASS cactus s=1.3: top 2.99 <= 2.99, reach 0.83
+PASS billboards with negative seeds and string texts build
+PASS fountain within 3.2x3.2x0.9 (half 1.60, 1.60, top 0.90)

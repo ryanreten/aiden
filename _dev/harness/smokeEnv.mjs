@@ -1,0 +1,12 @@
+import * as X from './clientEnv.mjs';
+const { A, advance, emit, mkTile, enterMatch, press, release, ok, finish } = X;
+emit('tiles', { now: Date.now(), reset: true, add: [mkTile(0, 0), mkTile(1, 0)], warn: [], drop: [], gone: [] });
+const me = enterMatch();
+advance(300);
+ok(me.onGround, 'stands');
+ok(A.S.locked === false, 'unlocked');
+me.yaw = -Math.PI / 2;
+press('KeyW'); advance(1000); release('KeyW');
+console.log('x after 1s of W unlocked', me.pos.x.toFixed(2));
+ok(me.pos.x > 4, 'moved with WASD while not locked');
+finish();

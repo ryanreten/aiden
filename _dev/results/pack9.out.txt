@@ -1,0 +1,107 @@
+heroes folder: 
+   Speed :           12,22,000 Bytes/sec.
+   Speed :              69.923 MegaBytes/min.
+   Ended : 08 December 2026 09:24:45
+
+   Times :   0:00:00   0:00:00                       0:00:00   0:00:00
+   Ended : 08 December 2026 09:24:45
+
+synced -> C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\dist\AidensBirthdayRoyale  server.js same: True
+   Times :   0:00:00   0:00:00                       0:00:00   0:00:00
+   Ended : 08 December 2026 09:24:45
+
+synced -> C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale-UPLOAD  server.js same: True
+& : The term '	ar.exe' is not recognized as the name of a cmdlet, function, script file, or operable program. Check 
+the spelling of the name, or if a path was included, verify that the path is correct and try again.
+At C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\pack9.ps1:19 char:3
++ & "$env:SystemRootSystem32    ar.exe" -a -c -f $z --exclude 'AidensBi ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (	ar.exe:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+Copy-Item : Cannot find path 
+'C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\packtmp\AidensBirthdayRoyale.zip' because it does not 
+exist.
+At C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\pack9.ps1:20 char:1
++ Copy-Item $z "$P\dist\AidensBirthdayRoyale.zip" -Force
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\thisi\...thdayRoyale.zip:String) [Copy-Item], ItemNotFoundExce 
+   ption
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.CopyItemCommand
+ 
+Get-Item : Cannot find path 'C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\dist\AidensBirthdayRoyale.zip' 
+because it does not exist.
+At C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\pack9.ps1:21 char:30
++ ...  + [math]::Round((Get-Item "$P\dist\AidensBirthdayRoyale.zip").Length ...
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\thisi\...thdayRoyale.zip:String) [Get-Item], ItemNotFoundExcep 
+   tion
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.GetItemCommand
+ 
+zip MiB: 0
+& : The term '	ar.exe' is not recognized as the name of a cmdlet, function, script file, or operable program. Check 
+the spelling of the name, or if a path was included, verify that the path is correct and try again.
+At C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\pack9.ps1:24 char:3
++ & "$env:SystemRootSystem32    ar.exe" -x -f "$P\dist\AidensBirthdayRo ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (	ar.exe:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+Resolve-Path : Cannot find path 
+'C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\packtmp\unzip5\AidensBirthdayRoyale\server.js' because 
+it does not exist.
+At 
+C:\WINDOWS\system32\WindowsPowerShell\v1.0\Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psm1:110 
+char:36
++                 $pathsToProcess += Resolve-Path $Path | Foreach-Objec ...
++                                    ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\thisi\...oyale\server.js:String) [Resolve-Path], ItemNotFoundE 
+   xception
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.ResolvePathCommand
+ 
+Resolve-Path : Cannot find path 
+'C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\packtmp\unzip5\AidensBirthdayRoyale\public\visuals.js' 
+because it does not exist.
+At 
+C:\WINDOWS\system32\WindowsPowerShell\v1.0\Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psm1:110 
+char:36
++                 $pathsToProcess += Resolve-Path $Path | Foreach-Objec ...
++                                    ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\thisi\...blic\visuals.js:String) [Resolve-Path], ItemNotFoundE 
+   xception
+    + FullyQualifiedErrorId : PathNotFound,Microsoft.PowerShell.Commands.ResolvePathCommand
+ 
+unzipped server.js same: False  visuals.js same: False
+Start-Process : This command cannot be run because either the parameter "WorkingDirectory" has a value that is not 
+valid or cannot be used with this command. Give a valid input and Run your command again.
+At C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\pack9.ps1:28 char:6
++ $s = Start-Process -FilePath "$R\runtime\node.exe" -ArgumentList 'ser ...
++      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [Start-Process], DirectoryNotFoundException
+    + FullyQualifiedErrorId : DirectoryNotFoundException,Microsoft.PowerShell.Commands.StartProcessCommand
+ 
+/ FAILED Unable to connect to the remote server
+/game.js FAILED Unable to connect to the remote server
+/visuals.js FAILED Unable to connect to the remote server
+/sfx.js FAILED Unable to connect to the remote server
+/real.js FAILED Unable to connect to the remote server
+/r3.js FAILED Unable to connect to the remote server
+/r3guns.js FAILED Unable to connect to the remote server
+/r1glider.js FAILED Unable to connect to the remote server
+/paint.js FAILED Unable to connect to the remote server
+/r3stage.js FAILED Unable to connect to the remote server
+/textures/Rock061_color_512.jpg FAILED Unable to connect to the remote server
+/textures/world.json FAILED Unable to connect to the remote server
+/audio/theme.mp3 FAILED Unable to connect to the remote server
+/img/hero_nova_0.webp FAILED Unable to connect to the remote server
+/health FAILED Unable to connect to the remote server
+Stop-Process : Cannot bind argument to parameter 'Id' because it is null.
+At C:\Users\thisi\Downloads\PROjects\aidens-birthday-royale\_dev\pack9.ps1:33 char:18
++ Stop-Process -Id $s.Id -Force
++                  ~~~~~
+    + CategoryInfo          : InvalidData: (:) [Stop-Process], ParameterBindingValidationException
+    + FullyQualifiedErrorId : ParameterArgumentValidationErrorNullNotAllowed,Microsoft.PowerShell.Commands.StopProcess 
+   Command
+ 
+stderr: []
+DONE

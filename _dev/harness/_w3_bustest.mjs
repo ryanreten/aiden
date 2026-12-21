@@ -1,0 +1,10 @@
+import * as THREE from 'three';
+globalThis.window = globalThis; globalThis.innerWidth = 1280; globalThis.innerHeight = 720;
+const mkCanvas = () => { const c = { width: 64, height: 64, getContext() { return new Proxy({}, { get(t, k) { if (k === 'canvas') return c; if (k in t) return t[k]; if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop() {} }); if (k === 'measureText') return () => ({ width: 10 }); return () => {}; }, set(t, k, v) { t[k] = v; return true; } }); } }; return c; };
+globalThis.document = { createElement: () => mkCanvas(), createElementNS: () => mkCanvas() };
+globalThis.addEventListener = () => {};
+const { buildBus } = await import('file:///C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/public/r3bus.js');
+const bus = buildBus(); bus.userData.update(0.016); bus.userData.update(0.5);
+const bb = new THREE.Box3().setFromObject(bus), sz = bb.getSize(new THREE.Vector3());
+console.log('tris', bus.userData.tris, 'size', sz.toArray().map(v=>v.toFixed(2)), 'min', bb.min.toArray().map(v=>v.toFixed(2)), 'max', bb.max.toArray().map(v=>v.toFixed(2)));
+let meshes=0; bus.traverse(o=>{ if(o.isMesh) meshes++; }); console.log('meshes', meshes);

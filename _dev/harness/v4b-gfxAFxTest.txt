@@ -1,0 +1,11 @@
+PASS effects are no-ops before init
+PASS balanced: spawn + 90 updates
+PASS balanced caps hold: 420 soft, 180 glow (<= 600 total)
+PASS fast caps hold: 140 soft, 54 glow (<= 200 total)
+PASS fast: spawn + 90 updates
+PASS blob exists, hidden at construction
+PASS landing starts squash
+PASS squash dips to 0.909 and settles to 1
+PASS blob visible in fast when grounded
+PASS blob hidden in balanced
+PASS shield pulse path

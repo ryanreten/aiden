@@ -1,0 +1,21 @@
+editTest      pass  45/ 45  fail 0  (37s)
+editClient: TIMEOUT
+editClient    pass   0/ 73  fail 0  (300s)
+tilesTest     pass  37/ 37  fail 0  (113s)
+tilesTest2    pass  30/ 30  fail 0  (152s)
+lootTest      pass  21/ 21  fail 0  (40s)
+lagTest       pass  11/ 11  fail 0  (46s)
+botsTest      pass  16/ 23  fail 3  (32836s)
+    FAIL players get eliminated over the match (2)
+    FAIL match ends with stats for all 6 players (winner null)
+    FAIL a second match can start with a different bot count (null)
+buildTest     pass  46/ 46  fail 0  (113s)
+moveJitter    pass  13/ 13  fail 0  (91s)
+orderCheck: TIMEOUT
+orderCheck    pass   1/  6  fail 1  (240s)
+    FAIL match 1: end (-1) is followed by a fresh tiles reset for the lobby
+buildClient   pass  54/ 54  fail 0  (6s)
+clientTiles   pass  37/ 37  fail 0  (41s)
+features      pass 156/156  fail 0  (8s)
+runAround     pass  44/ 44  fail 0  (45s)
+DONE

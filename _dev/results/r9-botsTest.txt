@@ -1,0 +1,27 @@
+PASS matchStart lists 5 bots: Sprout, Turbo, Mochi, Biscuit, Gizmo
+PASS bot names are unique
+PASS a match with bots is not solo test mode
+PASS lobby payloads list only human players and the human stays host
+PASS snapshots carry all 6 players (6)
+PASS every bot starts aboard the blimp
+NOTE bots touched down (seconds after the match started): {"bot4":21.9,"bot1":22.2,"bot3":23.7,"bot5":24.8}
+PASS all bots left the blimp (5/5 'jumped' events)
+PASS bots land on the island within 35 s of the start (4/5 landed, last at 24.8 s)
+PASS living bots keep moving (4/4 alive bots walked > 6 m in 8 s; paths {"bot1":16,"bot2":22,"bot3":14,"bot4":36,"bot5":27})
+PASS living bots stay on the island
+NOTE match took 64 s; bots picked up 13 items, fired 101 shots, landed 27 hits; 5 eliminations
+PASS bots loot items (13 pickups)
+PASS bots fight (101 shots fired, 27 damaging hits)
+PASS players get eliminated over the match (5)
+PASS match ends with stats for all 6 players (winner bot2)
+PASS the winner is a real participant (bot2)
+PASS matchStart carries the difficulty (hard)
+PASS end stats rows (humans and bots) carry headshots / builds / survived / stormDmg
+PASS headshots / builds per row match the event stream (6 headshots, 5 builds in total)
+PASS end carries awards (sharpshooter:Mochi, damage:Gizmo, survivor:Turbo)
+PASS back in the lobby: bots are gone, only the human remains
+PASS a second match can start with a different bot count (2)
+PASS server stderr empty
+PASS last human leaves: server returns to LOBBY with no players ({"ok":true,"phase":"LOBBY","players":0})
+
+ALL 23 CHECKS PASSED

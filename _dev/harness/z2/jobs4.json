@@ -1,0 +1,6 @@
+[
+ { "out": "style6-Z2-code-BEFORE", "q": "?hero=captain&mocap=0&shots=run,sprint,runaim,jump", "w": 1500, "h": 700 },
+ { "out": "style6-Z2-code-AFTER", "q": "?hero=captain&mocap=1&shots=run,sprint,runaim,jump,strafe,glide,build,slide", "w": 1500, "h": 700 },
+ { "out": "style6-Z2-ubc-AFTER", "q": "?ubc=1&hero=captain&shots=run,sprint,runaim,jump,glide,strafe,build,slide", "w": 1500, "h": 700 },
+ { "out": "style6-Z2-z1kai-AFTER", "q": "?ubc=2&hero=kai&shots=run,sprint,runaim,jump,glide,slide", "w": 1500, "h": 700 }
+]

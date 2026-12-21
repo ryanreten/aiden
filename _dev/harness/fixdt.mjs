@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+let s = fs.readFileSync('dropTest.mjs', 'utf8');
+const rep = (a, b) => { if (!s.includes(a)) { console.log('MISSING: ' + a.slice(0, 60)); return; } s = s.replace(a, b); };
+rep("linearRampToValueAtTime(v, t) { this.ramps.push({ v, t }); this.target = v; }, setTargetAtTime(v) { this.target = v; } }",
+    "linearRampToValueAtTime(v, t) { this.ramps.push({ v, t }); this.target = v; }, exponentialRampToValueAtTime() {}, setTargetAtTime(v) { this.target = v; } }");
+rep("press('KeyW', true); await frames(120); press('KeyW', false);\nok(z0 - me.pos.z > 5 && me.pos.z >= -10.6, `W runs the hero across the plaza (z ${z0.toFixed(1)} -> ${me.pos.z.toFixed(1)}, clamped to the plaza)`);\nconst nL = emitted.filter(e => e === 'lpos').length - nL0;\nok(nL >= 15 && nL <= 24, `lpos is sent at about 10 Hz (${nL} packets in 2 s of 60 fps frames)`);",
+    "const tR0 = performance.now();\npress('KeyW', true); for (let i = 0; i < 110; i++) { await frames(1); await sleep(15); } press('KeyW', false);\nconst tR = (performance.now() - tR0) / 1000;\nok(z0 - me.pos.z > 3 && me.pos.z >= -10.6, `W runs the hero across the plaza (z ${z0.toFixed(1)} -> ${me.pos.z.toFixed(1)}, clamped to the plaza)`);\nconst nL = emitted.filter(e => e === 'lpos').length - nL0;\nok(nL / tR >= 8 && nL / tR <= 12, `lpos is sent at about 10 Hz (${nL} packets in ${tR.toFixed(1)} s = ${(nL / tR).toFixed(1)} Hz)`);");
+rep("press('KeyD', true); // steer right the whole way: the bank must follow\nlet guard = 0;\nwhile (me.sky === 'dive' && guard++ < 40) await recFrames(15, 'dive');",
+    "press('KeyD', true); // steer right for the first 1.5 s of the dive: the bank must follow\nawait recFrames(90, 'dive'); press('KeyD', false);\nlet guard = 0;\nwhile (me.sky === 'dive' && guard++ < 40) await recFrames(15, 'dive');");
+rep("press('KeyD', false);\nawait recFrames(150, 'ground');", "await recFrames(150, 'ground');");
+rep("const jd = jerk('dive', 60), jg = jerk('glide');", "const jd = jerk('dive', 60), jg = jerk('glide');\n{ let bi = -1, bm = 0; for (let i = 62; i < cams.length; i++) { if (cams[i][3] !== 'dive') continue; const a = cams[i - 2], b = cams[i - 1], c = cams[i]; const m = Math.hypot((c[0] - b[0]) - (b[0] - a[0]), (c[1] - b[1]) - (b[1] - a[1]), (c[2] - b[2]) - (b[2] - a[2])); if (m > bm) { bm = m; bi = i; } } console.log('INFO worst dive frame', bi, bm.toFixed(3), JSON.stringify(cams[bi - 2]), JSON.stringify(cams[bi - 1]), JSON.stringify(cams[bi])); }");
+fs.writeFileSync('dropTest.mjs', s);

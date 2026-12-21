@@ -1,0 +1,24 @@
+import * as THREE from 'three';
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
+globalThis.window = globalThis; globalThis.self = globalThis; globalThis.innerWidth = 1280; globalThis.innerHeight = 720;
+globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
+const mkCanvas = () => { const c = { width: 64, height: 64, getContext() { return new Proxy({}, { get(t, k) { if (k === 'canvas') return c; if (k in t) return t[k]; if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop() {} }); if (k === 'measureText') return () => ({ width: 10 }); return () => {}; }, set(t, k, v) { t[k] = v; return true; } }); } }; return c; };
+globalThis.document = { createElement: () => mkCanvas(), createElementNS: () => mkCanvas() }; globalThis.addEventListener = () => {};
+const V = await import('file:///C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/public/visuals.js');
+const DIR = 'C:/Users/thisi/.claude/jobs/9fc45d8a/tmp/harness/herotest_data';
+const srv = http.createServer((req, res) => { const f = path.join(DIR, req.url.split('?')[0].slice(1)); if (!fs.existsSync(f)) { res.statusCode = 404; return res.end(); } const b = fs.readFileSync(f); res.setHeader('content-length', b.length); res.end(b); });
+await new Promise(r => srv.listen(3822, '127.0.0.1', r)); V.setHeroModelBase('http://127.0.0.1:3822/');
+const ol = console.log; console.log = () => {}; await V.loadHeroModels(); console.log = ol;
+const r = V.makeCharacter({}, 'captain', '#fff', { name: 'x', variant: 0 });
+const st = (o = {}) => Object.assign({ anim: 'aim', yaw: 0, pitch: 0, alive: true, weapon: 'ar', aimPoint: new THREE.Vector3(0, 1.4, -20) }, o);
+r.root.position.set(0,0,0);
+const p = new THREE.Vector3();
+r.head.getWorldPosition(p); console.log('head y at rest', p.y, 'headTop', r.headTop, 'height', r.glb.tpl.height);
+const g = r.glb;
+console.log('armR', !!g.armR, g.armR && [g.armR.u.name, g.armR.f.name, g.armR.h.name], 'armL', !!g.armL, 'armIK', g.tpl.armIK, 'clipCount', g.tpl.clipCount, 'idx', JSON.stringify(g.tpl.idx));
+for (let i = 0; i < 60; i++) V.animateCharacter(r, st(), 1/60);
+console.log('ikK', g.ikK, 'aimK', g.aimK);
+r.head.getWorldPosition(p); console.log('head y animated', p.y);
+r.hand.getWorldPosition(p); console.log('hand', p.toArray().map(x=>x.toFixed(2)));
+const A = g.armR; if (A) { A.u.getWorldPosition(p); const e = new THREE.Vector3(), h = new THREE.Vector3(); A.f.getWorldPosition(e); A.h.getWorldPosition(h); console.log('shoulder', p.toArray().map(x=>x.toFixed(2)), 'L1', p.distanceTo(e).toFixed(3), 'L2', e.distanceTo(h).toFixed(3)); }
+srv.close(); process.exit(0);

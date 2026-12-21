@@ -1,0 +1,15 @@
+﻿syntax server.js: ok
+syntax public/*.js: checked
+e2e solo-fast: [ 168s] DONE: 0 hard failure(s): 
+    [   7s] EVENT CPU load before the run: 14% ([16,13,12]), top: ["claude#2:22","System:16","WmiPrvSE#2:5","svchost#11:0"]
+    [ 168s] CHECK PASS [soft] Console warnings (AudioContext autoplay ignored): 0
+    [ 168s] CHECK PASS [hard] Ground frame time p95 < 25 ms (fast tier): p95 16.8 ms, p50 16.7, p99 16.9, max 33.4, 59.9 fps
+e2e solo-balanced: [ 181s] DONE: 0 hard failure(s): 
+    [   7s] EVENT CPU load before the run: 8% ([8,6,11]), top: ["claude#2:56","MsMpEng:11","WmiPrvSE#2:11","claude:5"]
+    [ 181s] CHECK PASS [soft] Console warnings (AudioContext autoplay ignored): 0
+    [ 181s] CHECK WARN [soft] Ground frame time p95 < 25 ms (balanced, informational): p95 33.4 ms, p50 16.7, p99 33.5, max 50.1, 44.2 fps | CPU load pre-run 8%, mid-run 100%, post-run 9% (machine quiet)
+e2e bots-fast: [ 125s] DONE: 1 hard failure(s): ground.move
+    [   7s] EVENT CPU load before the run: 7% ([5,7,8]), top: ["claude#1:5","WmiPrvSE#2:5","svchost#10:0","svchost#9:0"]
+    [  81s] CHECK FAIL [hard] Human moved > 20 m during ground play: max displacement 13.6 m, path 72.2 m over 27s
+    [ 125s] CHECK PASS [soft] Console warnings (AudioContext autoplay ignored): 0
+    [ 125s] CHECK PASS [hard] Ground frame time p95 < 25 ms (fast tier): p95 16.8 ms, p50 16.7, p99 33.4, max 100, 57.4 fps

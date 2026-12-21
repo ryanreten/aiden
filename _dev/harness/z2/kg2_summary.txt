@@ -1,0 +1,9 @@
+heroGlbTest exit=0 pass=67 fail=0 | 67 passed, 0 failed
+cameraStab exit=0 pass=15 fail=0 | ALL 15 CHECKS PASSED
+runAroundTest exit=0 pass=44 fail=0 | ALL 44 CHECKS PASSED
+gliderTest exit=0 pass=12 fail=0 | errors: 0
+featuresTest exit=0 pass=156 fail=0 | ALL 156 CHECKS PASSED
+clientTiles exit=0 pass=37 fail=0 | PASS no client errors (0)
+arenaVisualsTest exit=0 pass=55 fail=0 | PASS fountain within 3.2x3.2x0.9 (half 1.58, 1.58, top 0.89)
+jitterDeterministic exit=0 pass=7 fail=0 | ALL 7 CHECKS PASSED
+done

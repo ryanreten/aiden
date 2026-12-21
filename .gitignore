@@ -1,0 +1,19 @@
+﻿node_modules/
+overnight*.log
+.checkpoints/
+# --- added for web transfer: source only ---
+tmp/
+dist/
+*.zip
+_dev/e2e/
+_dev/packtmp/
+_dev/reference-shots/
+_dev/harness/v2/
+_dev/harness/w2/
+_dev/assets-heroes/
+_dev/backups*/
+Photos/
+*.cpuprofile
+*.err
+*.out
+.claude/settings.local.json

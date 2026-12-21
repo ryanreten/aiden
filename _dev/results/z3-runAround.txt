@@ -1,0 +1,47 @@
+PASS captured 3 real arenas (37 tiles, 37 tiles, 37 tiles)
+NOTE arena0: 10/10, longest no-progress 0.07 s | arena1: 10/10, longest no-progress 0.07 s | arena2: 10/10, longest no-progress 0.25 s
+PASS autopilot reaches >= 90 % of 30 random waypoints over 3 real arenas (30/30)
+PASS never stuck > 1.5 s (events 0, longest no-progress 0.25 s)
+PASS pointer is NOT locked for these checks
+PASS W moves forward without the lock (z -3.00)
+PASS S moves back (z 3.00)
+PASS D strafes right (x 3.00)
+PASS A strafes left (x -3.00)
+PASS Shift sprints without the lock (z -4.25)
+PASS Space jumps without the lock (y 1.27)
+PASS Arrow keys move too
+PASS a held W survives a pointer-lock change (z -1.20 -> -3.00)
+PASS a focused lobby text field does not swallow movement in a match
+PASS B starts an emote
+PASS W ends the emote and moves (z -1.80)
+PASS moving after KeyQ (build mode wall) works (z -1.80)
+PASS moving after KeyV (build mode ramp) works (z -1.80)
+PASS moving after KeyC (build mode floor) works (z -1.80)
+PASS moving after KeyF (build mode pad) works (z -1.80)
+PASS moving after KeyX (pickaxe) works (z -1.80)
+PASS aboard with no bus is released (aboard false, z -2.91)
+PASS unlocked mouse movement alone does not turn the camera
+PASS right-drag turns the camera while unlocked (dyaw -0.220)
+PASS releasing the right button stops the look
+PASS the unlocked hint reads "Click to look around" and never blocks input (pointer-events: none, not a full-screen overlay)
+PASS slides along a wall leaning 3 deg into it: 5.99 m in 1 s (expect 5.99), x 4.60
+PASS slides along a wall leaning 8 deg into it: 5.94 m in 1 s (expect 5.94), x 4.60
+PASS slides along a wall leaning 20 deg into it: 5.64 m in 1 s (expect 5.64), x 4.60
+PASS slides along a wall leaning 45 deg into it: 4.24 m in 1 s (expect 4.24), x 4.60
+PASS slides along a wall leaning 70 deg into it: 2.05 m in 1 s (expect 2.05), x 4.60
+PASS sprinting along a wall with 5 seams never stalls (21.0 m in 2.5 s, free run 21.0 m)
+PASS an inside corner does not trap the player: wedged true (2.48, -7.48), walks out 2.12 m in 0.5 s
+PASS walks on past the end of a wall it was brushing along (z 5.90)
+PASS a 0.05 m corner clip slips past instead of sticking (x 4.60, z -6.00)
+PASS a 0.18 m corner clip on the left side slips past too (x -4.60, z -6.00)
+PASS a 0.5 m overlap still blocks (z 0.40)
+PASS walks through a 1.6 m doorway entered at an angle (z -6.52, x 1.97)
+PASS squeezes through a 0.85 m gap (z -3.20)
+PASS strafing away from a wall leaves it at once (x 4.60 -> 2.80)
+PASS walks over stacked 0.3 / 0.45 m kerbs (x 7.80, y 0.30)
+PASS holding W + Space climbs the 0.8 m staircase onto the roof (top y 4.79 at x 13.47)
+PASS falling against a wall lands cleanly on the ground (y 0.000, x 4.60)
+PASS jumping in a corner keeps the body in the corner pocket (4.599, -9.599)
+PASS no client errors (0)
+
+ALL 44 CHECKS PASSED

@@ -1,0 +1,13 @@
+import * as X from './dbgFeatEnv.mjs';
+const { A, advance, enterMatch, mkTile, emit, errors, clock } = X;
+A.renderer.render = () => {};
+const S = A.S, me = S.me;
+const tiles = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -3; gz <= 1; gz++) tiles.push(mkTile(gx, gz));
+emit('tiles', { now: Date.now(), reset: true, add: tiles, warn: [], drop: [], gone: [] });
+enterMatch(); advance(300); S.locked = true;
+const elim = (by, extra = {}) => emit('elim', { victim: 'v' + Math.random().toString(36).slice(2, 6), by, w: 'ar', left: 5, vname: 'Vic', bname: 'Bot ' + by, p: [30, 0, 40], ...extra });
+console.log('A'); elim(S.id); console.log('B', S.ks.n, A.S.ks.title);
+advance(2500); console.log('C');
+elim('botX'); console.log('D');
+emit('elim', { victim: S.id, by: 'botX', w: 'ar', left: 3, vname: 'Me', bname: 'Bot X', p: [0, 0, 0] }); console.log('E', S.ks.n, me.alive);
+X.finish();

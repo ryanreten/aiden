@@ -1,0 +1,48 @@
+PASS 3 players: countdown -> PLAYING on 3720
+PASS free build layout found at cell -1,2
+PASS ground floor: key -1,2|floor@0, y -0.1 (legacy y 9 ignored), lvl 0
+PASS ground ramp: key 0,2|ramp@0, y -0.1
+PASS ground wall: key 1,2,0@0, y -0.25
+PASS the same key twice is rejected
+PASS level-1 floor in an empty cell with feet on the ground (nothing below) is rejected
+PASS second floor in the SAME cell at level 1 (piece below): key -1,2|floor@1, y 2.9
+PASS level-1 wall on the same edge as a level-0 wall: key 1,2,0@1, y 2.75
+PASS level-1 floor beyond the top of a ramp (ramp end below) accepted: 0,3|floor@1
+PASS reach: a floor 10+ m from the builder is rejected
+PASS tower: level-2 floor on level 1: -1,2|floor@2, y 5.9
+PASS reach: |piece y - feet y| > 6 (level 3 from the ground) is rejected even with a piece below
+PASS wall overlapping another player is rejected
+PASS same wall accepted once the player stepped away
+PASS walls overlapping a solid are all rejected (4/4) and cost nothing
+PASS standing at level 1 (feet 2.9) supports a floor with nothing below: 1,3|floor@1
+PASS level-2 floor with feet at level 1 and nothing below is rejected
+PASS a bullet hits the level-1 floor (hp 80)
+PASS tower of 4 floors: level 3 at feet 5.9: -1,2|floor@3, y 8.9
+PASS feet at level 2 supports a level-2 floor with nothing below: 1,4|floor@2
+PASS materials charged 10 per piece: 100 -> 0 (10 pieces)
+PASS every build event carries key, kind, hp, by, y, lvl, mat
+PASS clear air spot for the shot test at 40,0
+PASS control: with nothing in between the shot hits the target at level 2
+PASS level-1 wall built by a player standing at level 2 (feet >= 2.2): 9,-1,1@1
+PASS a level-1 wall (top y 5.95) does not stop a shot travelling at y ~ 7
+PASS level-2 wall: 9,-1,1@2, y 5.75
+PASS a bullet stops on the level-2 wall (wall hp 130, no damage to the target behind it)
+PASS no 'correct' events during the whole levels test (0)
+PASS server stderr empty
+PASS 1 players: countdown -> PLAYING on 3721
+NOTE bridge cell 21,0 (centre x 86) has no tile
+PASS bridge: level-1 floor over the void accepted (no tile needed): 21,0|floor@1
+PASS bridge: level-2 floor on it accepted: 21,0|floor@2
+PASS level-0 floor over the void is rejected (needs a tile)
+PASS bridge: level-1 wall over the void accepted: 21,0,0@1
+PASS moving phase announced tiles that drop
+PASS dropping tile chosen: 2,2, drops in 13.3 s
+FAIL free cell on the dropping tile: null
+file:///C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/_dev/harness/buildTest.mjs:221
+  await glide(H, cellD[0] * 4 + 2 - 3, 0, cellD[1] * 4 + 2);
+                      ^
+
+TypeError: Cannot read properties of null (reading '0')
+    at file:///C:/Users/thisi/Downloads/PROjects/aidens-birthday-royale/_dev/harness/buildTest.mjs:221:23
+
+Node.js v26.13.1

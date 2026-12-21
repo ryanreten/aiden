@@ -1,0 +1,8 @@
+PASS match 1: tiles reset (0) comes before matchStart (1); sequence tiles:reset > matchStart > phase:PLAYING > end > tiles:reset > phase:LOBBY
+PASS match 1: end (7) is followed by a fresh tiles reset for the lobby
+PASS match 2: tiles reset (0) comes before matchStart (1); sequence tiles:reset > matchStart > phase:PLAYING > end > tiles:reset > phase:LOBBY
+PASS match 2: end (7) is followed by a fresh tiles reset for the lobby
+PASS match 3: tiles reset (0) comes before matchStart (1); sequence tiles:reset > matchStart > phase:PLAYING > end > tiles:reset > phase:LOBBY
+PASS match 3: end (7) is followed by a fresh tiles reset for the lobby
+
+ALL 6 CHECKS PASSED

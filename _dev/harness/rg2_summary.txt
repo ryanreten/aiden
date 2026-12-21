@@ -1,0 +1,13 @@
+tilesTest exit=0 pass=37 fail=0 ALL 37 CHECKS PASSED
+tilesTest2 exit=0 pass=30 fail=0 ALL 30 CHECKS PASSED
+lootTest exit=0 pass=21 fail=0 ALL 21 CHECKS PASSED
+lagTest exit=0 pass=11 fail=0 ALL 11 CHECKS PASSED
+botsTest exit=0 pass=19 fail=0 ALL 19 CHECKS PASSED
+walkTest exit=1 pass=3 fail=1 1 check(s) FAILED, 3 passed
+buildTest exit=0 pass=46 fail=0 ALL 46 CHECKS PASSED
+moveJitterTest exit=0 pass=13 fail=0 ALL 13 CHECKS PASSED
+lobbyRoamTest exit=0 pass=16 fail=0 ALL 16 CHECKS PASSED
+renderCheck exit=0 pass=9 fail=0 ALL 9 CHECKS PASSED
+netTest exit=0 pass=24 fail=0 ALL 24 CHECKS PASSED
+arcTest exit=1 pass=2 fail=0 PASS inventory has 4 slots, empty Arc slot: ["pistol",null,null,null]
+netLoad exit=0 pass=3 fail=0 ALL 3 CHECKS PASSED

@@ -1,0 +1,22 @@
+{
+ "style6-Z2-code-BEFORE": {
+  "ok": true,
+  "wallMs": 5413,
+  "err": null,
+  "log": [
+   "gpu WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+   "rig glb false ctl false",
+   "scene children 77 sun true",
+   "nums {\"walk3.9\":{\"n\":184,\"mean\":0.76,\"med\":0.6,\"p95\":1.94,\"ratio\":0.2},\"run6\":{\"n\":170,\"mean\":1.27,\"med\":0.96,\"p95\":3.22,\"ratio\":0.21},\"sprint8.5\":{\"n\":164,\"mean\":1.88,\"med\":1.39,\"p95\":4.97,\"ratio\":0.22},\"strafeL6\":{\"n\":231,\"mean\":2.8,\"med\":2.64,\"p95\":3.65,\"ratio\":0.47},\"back6\":{\"n\":18,\"mean\":1.56,\"med\":1.58,\"p95\":1.84,\"ratio\":0.26}}"
+  ],
+  "shots": [
+   "run",
+   "sprint",
+   "runaim",
+   "sprintaim",
+   "jump",
+   "glide"
+  ],
+  "logs": []
+ }
+}
