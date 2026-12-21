@@ -17,3 +17,5 @@ Photos/
 *.err
 *.out
 .claude/settings.local.json
+public/img/hero_*.webp
+public/assets/portraits/
