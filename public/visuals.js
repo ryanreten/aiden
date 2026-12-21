@@ -47,7 +47,7 @@ const PCF_N = (() => { try { const v = Number(new URLSearchParams(location.searc
     if (!SC || !SC.lights_fragment_begin || SC.lights_fragment_begin.includes('gSunShadow')) return;
     let b = SC.lights_fragment_begin;
     b = b.replace('IncidentLight directLight;', 'IncidentLight directLight;\nfloat gSunShadow = 1.0;\nvec3 gSunDir = vec3( 0.0, 1.0, 0.0 );\nvec3 gSunCol = vec3( 0.0 );\nvec2 gSunUV = vec2( 0.5 );'); // style5 Y1: + the unshadowed sun colour and the shadow-map uv (fades cast shadows out towards the frustum edge)
-    b = b.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); gSunDir = directLight.direction; gSunCol = directLight.color;');
+    b = b.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); if ( dot( directLight.color, vec3( 1.0 ) ) > dot( gSunCol, vec3( 1.0 ) ) ) { gSunDir = directLight.direction; gSunCol = directLight.color; }');
     b = b.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap\[ i \][^;]*?) : 1\.0;/, (m, g1) => 'gSunShadow = ( directLight.visible && receiveShadow ) ? ' + g1 + ' : 1.0; ' + (g1.includes('vDirectionalShadowCoord[ i ]') ? 'gSunUV = vDirectionalShadowCoord[ i ].xy; ' : '') + 'directLight.color *= gSunShadow;');
     if (!b.includes('gSunShadow = (') || !b.includes('gSunDir = directLight')) { console.warn('[gfx] shadow tint chunk patch did not match this three.js build; shadows stay untinted'); return; }
     SC.lights_fragment_begin = b;
@@ -429,6 +429,7 @@ function worldLeafMat(lite) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ( gl_FrontFacing ? 0.26 : 0.44 );'); // style4 X2: a bright emissive floor, brighter on the back faces (backlit leaves glow, never near-black)
     if (lite) sh.fragmentShader = gradeLite(sh, sh.fragmentShader);
   };
+  if (INK.on) m.defines = { ...(m.defines || {}), INK_LEAF: 1 };
   m.customProgramCacheKey = () => 'rleaf' + (lite ? 'L' : 'S') + (base.alphaToCoverage ? 'a' : '');
   return m;
 }
@@ -906,11 +907,13 @@ const BLOOM_UP = `uniform sampler2D tSrc; uniform vec2 uPx; varying vec2 vUv;
   }`;
 // final pass: + bloom, FXAA (on the HDR colour, luma in a perceptual curve), Neutral tone mapping + sRGB (renderer chunks, same as the sky shader), grade + vignette
 const FINAL_FRAG = `uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform vec2 uPx; uniform float uBloom; uniform vec2 uSub; uniform vec2 uLo; uniform vec2 uHi; varying vec2 vUv;
-  ${INK.on ? INK_LINES_DECL : ''}
+  ${INK.on ? INK_LINES_DECL + ' uniform float uHit;' : ''}
   float lm(vec3 c){ c = sqrt(c / (1.0 + c)); return dot(c, vec3(0.299, 0.587, 0.114)); }
+  vec4 S4(vec2 uv){ return texture2D(tDiffuse, clamp(uv * uSub, uLo, uHi)); }
   vec3 S(vec2 uv){ return texture2D(tDiffuse, clamp(uv * uSub, uLo, uHi)).rgb; } // style5 Y2: uSub = the part of the target the scene was drawn into (1 = all); uPx is already divided by uSub
   void main(){
-    vec3 m = S(vUv), nw = S(vUv + uPx * vec2(-1.0, 1.0)), ne = S(vUv + uPx * vec2(1.0, 1.0)), sw = S(vUv + uPx * vec2(-1.0, -1.0)), se = S(vUv + uPx * vec2(1.0, -1.0));
+    vec4 m4 = S4(vUv), n1 = S4(vUv + uPx * vec2(-1.0, 1.0)), n2 = S4(vUv + uPx * vec2(1.0, 1.0)), n3 = S4(vUv + uPx * vec2(-1.0, -1.0)), n4 = S4(vUv + uPx * vec2(1.0, -1.0));
+    vec3 m = m4.rgb, nw = n1.rgb, ne = n2.rgb, sw = n3.rgb, se = n4.rgb; float inkMask = min(m4.a, min(min(n1.a, n2.a), min(n3.a, n4.a)));
     float lM = lm(m), lNW = lm(nw), lNE = lm(ne), lSW = lm(sw), lSE = lm(se);
     float lmin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lmax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
     vec3 col = m;
@@ -938,11 +941,24 @@ const FINAL_FRAG = `uniform sampler2D tDiffuse; uniform sampler2D tBloom; unifor
     c = mix(c, c * c * (3.0 - 2.0 * c), 0.28);                   // gentle S-curve
     c += vec3(0.016, 0.008, -0.010) * smoothstep(0.55, 1.0, l);  // warm highlights
     c += vec3(-0.012, 0.004, 0.030) * (1.0 - smoothstep(0.0, 0.5, l)); // S1: soft blue shadows
-${INK.on ? INK_LINES : ''}
+${INK.on ? INK_LINES + `
+    if (uHit > 0.0) { // impact frame: the drawing drops to ink, paper and one spot colour for a few frames
+      float hl = dot(c, vec3(0.299, 0.587, 0.114)); vec2 hq = (vUv - 0.5) * vec2(1.7, 1.0); float hr = length(hq), ha = atan(hq.y, hq.x);
+      float ray = step(0.80, fract(sin(floor(ha * 22.0) * 12.9898) * 43758.5453)) * step(0.46 + 0.1 * fract(floor(ha * 22.0) * 0.37), hr);
+      vec3 pr = hl < 0.30 ? vec3(0.078, 0.063, 0.122) : hl < 0.62 ? vec3(1.0, 0.824, 0.122) : vec3(1.0, 0.965, 0.875);
+      c = mix(c, mix(pr, vec3(0.078, 0.063, 0.122), ray), uHit);
+    }` : ''}
     float d = length(vUv - 0.5) * 1.3;
-    c *= 1.0 - 0.17 * smoothstep(0.38, 1.0, d);                  // vignette
+    ${INK.on ? '' : 'c *= 1.0 - 0.17 * smoothstep(0.38, 1.0, d);'}                  // vignette
     gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
   }`;
+// the one loud effect of the game, kept for MY eliminations: about 0.1 s, at most once every 1.5 s (well under the 3 flashes a second limit), off with 'reduce motion'
+const HIT = { at: -1e9, k: 0.85 };
+export function inkImpact() {
+  const t = performance.now(); if (t - HIT.at < 1500) return;
+  try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { /* no window (node harness) */ }
+  HIT.at = t;
+}
 function loadPost() {
   if (POST.ready || POST.loading || !QUALITY.renderer || !QUALITY.scene) return;
   POST.loading = true;
@@ -999,11 +1015,11 @@ function loadPost() {
     }
     const bloom = new BloomPass();
     const fin = new S.ShaderPass({
-      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uPx: { value: new THREE.Vector2(1 / w, 1 / h) }, uBloom: { value: 0.22 }, uSub: { value: new THREE.Vector2(1, 1) }, uLo: { value: new THREE.Vector2(0, 0) }, uHi: { value: new THREE.Vector2(1, 1) }, tDepth: { value: null }, uNF: { value: new THREE.Vector2(0.1, 700) }, uInkW: { value: 1 } },
+      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uPx: { value: new THREE.Vector2(1 / w, 1 / h) }, uBloom: { value: 0.22 }, uSub: { value: new THREE.Vector2(1, 1) }, uLo: { value: new THREE.Vector2(0, 0) }, uHi: { value: new THREE.Vector2(1, 1) }, tDepth: { value: null }, uNF: { value: new THREE.Vector2(0.1, 700) }, uInkW: { value: 1 }, uHit: { value: 0 }, uPx0: { value: new THREE.Vector2(1 / w, 1 / h) } },
       vertexShader: FS_VERT, fragmentShader: FINAL_FRAG,
     });
     fin.setSize = (pw, ph) => { fin.uniforms.uPx.value.set(1 / pw, 1 / ph); POST.fin = fin; POST.bloom = bloom; dynApply(); };
-    if (INK.on) { const rr = rp.render.bind(rp); rp.render = (gl, wb, rb, ...a) => { rr(gl, wb, rb, ...a); const u = fin.uniforms, cam = rp.camera; u.tDepth.value = rb.depthTexture; u.uNF.value.set(cam.near, cam.far); u.uInkW.value = Math.max(0.8, rb.height / 760); }; } // the buffers swap every frame: remember the one that holds the scene; line width follows the resolution
+    if (INK.on) { const rr = rp.render.bind(rp); rp.render = (gl, wb, rb, ...a) => { rr(gl, wb, rb, ...a); const u = fin.uniforms, cam = rp.camera; { const t = performance.now() - HIT.at; u.uHit.value = t < 55 ? HIT.k : t < 130 ? HIT.k * (1 - (t - 55) / 75) : 0; } u.tDepth.value = rb.depthTexture; u.uNF.value.set(cam.near, cam.far); u.uPx0.value.set(1 / rb.width, 1 / rb.height); u.uInkW.value = Math.max(0.8, rb.height / 760); }; } // the buffers swap every frame: remember the one that holds the scene; line width follows the resolution
     composer.addPass(rp); composer.addPass(bloom); composer.addPass(fin);
     fin.uniforms.tBloom.value = bloom.texture;
     POST.composer = composer; POST.rp = rp; POST.bloom = bloom; POST.fin = fin; POST.ready = true; POST.loading = false; syncPost(); try { window.__abrPost = POST; } catch (e) { /* no window (node harness) */ } // QA hook (S1): AA cost probes toggle composer.renderTarget1.samples

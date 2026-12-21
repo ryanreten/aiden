@@ -8,6 +8,7 @@
 // styleS2 (stylised pass): head bone x1.12, big expressive eyes (iris / pupil / catch-lights / eyelids), short soft nose, defined lips, skin with a warm wrapped terminator (surf.z = sss),
 // hair = smooth cap + chunky locks, Bolt = glossy visor with emissive tilting eyes, and a distant LOD (THREE.LOD at LOD_DIST m: a second bake of the same builder, shared skeleton).
 
+import { INK } from './ink.js';
 import { initAnim, makeFK, bakeCodeClip, gaitPhaseFrame } from './heroAnim.js'; // style6 Z2: mocap retarget (tables are baked from the UAL clip pack by installHeroMocap)
 
 export const HEROES = [
@@ -42,7 +43,7 @@ const sgp = (c, e) => (c < 0 ? -1 : 1) * Math.pow(abs(c), e); // signed power: s
 const mixHex = (a, b, t) => { const A = new T.Color(a), B = new T.Color(b); return A.lerp(B, t).getHex(); };
 const hash = (x) => { const r = sin(x * 127.1 + 311.7) * 43758.5453; return r - Math.floor(r); };
 // styleS2: the head bone is scaled (after the bind) so the face reads at game distance; the distant LOD (> LOD_DIST m from the camera) is a second, cheaper bake that shares the skeleton
-const HS = 1.2, LOD_DIST = 24; // round 7 W2: head x1.12 -> x1.2 (toy proportions)
+const HS = 1.5, HAND_S = 1.22, FOOT_S = 1.2, LOD_DIST = 24; // comic ink: big readable head, hands and shoes (scaled on the bones after the bind, so every animation still fits); // round 7 W2: head x1.12 -> x1.2 (toy proportions)
 // round 7 W2 CHUNK: toy bodies. After the bake every vertex of a limb / the torso is pushed radially away from its bone axis (the rest pose is identical in every part frame, limbs hang along -y),
 // so the same triangles read as thicker limbs and a rounder trunk; the hips / leg spacing in DIM was widened to match. leg / arm = radial factor, hand / foot = the fist / the shoe width,
 // tx / tz = trunk width / depth (applies to the pelvis, the coat skirts and the apron too). Normals follow the stretch (n / s). LOD and the lite twin share the geometry, no triangle is added.
@@ -297,6 +298,7 @@ function HF(rows, x, y) { // z of the front face surface at (x, y)
 const EY = -0.018; // styleS2 round 2: eye line lower (baby-schema proportions: more forehead, shorter lower face)
 function faceTint(o) {
   const stub = o.stub || 0, tone = o.tone || [1, 1, 1], ey = o.ey == null ? EY : o.ey, bl = o.blush == null ? 1 : o.blush;
+  if (INK.on) return (x, y) => { const k = stub ? 1 - 0.26 * stub * sstep(-0.062, -0.070, y) : 1; return [k, k, k * 1.02]; }; // print: flat skin, a crisp beard shadow, no airbrushed blush
   return (x, y, z, nx, ny, nz) => {
     let r = tone[0], g = tone[1], b = tone[2];
     if (z > 0.03) {
@@ -319,30 +321,30 @@ function polarGeo(nu, nv, rad, zf, shade) {
 // head shape (chin / cw / w / jaw) and face parameters, so the six faces do not share one template
 function headBuild(S, o) {
   const H = S.P.head, rows = headRows(o); S.face = { rows, o };
-  const skin = o.skin, f = o.f || 0, es = o.eyeS || 1, W = o.w || 1, ey = o.ey == null ? EY : o.ey, lf = o.lf == null ? 0.86 : o.lf;
-  const skinD = mixHex(skin, 0x6a2a20, 0.2), lipC = o.lip || mixHex(skin, 0xb23c46, 0.62);
+  const skin = o.skin, f = o.f || 0, es = (o.eyeS || 1) * 1.16, W = o.w || 1, ey = o.ey == null ? EY : o.ey, lf = o.lf == null ? 0.86 : o.lf;
+  const skinD = mixHex(skin, 0x6a2a20, 0.2), lipC = o.lip || mixHex(skin, 0xa8443c, 0.30);
   H.loft(rows, skin, { nu: 24, sub: 2, sh: faceTint(o), rough: 0.58, sss: 1 });
   S.headTop = rows[rows.length - 1].y + 0.005; S.skullTop = S.headTop;
-  const ex = (o.eyeX || 0.0465) * W;
+  const ex = (o.eyeX || 0.0465) * 1.04 * W;
   if (S.lod) for (const s of [1, -1]) H.s([s * ex, ey, HF(rows, s * ex, ey) + 0.001], [0.0155, 0.0125, 0.005], 0x1a1210, { q: 0, keep: 1 }); // distant LOD: two dark dots show where the hero faces
   // ---- eyes
-  const iris = o.iris || 0x5a3a22, K1 = es * (1 + f * 0.05), eW = o.eyeW || 1, eH = o.eyeH || 1;
-  const wS = 0.0285 * K1 * eW, hS = 0.0188 * K1 * eH, zr = 0.0095, ri = hS * 0.9 * (o.irisK || 1), lashC = o.lashCol || 0x1c1410, lidK = o.lid == null ? 0.9 : o.lid; // iris = 90 % of the eye opening; lid = fraction of the iris radius left open at the middle
+  const iris = o.iris || 0x5a3a22, K1 = es * (1 + f * 0.05), eW = o.eyeW || 1, eH = (o.eyeH || 1) * 1.36; // tall comic eyes
+  const wS = 0.0285 * K1 * eW, hS = 0.0188 * K1 * eH, zr = 0.0095, ri = hS * 0.9 * (o.irisK || 1), lashC = o.lashCol || 0x1c1410, lidK = (o.lid == null ? 0.9 : o.lid) * 0.74; // iris = 90 % of the eye opening; lid = fraction of the iris radius left open at the middle
   const lidY = (ph) => lidK * ri * Math.pow(max(0, sin(ph)), 0.8) + 0.0006;
   for (const s of [1, -1]) {
     const x = s * ex, z0 = HF(rows, x, ey), dz = (HF(rows, x + 0.004, ey) - HF(rows, x - 0.004, ey)) / 0.008, dzy = (HF(rows, x, ey + 0.004) - HF(rows, x, ey - 0.004)) / 0.008;
-    const g = S.group(S.head, x, ey, z0 - 0.0014); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan(-dz); g.rotation.x = Math.atan(dzy) * 0.8; g.rotation.z = s * (o.eyeTilt || 0); g.userData.side = s; S.eyes.push(g);
+    const g = S.group(S.head, x, ey, z0 - 0.0014); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan(-dz) * 0.62; /* follows the cheek less, so both eyes look the same way */ g.rotation.x = Math.atan(dzy) * 0.8; g.rotation.z = s * (o.eyeTilt || 0); g.userData.side = s; S.eyes.push(g);
     const E = S.part('eye' + s, g), ez = (px, py) => eyeZ(px, py, wS, hS, zr);
     E.s([0, 0, 0], [wS, hS, zr], 0xfbf7f0, { q: 2, rough: 0.25, d: 1, sh: (px, py) => 1 - 0.16 * sstep(0.55, 1, abs(px) / wS) - 0.1 * sstep(0.3, 1, py / hS) });
     E.geo(polarGeo(18, 3, ri, (px, py, v) => ez(px, py) + 0.0004 + 0.0008 * (1 - v * v), (v, yy) => (v < 0.3 ? 1.05 : lerp(1.05, 1.0, (v - 0.3) / 0.4)) * (1 - 0.62 * sstep(0.78, 1.0, v)) * (1.18 - 0.38 * (0.5 + 0.5 * yy))), iris, { rough: 0.2, d: 1 }); // darker under the lid, brighter in the lower half
-    E.geo(polarGeo(12, 2, ri * 0.42, (px, py, v) => ez(px, py) + 0.0010 + 0.0008 * (1 - v * v)), 0x0b0809, { rough: 0.2, d: 1 });
+    E.geo(polarGeo(12, 2, ri * 0.50, (px, py, v) => ez(px, py) + 0.0010 + 0.0008 * (1 - v * v)), 0x0b0809, { rough: 0.2, d: 1 });
     E.disc([-0.0058 * K1, 0.0072 * K1, ez(-0.0058 * K1, 0.0072 * K1) + 0.0023], 0.0054 * K1, 0.0054 * K1, 0xffffff, { slot: 'h', n: 12, d: 1 }); // big catch-light, upper left
     E.disc([0.0062 * K1, -0.0074 * K1, ez(0.0062 * K1, -0.0074 * K1) + 0.0020], 0.0024 * K1, 0.0024 * K1, 0xffffff, { slot: 'h', n: 8, d: 1 }); // small one, lower right
     // eyelid: a skin patch from the lash line up into the brow area; light (barely a shade off the skin) and set high, so the iris is open
     const lidP = (u, v, out) => { const ph = PI * (1 - u), cx = s * wS * 1.03 * cos(ph) * (1 - 0.06 * v), ly = lidY(ph), y = ly + v * 0.0150 * K1 * (0.4 + 0.6 * sin(ph)), zE = ez(cx * 0.98, ly) + 0.0011; out[0] = cx; out[1] = y; out[2] = lerp(zE, 0.0020, sstep(0, 1, v)); out[3] = 0.97 + 0.03 * v; };
     E.geo(surfGeo(14, 3, lidP, false, false, false, s < 0), mixHex(skin, 0xffe8d8, 0.07), { rough: 0.58, d: 1, sss: 1 });
     if (o.lash !== 0) {
-      const lw = o.lash === 2 ? 0.0019 : 0.0015, pts = [];
+      const lw = o.lash === 2 ? 0.0034 : 0.0029, /* a bold inked upper lid */ pts = [];
       for (let i = 0; i <= 8; i++) { const ph = PI * (1 - i / 8) * 0.97 + 0.015, px = s * wS * 1.0 * cos(ph), py = lidY(ph) + 0.0004; pts.push([px, py, ez(px * 0.98, py) + 0.0021]); }
       const fl = o.lash === 2 ? 0.0085 : 0.0035; pts.push([s * (wS + 0.0045), pts[8][1] + fl * 0.5, 0.0045], [s * (wS + 0.0085), pts[8][1] + fl, 0.0030]);
       E.sweep(pts, [lw * 0.5, lw * 1.0, lw * 1.35, lw * 1.2, lw * 0.8, lw * 0.15], [lw * 0.8, lw * 1.5, lw * 1.9, lw * 1.6, lw * 1.0, lw * 0.2], lashC, { ts: 8, rs: 4, rough: 0.45, d: 1 });
@@ -351,7 +353,7 @@ function headBuild(S, o) {
     for (let i = 0; i <= 5; i++) { const ph = PI + 0.5 + (i / 5) * (PI - 1.0), px = s * wS * 0.98 * cos(ph), py = hS * 0.9 * sin(ph); low.push([px, py, ez(px * 0.97, py * 0.97) + 0.0013]); }
     E.sweep(low, 0.0007, 0.0009, mixHex(skin, 0x3a1a14, 0.32), { ts: 5, rs: 3, rough: 0.6, d: 1 });
     // brow: thick, arched, tapered tail, set well above the eye (friendly, raised)
-    const ba = o.browAng || 0, bt = o.browT || 1, arch = o.browArch == null ? 1 : o.browArch, asy = (o.browAsym || 0) * (s > 0 ? 1 : 0), bs = ex / (0.0435 * W), by0 = ey + hS + 0.0085 + (o.browY || 0) + asy;
+    const ba = (o.browAng || 0) + 0.55, /* confident, not worried */ bt = (o.browT || 1) * 1.45, arch = o.browArch == null ? 1 : o.browArch, asy = (o.browAsym || 0) * (s > 0 ? 1 : 0), bs = ex / (0.0435 * W), by0 = ey + hS + 0.0085 + (o.browY || 0) + asy;
     const bp = [[0.0095, 0.0110 + ba * 0.007], [0.0285, 0.0190 * arch + ba * 0.002], [0.0510, 0.0185 * arch - ba * 0.002], [0.0720, 0.0070 - ba * 0.006 + 0.002 * arch]].map(([bx, by]) => [s * bx * W * bs, by0 + by, HF(rows, s * bx * W * bs, by0 + by) + 0.0026]);
     H.sweep(bp, [0.0034 * bt, 0.0046 * bt, 0.0042 * bt, 0.0010], [0.0034 * bt, 0.0048 * bt, 0.0042 * bt, 0.0012], o.brow || 0x2a1c14, { ts: 6, rs: 4, up: [0, 0, 1], rough: 0.6, d: 1 });
   }
@@ -370,9 +372,9 @@ function headBuild(S, o) {
     H.s([0, gy, gz - 0.0016], [mw * 0.88, 0.0090, 0.0036], 0x4a1612, { q: 1, d: 1 });
     H.s([0, my + 0.0018, gz - 0.0002], [mw * 0.74, 0.0036, 0.0030], 0xf6f2ea, { q: 1, rough: 0.3, d: 1 });
   }
-  H.sweep(lp(0.0017, 0.0008), [0.0014, 0.0036, 0.0040, 0.0036, 0.0014], [0.0016, 0.0044, 0.0048, 0.0044, 0.0016], lipC, { ts: 6, rs: 4, round: true, rough: 0.4, d: 1 });
-  H.sweep(lp(-0.0075, 0), [0.0012, 0.0042, 0.0049, 0.0042, 0.0012], [0.0016, 0.0050, 0.0056, 0.0050, 0.0016], mixHex(lipC, 0xffffff, 0.08), { ts: 6, rs: 4, round: true, rough: 0.34, d: 1 });
-  H.sweep(lp(-0.0004, 0), 0.0012, 0.0013, 0x45160f, { ts: 6, rs: 3, d: 1 });
+  H.sweep(lp(0.0017, 0.0008), [0.0010, 0.0024, 0.0026, 0.0024, 0.0010], [0.0012, 0.0030, 0.0032, 0.0030, 0.0012], lipC, { ts: 6, rs: 4, round: true, rough: 0.4, d: 1 });
+  H.sweep(lp(-0.0075, 0), [0.0010, 0.0028, 0.0034, 0.0028, 0.0010], [0.0012, 0.0034, 0.0040, 0.0034, 0.0012], mixHex(lipC, 0xffffff, 0.08), { ts: 6, rs: 4, round: true, rough: 0.34, d: 1 });
+  H.sweep(lp(-0.0010, 0), [0.0008, 0.0022, 0.0025, 0.0022, 0.0008], [0.0030, 0.0040, 0.0046, 0.0040, 0.0030], 0x2a0f12, { ts: 8, rs: 4, d: 1 }); // the mouth is one inked stroke
   if (sm > 0.2) for (const s of [1, -1]) H.s([s * (mw + 0.0032), my + sm * 0.0052 + 0.0008 + sk * 0.0042 * s, HF(rows, s * (mw + 0.003), my) + 0.0002], [0.0022, 0.0030, 0.0014], mixHex(skin, 0x7a2e24, 0.28), { q: 0, d: 1 });
   if (o.age) for (const s of [1, -1]) { // character lines: nose wing -> mouth corner (laugh lines)
     const p0 = [s * 0.0215, ey - 0.036 * nl], p2 = [s * (mw + 0.0085), my + 0.0030], p1 = [(p0[0] + p2[0]) * 0.5 + s * 0.004, (p0[1] + p2[1]) * 0.5];
@@ -797,7 +799,7 @@ function heroChef(S, v) {
   const goat = (th) => { const a = abs(((th + PI) % (PI * 2) + PI * 2) % (PI * 2) - PI); return a < 0.5 ? -0.155 : lerp(-0.155, -0.1, sstep(0.5, 0.75, a)); };
   headShell(S, HD, hair, { sc: 1.04, low: goat, topF: (th) => -0.1, nu: 16, nv: 3, rough: 0.5, pw: 1, sh: hairSh });
   // tall pleated toque
-  const hg = S.group(S.head, 0, 0.086, -0.006), HT = S.part('hat', hg); hg.scale.set(1.1, 1.04, 1.06);
+  const hg = S.group(S.head, 0, 0.086, -0.006), HT = S.part('hat', hg); hg.scale.set(1.0, 0.74, 0.96); /* the head is bigger now: a proud hat, not a chimney */
   const pleat = (th, y) => 1 + 0.03 * sin(th * 8 + y * 3) * sstep(0.07, 0.2, y) * (1 - sstep(0.31, 0.345, y));
   HT.loft([{ y: -0.004, rx: 0.1, rz: 0.121 }, { y: 0.075, rx: 0.101, rz: 0.122 }], C.band, { nu: 28, rough: 0.9 });
   HT.loft([{ y: 0.07, rx: 0.102, rz: 0.123 }, { y: 0.11, rx: 0.112, rz: 0.131 }, { y: 0.18, rx: 0.14, rz: 0.156 }, { y: 0.25, rx: 0.162, rz: 0.176 }, { y: 0.31, rx: 0.162, rz: 0.176 }, { y: 0.345, rx: 0.135, rz: 0.15 }, { y: 0.365, rx: 0.07, rz: 0.085 }, { y: 0.37, rx: 0.003, rz: 0.003 }], C.hat, { nu: 32, sub: 1, rough: 0.9, fold: pleat, fk: 4 });
@@ -849,7 +851,7 @@ function heroKai(S, v) {
   headShell(S, HD, C.cap, { sc: 1.085, low: cl_, vol: 0.02, ys: 1.03, nu: 26, nv: 6, rough: 0.85, pw: 0.95 });
   for (let i = 0; i < 6; i++) { const th = i * PI / 3; seam(HD, smoothPath(8, (t) => { const y = lerp(cl_(th) + 0.001, 0.135, Math.pow(t, 0.95)), r = ringAt(rows, y / 1.03); return [r.rx * (1.085 + 0.02 * sin(PI * t)) * sin(th), y + 0.002, r.cz + r.rz * (1.085 + 0.02 * sin(PI * t)) * cos(th)]; }), mixHex(C.cap, 0x000000, 0.35), 0.0022); }
   HD.s([0, 0.141, -0.019], [0.012, 0.007, 0.012], mixHex(C.cap, 0x808080, 0.15), { q: 0, rough: 0.8 });
-  const pk = (u, vv, top) => { const a = lerp(-1.15, 1.15, u), R = lerp(0.118, 0.205, vv); return [lerp(0.098, 0.145, vv) * 1.07 * sin(a), 0.042 - vv * vv * 0.02 + (top ? 0 : -0.005), R * cos(a) - 0.002]; };
+  const pk = (u, vv, top) => { const a = lerp(-1.02, 1.02, u), R = lerp(0.118, 0.205, vv); return [lerp(0.098, 0.106, vv) * 1.07 * sin(a), 0.042 - vv * vv * 0.02 + (top ? 0 : -0.005), R * cos(a) - 0.002]; };
   HD.surf(12, 3, (u, vv, out) => { const p = pk(u, vv, true); out[0] = p[0]; out[1] = p[1]; out[2] = p[2]; out[3] = 1 - 0.1 * vv; }, C.cap, { rough: 0.8 });
   HD.surf(12, 3, (u, vv, out) => { const p = pk(1 - u, vv, false); out[0] = p[0]; out[1] = p[1]; out[2] = p[2]; out[3] = 0.7; }, mixHex(C.cap, 0x000000, 0.35), { rough: 0.8 });
   HD.sweep(smoothPath(14, (t) => { const p = pk(t, 1, true); return [p[0], p[1] + 0.001, p[2]]; }), 0.0035, 0.004, mixHex(C.cap, 0x000000, 0.2), { ts: 14, rs: 4, rough: 0.8 });
@@ -917,6 +919,18 @@ function bakeMerged(THREE, S, k, v) {
   let tris = 0, trisAll = 0, alpha = false;
   const mm = new THREE.Matrix4(), nm = new THREE.Matrix3(), pv = new THREE.Vector3(), nv = new THREE.Vector3();
   const glowC = cc(S.glowHex), visC = cc(0xbfeaff), bidx = new Map(S.bones.map((b, i) => [b, i]));
+  let WARP = null, TORSO = false; // comic ink: height-dependent body shape, see shape()
+  // the trousers used to be a wide tube around a narrower torso (a bucket at the waist). Legs now narrow into the hips, the trunk is a V (slim waist, broad chest) and the top's hem lies OVER the trousers.
+  const hipY = K.hip, shape = () => {
+    if (WARP === 'leg' && pv.y > hipY - 0.30) {
+      const t = sstep(hipY - 0.30, hipY + 0.02, pv.y), lim = lerp(0.27, 0.164, t), sg = pv.x < 0 ? -1 : 1, ax = abs(pv.x), k0 = lim * 0.72;
+      if (ax > k0) pv.x = sg * (k0 + (lim - k0) * Math.tanh((ax - k0) / (lim - k0)));
+      pv.z *= lerp(1, 0.72, t);
+    } else if (WARP === 'trunk') {
+      const y = pv.y - hipY, ch = sstep(0.16, 0.42, y), ws = 1 - sstep(0.02, 0.10, abs(y - 0.14)), hem = TORSO ? 1 - sstep(0.02, 0.10, y) : 0, k1 = 1 + 0.09 * ch - 0.05 * ws + 0.10 * hem;
+      pv.x *= k1; pv.z *= 1 + 0.04 * ch - 0.03 * ws + 0.10 * hem;
+    }
+  };
   let CK = null; // set per part below (round 7 W2 chunk)
   const emit = (A, D, bi, sn) => {
     const cnt = A.p.length / 3;
@@ -924,6 +938,7 @@ function bakeMerged(THREE, S, k, v) {
       pv.set(A.p[i * 3], A.p[i * 3 + 1], A.p[i * 3 + 2]).applyMatrix4(mm);
       nv.set(A.n[i * 3], A.n[i * 3 + 1], A.n[i * 3 + 2]).applyMatrix3(nm).normalize();
       if (CK) { pv.x = CK.cx + (pv.x - CK.cx) * CK.rs; pv.z *= CK.rz; nv.x /= CK.rs; nv.z /= CK.rz; nv.normalize(); }
+      if (WARP) shape();
       D.p.push(pv.x, pv.y, pv.z); D.n.push(nv.x, nv.y, nv.z); D.b.push(bi);
       const sb = A.sb[i]; D.b2.push(sb ? bidx.get(sb) : bi); D.w2.push(sb ? A.sw[i] : 0);
       if (sn === 'a') { D.c.push(1, 1, 1, 0); D.s.push(A.s[i * 3], A.s[i * 3 + 1], A.s[i * 3 + 2]); }
@@ -939,7 +954,7 @@ function bakeMerged(THREE, S, k, v) {
     const bi = bidx.get(part.group);
     mm.copy(part.group.matrixWorld); nm.getNormalMatrix(mm);
     const cat = CH ? rootOf(part.group) : null, cx0 = part.group.matrixWorld.elements[12];
-    let rs = 1, rz = 1, cxA = 0;
+    let rs = 1, rz = 1, cxA = 0; WARP = CH ? cat : null; TORSO = part.group === S.torso || part.name === 'torso';
     if (cat) { // radial factor about the limb axis (x = the bone's x, z = 0)
       if (cat === 'leg') { rs = rz = CH.leg; cxA = cx0; } else if (cat === 'arm') { rs = rz = CH.arm; cxA = cx0; } else if (cat === 'hand') { rs = rz = CH.hand; cxA = cx0; } else if (cat === 'foot') { rs = CH.foot; rz = 1; cxA = cx0; }
       else if (cat === 'trunk') { rs = CH.tx; rz = CH.tz; cxA = 0; } else if (cat === 'cloth') { rs = rz = CH.cloth; cxA = 0; }
@@ -993,7 +1008,8 @@ function heroMat(THREE, color, lite, uni) {
       '  reflectedLight.directDiffuse += wrp * RECIPROCAL_PI * diffuseColor.rgb * vec3(1.0, 0.40, 0.26) * vSurf.z * 2.0; }', '#endif'].join('\n'));
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => 'real-hero-v3' + (lite ? 'L' : 'S'); // v3 = style3W1 rim
+  if (INK.on) m.defines = { ...(m.defines || {}), INK_CEL: 1 };
+  m.customProgramCacheKey = () => 'real-hero-v4' + (lite ? 'L' : 'S'); // v3 = style3W1 rim
   return uni.camFade ? uni.camFade(m, 'nearA') : m; // round 7 W2: smooth alpha fade (was the 'near' screen-door dither). style5 Y3: a camera pulled in against a wall dithers the hero (and its glove) away instead of filling the corner with black wedges
 }
 
@@ -1030,6 +1046,7 @@ export function buildHeroBody(THREE, toon, addRim, key, variant, color, opts) {
   const mkGlow = (D, parent) => { if (!D.glow) return null; const gm = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: D.alpha, depthWrite: !D.alpha }); if (uni.camFade) uni.camFade(gm, 'nearA'); S.glowMats.push(gm); return mkMesh(D.glow, gm, false, parent); };
   glowMesh = mkGlow(M, g0); mkGlow(M.lod1, g1);
   lod.addLevel(g0, 0); lod.addLevel(g1, LOD_DIST, 0.1); S.wrap.add(lod);
+  for (const k2 of ['L', 'R']) { S.arm[k2].hand.scale.setScalar(HAND_S); S.leg[k2].ft.scale.set(FOOT_S, 1, 1.12); }
   S.head.scale.setScalar(HS); // after the bind: the head (hair, hat, face, the top of the neck) is a little bigger than life: the face reads at game distance
   S.wrap.scale.setScalar(S.D.s); // after the bind: the whole hero is a little taller / shorter than 1.8 m
   const hand = S.arm.R.hand;

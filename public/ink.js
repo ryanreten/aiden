@@ -23,11 +23,27 @@ export const INK_SURFACE = `
     ksh = mix( 1.0, ksh, ( 1.0 - smoothstep( 0.80, 0.97, 2.0 * max( abs( gSunUV.x - 0.5 ), abs( gSunUV.y - 0.5 ) ) ) ) * ( 1.0 - smoothstep( 26.0, 40.0, length( vViewPosition ) ) ) );
 #endif
     float kt = smoothstep( 0.0, 0.40, kn ) * ksh;                                         // 1 = full light, 0 = shade; the values between are printed as dots
+#ifdef INK_LEAF
+    kt = max( kt, 0.45 + 0.55 * step( 0.0, normal.y ) ); // leaves never sink into shade (cards seen from behind)
+    diffuseColor.a = 0.42 * ( 1.0 - smoothstep( 7.0, 16.0, length( vViewPosition ) ) ); // ink mask, read by the final pass: thin lines on near leaves, none on far ones (they clogged into black blobs)
+#endif
+#ifdef INK_CEL
+    kt = smoothstep( 0.10, 0.10 + 1.5 * max( fwidth( kn ), 0.01 ), kn ) * ksh; // characters: one crisp brushed edge (dots on such small shapes read as noise)
+#endif
     ${DOTS(5)}
     float kr = 0.76 * ( 1.0 - kt );
+#ifdef INK_CEL
+    float kL = kt;
+#else
     float kL = kt > 0.985 ? 1.0 : ( kt < 0.02 ? 0.0 : smoothstep( kr - 0.10, kr + 0.10, hd ) );
+#endif
     vec3 kd = ka * vec3( 0.47, 0.43, 0.80 ) + vec3( 0.010, 0.006, 0.030 );                // violet shade that keeps the hue
     vec3 kc = ka * 1.10 + 0.05 * smoothstep( 0.90, 0.92, kn );
+#ifdef INK_CEL
+    { float kf = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), fw = max( fwidth( kf ), 0.01 );
+      kc = mix( kc, kc * 1.25 + vec3( 0.16, 0.14, 0.09 ), smoothstep( 0.60 - fw, 0.60 + fw, kf ) * step( 0.25, kn ) );        // a hard rim of sun
+      kd = mix( kd, kd * 1.35 + vec3( 0.03, 0.05, 0.14 ), smoothstep( 0.66 - fw, 0.66 + fw, kf ) ); }                        // and a cool one in the shade: the figure lifts off any background
+#endif
     outgoingLight = mix( kd, kc, kL ) + emissive;
   }
 #endif
@@ -42,7 +58,7 @@ export const INK_GROUND = `#include <color_fragment>
   float pale = smoothstep( 0.5725 - aw2, 0.5725 + aw2, n2 ) * ( 1.0 - dirt );
   float grassP = ( 1.0 - smoothstep( 0.36 - aw2, 0.36 + aw2, n2 ) ) * ( 1.0 - dirt ) * ( 1.0 - pale );
   float dcam = length( vWP - cameraPosition ), fpx = max( fwidth( w.x ), fwidth( w.y ) );
-  vec3 gcol = mix( mix( mix( vec3( 0.93, 0.66, 0.27 ), vec3( 1.0, 0.86, 0.52 ), pale ), vec3( 0.47, 0.70, 0.20 ), grassP ), vec3( 0.80, 0.27, 0.13 ), dirt );
+  vec3 gcol = mix( mix( mix( vec3( 0.93, 0.66, 0.27 ), vec3( 1.0, 0.86, 0.52 ), pale ), vec3( 0.27, 0.56, 0.17 ), grassP ), vec3( 0.80, 0.27, 0.13 ), dirt );
   { // a thin ink contour where two paints meet, like a map
     float ed = min( min( abs( n1 - 0.615 ) / aw1, abs( n2 - 0.5725 ) / aw2 + 9.0 * dirt ), abs( n2 - 0.36 ) / aw2 + 9.0 * dirt );
     gcol *= 1.0 - 0.62 * ( 1.0 - smoothstep( 0.9, 1.9, ed ) ) * ( 1.0 - smoothstep( 30.0, 75.0, dcam ) );
@@ -65,10 +81,11 @@ export const INK_GROUND = `#include <color_fragment>
 export const INK_SKY = `
   vec3 d = normalize( vDir ); float h = d.y, s = max( dot( d, sunDir ), 0.0 );
   ${DOTS(9)}
-  vec3 bTop = cTop * vec3( 0.62, 0.92, 1.25 ), bMid = mix( cTop, cHor, 0.45 ) * vec3( 0.80, 1.05, 1.10 ), bLow = mix( cHor, vec3( 1.0, 0.86, 0.50 ), 0.62 );
+  vec3 bTop = cTop * vec3( 0.62, 0.92, 1.25 ), bMid = mix( cTop, cHor, 0.45 ) * vec3( 0.80, 1.05, 1.10 ), bLow = mix( cHor, vec3( 1.12, 0.90, 0.46 ), 0.86 );
   float g1 = smoothstep( 0.02, 0.24, h ), g2 = smoothstep( 0.30, 0.68, h );
   vec3 c = mix( bLow, bMid, step( 0.74 * ( 1.0 - g1 ), hd ) * step( 0.001, g1 ) );
   c = mix( c, bTop, step( 0.74 * ( 1.0 - g2 ), hd ) * step( 0.001, g2 ) );
+  { float g3 = smoothstep( 0.04, 0.55, -h ); c = mix( c, bLow * vec3( 1.0, 0.58, 0.62 ), step( 0.70 * ( 1.0 - g3 ), hd ) * step( 0.001, g3 ) ); } // below the islands: warm dots
   { // printed sun: a flat disc, an ink ring, two-tone rays
     vec3 sx = normalize( cross( sunDir, vec3( 0.0, 1.0, 0.0 ) ) ), sy = cross( sx, sunDir );
     float an = atan( dot( d, sy ), dot( d, sx ) ), sd = acos( clamp( s, 0.0, 1.0 ) ), ray = smoothstep( -0.04, 0.04, sin( an * 14.0 ) );
@@ -80,23 +97,29 @@ export const INK_SKY = `
     vec2 cuv = d.xz / ( h + 0.24 ) * 0.58 + vec2( uT * 0.0016, uT * 0.0004 );
     vec4 cl = texture2D( tCloud, cuv ); float ca = cl.a, cw = max( fwidth( ca ), 0.004 ), cf = smoothstep( 0.015, 0.05, h );
     float body = smoothstep( 0.42 - cw, 0.42 + cw, ca ) * cf, line = body * ( 1.0 - smoothstep( 0.42 + cw * 2.2, 0.42 + cw * 3.4, ca ) );
-    float sh = 1.0 - smoothstep( 0.62, 0.86, dot( cl.rgb, vec3( 0.3333 ) ) );
+    float sh = 1.0 - smoothstep( 0.46, 0.86, texture2D( tCloud, cuv * 1.055 ).a ); // belly = where the cloud ends a little lower on the screen
     vec3 cc = mix( vec3( 1.0, 0.99, 0.95 ), vec3( 0.50, 0.68, 0.95 ), 1.0 - step( 0.70 * sh, hd ) );
     c = mix( c, cc, body ); c = mix( c, vec3( 0.012, 0.008, 0.02 ), line );
   }
 `;
 
-export const INK_LINES_DECL = `uniform sampler2D tDepth; uniform vec2 uNF; uniform float uInkW;
-  float Wz(vec2 uv){ float d = texture2D(tDepth, clamp(uv * uSub, uLo, uHi)).r; return (uNF.y - d * (uNF.y - uNF.x)) / (uNF.x * uNF.y); }`; // 1 / view depth
+// the scene target's alpha is a per-pixel ink mask (1 on everything solid, less on foliage)
+export const INK_LINES_DECL = `uniform sampler2D tDepth; uniform vec2 uNF; uniform float uInkW; uniform vec2 uPx0;
+  float Wz(ivec2 p){ float d = texelFetch(tDepth, clamp(p, ivec2(0), ivec2(uHi / uPx0)), 0).r; return (uNF.y - d * (uNF.y - uNF.x)) / (uNF.x * uNF.y); }`; // 1 / view depth
 export const INK_LINES = `
-    { float w0 = Wz(vUv); vec2 t = uPx * uInkW;
-      float wl = Wz(vUv - vec2(t.x, 0.0)), wr = Wz(vUv + vec2(t.x, 0.0)), wd = Wz(vUv - vec2(0.0, t.y)), wu = Wz(vUv + vec2(0.0, t.y));
+    { // whole-texel steps only: the scene target can be smaller than the canvas (Balanced draws at 0.9), and uneven steps would break the "0 on a plane" rule (striped floors)
+      ivec2 p = ivec2(clamp(vUv * uSub, uLo, uHi) / uPx0); int k = int(max(1.0, floor(uInkW + 0.35)));
+      float w0 = Wz(p), wl = Wz(p - ivec2(k, 0)), wr = Wz(p + ivec2(k, 0)), wd = Wz(p - ivec2(0, k)), wu = Wz(p + ivec2(0, k));
       float wn = max(w0, max(max(wl, wr), max(wd, wu)));                                              // nearest surface around the pixel
-      float cr = max(abs(wl + wr - 2.0 * w0), abs(wd + wu - 2.0 * w0)) / wn;                          // crease + silhouette
-      vec2 r = t * mix(0.9, 2.1, smoothstep(0.03, 0.30, wn));                                         // near things get a fatter contour
-      float wa = Wz(vUv + r * vec2(-1.0, -1.0)), wb = Wz(vUv + r * vec2(1.0, 1.0)), wc = Wz(vUv + r * vec2(-1.0, 1.0)), we = Wz(vUv + r * vec2(1.0, -1.0));
-      float si = max(abs(wa + wb - 2.0 * w0), abs(wc + we - 2.0 * w0)) / max(wn, max(max(wa, wb), max(wc, we)));
-      float far = 1.0 - smoothstep(45.0, 170.0, 1.0 / wn);
-      float ink = max(smoothstep(0.0026, 0.0060, cr) * 0.80 * (1.0 - smoothstep(18.0, 60.0, 1.0 / wn)), smoothstep(0.05, 0.16, si) * (0.25 + 0.75 * far));
+      float cr = max(abs(wl + wr - 2.0 * w0), abs(wd + wu - 2.0 * w0)) / wn;                          // crease + silhouette, one line width around the pixel
+      int r = int(uInkW * mix(1.0, 2.3, smoothstep(0.03, 0.30, wn)) + 0.5); r = max(r, 1);                // near things get a fatter contour
+      float wa = Wz(p + ivec2(-r, -r)), wb = Wz(p + ivec2(r, r)), wc = Wz(p + ivec2(-r, r)), we = Wz(p + ivec2(r, -r));
+      float wm = max(wn, max(max(wa, wb), max(wc, we)));
+      vec4 so = smoothstep(vec4(0.05), vec4(0.15), abs(vec4(wa, wb, wc, we) - w0) / wm);              // how many of the four far samples lie on another surface = coverage: the rim of the line fades instead of stepping
+      float zz = 1.0 / wn, far = 1.0 - smoothstep(45.0, 170.0, zz);
+      float outer = min(1.0, dot(so, vec4(0.42)));
+      float inner = smoothstep(0.05, 0.14, cr);
+      float ink = max(smoothstep(0.0026, 0.0060, cr) * 0.72 * (1.0 - smoothstep(16.0, 55.0, zz)), max(inner, outer * (1.0 - smoothstep(30.0, 90.0, zz))) * (0.2 + 0.8 * far));
+      ink *= inkMask;
       c = mix(c, vec3(0.078, 0.063, 0.122), ink); }
 `;
