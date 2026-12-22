@@ -27,3 +27,5 @@ Third card in the lobby after Classic BR and Tile Arena. Reuses the classic soli
 3. **Dead means next match.** When only bots are left the match ends after 7 s (`wrapMs`); most eliminations wins.
 4. **Losing still moves something.** Three party goals are always open (`public/rush.js`, this browser only, no gameplay effect); stars raise a rank.
 5. **Heroes read at 30 m:** big head, hands and shoes; slim waist, broad chest; tops lie over trousers; one crisp shade edge (`INK_CEL`), no dots on faces; one inked upper lid and one inked mouth stroke.
+6. **Guns kick, then give the aim back.** Recoil is a spring that always returns to where the player aimed; never add a kick that has to be corrected by hand. Ink marks stay solid and vanish; only dust fades.
+7. **Every landmark is one silhouette** you can name from across the map, and its ground paint stays softer than a hero.

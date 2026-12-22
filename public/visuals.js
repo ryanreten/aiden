@@ -16,6 +16,7 @@ import * as R3G from './r3guns.js'; // realR3: guns + pickaxe
 import * as R3P from './r3props.js'; // realR3: loot props, chests, present box, Party Drop crate, balloon
 import * as R3B from './r3bus.js'; // realR3: Party Blimp
 import * as R3U from './r3build.js'; // realR3: build pieces, ghost, launch pad
+import { bakeLandmark, mapIcon } from './landmarks.js'; // birthday landmarks (parts come from the server, T.lm)
 import * as R3S from './r3stage.js'; // style2V3: lobby stage set dressing (bunting, banner, bokeh lights, balloons)
 
 // Playable roster: six original procedural heroes, 2 colour variants each (public/heroes.js)
@@ -6042,6 +6043,7 @@ function* buildTileContentGen(T, cx, cz) {
   if (T.kind === 'start') { bakeStart(B, G, D); yield; }
   for (const h of (T.houses || [])) { bakeHouse(B, G, W, h, T, cx, cz, D); yield; }
   for (const st of (T.stairs || [])) { bakeStairs(B, st, T, cx, cz); yield; }
+  if (T.lm) { bakeLandmark(B, D, T.lm, cx, cz, { TPL, MID, decSector, decCol }); yield; }
   { const a = T.towers || []; for (let i = 0; i < a.length; i++) { bakeTower(B, G, a[i], cx, cz, seed + i, L); yield; } }
   { const a = T.props || []; for (let i = 0; i < a.length; i++) { bakeProp(B, G, a[i], cx, cz, seed + i, X); yield; } }
   { const a = T.trees || [], oasis = T.kind === 'plaza' || T.kind === 'market' || T.kind === 'yard'; for (let i = 0; i < a.length; i++) { bakeTree(B, L, a[i].x - cx, a[i].z - cz, a[i].s || 1, seed + i * 7, oasis ? hashStr(T.k + ':' + i) % 2 === 0 : hashStr(T.k + ':' + i) % 6 === 0); yield; } }
@@ -6769,6 +6771,7 @@ export function drawMinimap(ctx, map, st) {
     for (const l of map.landmarks) ctx.fillText(l.name, X(l.x), Y(l.z) - 6);
     ctx.shadowBlur = 0;
   }
+  for (const t of (st.tiles || [])) if (t.lm) mapIcon(ctx, X(t.gx * TILE), Y(t.gz * TILE), t.lm, 8);
   if (st.chests) {
     ctx.fillStyle = '#ffd45c'; ctx.strokeStyle = '#3b3458'; ctx.lineWidth = 1;
     for (let i = 0; i < st.chests.length; i++) { const c = st.chests[i], x = X(c.x) - 1.5, y = Y(c.z) - 1.5; ctx.fillRect(x, y, 3, 3); ctx.strokeRect(x - 0.5, y - 0.5, 4, 4); }

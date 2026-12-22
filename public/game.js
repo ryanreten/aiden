@@ -1,4 +1,5 @@
 // Aiden's Birthday Royale - client: boot, sockets, input, movement, camera, aiming, HUD.
+import { mapIcon } from './landmarks.js';
 import * as THREE from 'three';
 import { io } from '/socket.io/socket.io.esm.min.js';
 import * as V from './visuals.js';
@@ -2530,7 +2531,7 @@ function updateCountdown(now) {
   if (now - cdState.mapAt > 400 && S.map) {
     cdState.mapAt = now;
     const mTiles = [];
-    for (const tl of S.tiles.values()) if (tl.state !== 'drop') mTiles.push({ gx: tl.gx, gz: tl.gz, state: tl.state });
+    for (const tl of S.tiles.values()) if (tl.state !== 'drop') mTiles.push({ gx: tl.gx, gz: tl.gz, state: tl.state, lm: tl.T && tl.T.lm && tl.T.lm.t });
     V.drawMinimap($('cdMap').getContext('2d'), S.map, { tiles: mTiles, me: { x: S.me.pos.x, z: S.me.pos.z, yaw: S.me.yaw, color: S.profile.color }, storm: null, drop: null, bus: S.cdBus, chests: [], loot: [] });
   }
 }
@@ -4173,6 +4174,7 @@ function updateHud(now, dt) {
   $('promptText').style.color = promptColor;
   pickupCard(lootIt);
   // (the spectator panel -- name, health + shield bars, weapon -- is updateSpectateHud, called from updateR5 at 10 Hz)
+  placeCaption(now);
   // minimap @10 Hz
   if (now - S.lastMinimap > 100 && S.map) {
     S.lastMinimap = now;
@@ -4191,7 +4193,7 @@ function updateHud(now, dt) {
       if (Math.abs(it.x - t.pos.x) <= 45 && Math.abs(it.z - t.pos.z) <= 45 && Math.hypot(it.x - t.pos.x, it.z - t.pos.z) <= 45) mLoot.push({ x: it.x, z: it.z, color: lootColor(it) });
     }
     const mTiles = [];
-    for (const tl of S.tiles.values()) if (tl.state !== 'drop') mTiles.push({ gx: tl.gx, gz: tl.gz, state: tl.state });
+    for (const tl of S.tiles.values()) if (tl.state !== 'drop') mTiles.push({ gx: tl.gx, gz: tl.gz, state: tl.state, lm: tl.T && tl.T.lm && tl.T.lm.t });
     V.drawMinimap($('minimap').getContext('2d'), S.map, {
       tiles: mTiles,
       me: { x: t.pos.x, z: t.pos.z, yaw: t.spect ? t.yaw : S.me.yaw, color: t.spect ? t.spect.color : S.profile.color },
@@ -4501,7 +4503,7 @@ const MAPV = { last: 0, from: '', wasLocked: false };
 const MAP_RANGE = 132; // metres from the centre to each map edge = 11 x 11 tile cells of 24 m (the bus route runs within +-105 m)
 const MINI_MAP_RANGE = 66; // INK RUSH island is about +-60 m
 const KIND_NAME = { start: 'Party Stage', town: 'Adobe Town', plaza: 'Fountain Plaza', mesa: 'Red Mesa', grove: 'Palm Grove', yard: 'Ranch Yard', canyon: 'Canyon Pass', market: 'Bazaar' };
-const KIND_COL = { start: '#86d8ee', town: '#e8c996', plaza: '#eddfb4', mesa: '#c98660', grove: '#a8cc82', yard: '#dbba86', canyon: '#bf7c58', market: '#edc276' };
+const KIND_COL = { start: '#86d8ee', town: '#e8c996', plaza: '#eddfb4', mesa: '#c98660', grove: '#a8cc82', yard: '#dbba86', canyon: '#bf7c58', market: '#edc276', party: '#ff9ec9' };
 const MAP_FONT = '700 12px Oswald, "Arial Narrow", Arial, sans-serif';
 const _frs = new THREE.Frustum(), _fpm = new THREE.Matrix4();
 
@@ -4635,6 +4637,20 @@ function mapTag(ctx, txt, x, y) {
   ctx.lineJoin = 'round'; ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(255, 246, 226, .72)'; ctx.strokeText(txt, x, y);
   ctx.fillStyle = 'rgba(74, 42, 14, .82)'; ctx.fillText(txt, x, y);
 }
+// comic caption naming the area you walk into (landmark name, else the tile kind): 1.6 s, at most once every 8 s, never in a fight (hurt or fired in the last 3 s)
+const PLACE = { name: '', at: -1e9, fight: -1e9, hp: 0, mags: 0, el: null };
+function placeCaption(now) {
+  const me = S.me, hp = me.hp + me.sh, mags = S.inv && S.inv.mag ? S.inv.mag.reduce((a, b) => a + (b || 0), 0) : 0;
+  if (hp < PLACE.hp || mags < PLACE.mags) PLACE.fight = now;
+  PLACE.hp = hp; PLACE.mags = mags;
+  if (!me.alive || me.aboard || S.phase !== 'PLAYING' || me.pos.y > 14) { if (S.phase !== 'PLAYING') { PLACE.name = ''; if (PLACE.el) PLACE.el.classList.remove('on'); } return; }
+  const t = tileAt(me.pos.x, me.pos.z), T = t && t.T, name = T ? (T.lm ? T.lm.name : KIND_NAME[T.kind]) : '';
+  if (!name || name === PLACE.name || now - PLACE.at < 8000 || now - PLACE.fight < 3000) return;
+  PLACE.name = name; PLACE.at = now;
+  if (!PLACE.el) { PLACE.el = document.createElement('div'); PLACE.el.id = 'placeCap'; $('hud').appendChild(PLACE.el); }
+  PLACE.el.textContent = name;
+  PLACE.el.classList.remove('on'); void PLACE.el.offsetWidth; PLACE.el.classList.add('on');
+}
 // the arena as a hand-painted chart: sea, 24 m tile cells (A-K / 1-11), tiles by kind with houses / trees / rocks, safe zone + next zone + storm, bus route + bus, supply drop, you + facing
 function drawBigMap(now) {
   const cv = $('bigMapCv');
@@ -4692,6 +4708,8 @@ function drawBigMap(now) {
     if (tl.state === 'drop') continue;
     const kind = (tl.T && tl.T.kind) || '';
     if (KIND_NAME[kind]) mapTag(ctx, KIND_NAME[kind].toUpperCase(), X(tl.gx * TILE), Y(tl.gz * TILE) - ts * 0.38);
+    const lm = tl.T && tl.T.lm;
+    if (lm) { mapIcon(ctx, X(tl.gx * TILE), Y(tl.gz * TILE), lm.t, 13); mapTag(ctx, lm.name.toUpperCase(), X(tl.gx * TILE), Y(tl.gz * TILE) - ts * 0.4); }
   }
   // storm: violet outside the safe zone (faint hatching), bright ring; the next zone = dashed white circle + the path to it
   if (st && Number.isFinite(st.x) && Number.isFinite(st.z)) {

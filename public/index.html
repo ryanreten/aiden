@@ -1403,6 +1403,11 @@
   @media (max-height: 700px) { #podium .step .pl { font-size: 22px; } #podium .step .who { font-size: 12px; line-height: 1.35; } #podium .podCol .step, #podium .podCol.first .step { padding-top: 3px; } }
   @media (prefers-reduced-motion: reduce) { #banner.elim, #banner.storm, #countdown .cdNum.pop, #heroName { animation: none; } }
 
+  /* PLACE CAPTION (game.js placeCaption): names the area you walk into; top left under the ping chip, clear of the crosshair, the kill feed, the goals and centre messages */
+  #placeCap { position: absolute; left: 14px; top: 62px; max-width: 300px; padding: 5px 16px 3px; background: #ffd21f; color: #14101f; border: 3px solid #14101f; box-shadow: 4px 4px 0 #14101f; font: 400 23px/1.15 'Bangers', Oswald, 'Arial Narrow', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; pointer-events: none; opacity: 0; transform: skew(-6deg); }
+  #placeCap.on { animation: placeCap 1.6s cubic-bezier(.2, 1.3, .4, 1) both; }
+  @keyframes placeCap { 0% { opacity: 0; transform: translateX(-30px) skew(-6deg); } 12%, 85% { opacity: 1; transform: skew(-6deg); } 100% { opacity: 0; transform: skew(-6deg); } }
+  @media (prefers-reduced-motion: reduce) { #placeCap.on { animation-timing-function: step-end; } }
   #spName { color: #14101f !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; } /* was white on cream */
   /* PARTY GOALS (rush.js): HUD list on the left edge, shown at the start and when something moves; a strip on the end card */
   #goals { position: absolute; left: 14px; top: 46%; width: 236px; display: grid; gap: 6px; pointer-events: none; opacity: 0; transform: translateX(-24px); transition: opacity .22s ease-out, transform .22s cubic-bezier(.2, 1.4, .4, 1); }

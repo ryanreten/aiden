@@ -5,6 +5,7 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
+const island = require('./island.js'); // birthday landmarks on the solid island
 
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
@@ -507,7 +508,7 @@ function newArena() {
   const setK = (t, kd) => { t.kind = kd; match.kinds.set(tileKeyOf(t.gx, t.gz), kd); };
   const ringT = list.filter(t => t.ring);
   setK(byKey.get('0,0'), 'start');
-  if (match.mode === 'mini') { miniKinds(list, rk, setK); for (const t of list) addTile(genTile(t.gx, t.gz, t.kind, match.seed, 0), 'solid'); miniChests(); return; }
+  if (match.mode === 'mini') { miniKinds(list, rk, setK); addIsland(list, setK); miniChests(); return; }
   const pickRing = (kd) => { const c = ringT.filter(t => !t.kind && !kindClash(t.gx, t.gz, kd)); const t = c[Math.floor(rk() * c.length)]; if (t) setK(t, kd); };
   pickRing('town'); pickRing('town'); pickRing('plaza');
   for (const t of list) if (!t.kind) setK(t, chooseKind(t.gx, t.gz, rk));
@@ -517,7 +518,17 @@ function newArena() {
     const t = outer.find(o => o.kind !== 'town' && !kindClash(o.gx, o.gz, kd) && list.filter(q => q.kind === o.kind).length > 1) || outer.find(o => !kindClash(o.gx, o.gz, kd));
     if (t) setK(t, kd);
   }
-  for (const t of list) { addTile(genTile(t.gx, t.gz, t.kind, match.seed, 0), 'solid'); }
+  if (cfg.solid) addIsland(list, setK); else for (const t of list) { addTile(genTile(t.gx, t.gz, t.kind, match.seed, 0), 'solid'); }
+}
+
+// the solid island (classic, INK RUSH): a few tiles become birthday landmarks (island.js), the rest are generated as before
+function addIsland(list, setK) {
+  const lms = island.pickLandmarks(list, match.seed, match.mode);
+  for (const t of list) {
+    const type = lms.get(t);
+    if (type) setK(t, 'party');
+    addTile(type ? island.landmarkTile(t.gx, t.gz, type, hash3(match.seed, t.gx, t.gz), 0) : genTile(t.gx, t.gz, t.kind, match.seed, 0), 'solid');
+  }
 }
 
 // ---- INK RUSH island: mostly lively tiles (town / market / yard / plaza), at most 3 quiet ones, and a chest on every tile. Own RNGs only.
@@ -605,6 +616,11 @@ function tileLoot(T, emit) {
         put(x, z); break;
       }
     }
+  }
+  if (T.lm && T.lm.prize) { // the reward for climbing: a rare or better weapon next to the top chest
+    const [x, y, z] = T.lm.prize, it = rollLootItem(x, z, 2, 'weapon'); // bias 2: rare or better
+    it.y = r2(y + 0.15);
+    if (emit) spawnLoot(it); else insertLoot(it);
   }
   const cx = T.gx * TILE, cz = T.gz * TILE;
   const n = T.kind === 'start' ? 2 : 1 + (rand() < 0.5 ? 1 : 0);
@@ -1855,6 +1871,10 @@ function botUnstick(p) {
 // Houses have one door in the wall facing the island centre. Route through it when the goal and the bot are on different sides of the walls.
 function botWaypoint(px, pz, gx, gz) {
   _wp[0] = gx; _wp[1] = gz;
+  for (const rec of match.tiles.values()) { // walk around a landmark that is in the way
+    const d = rec.T.lm && island.detour(rec.T.lm.foot, px, pz, gx, gz);
+    if (d) { _wp[0] = d[0]; _wp[1] = d[1]; return _wp; }
+  }
   const hs = match.houses;
   for (let i = 0; i < hs.length; i++) {
     const h = hs[i];
