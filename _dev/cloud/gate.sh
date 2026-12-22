@@ -43,6 +43,7 @@ gfxAFx|R|11|180|gfxAFxTest.mjs
 governor|R|55|120|governorTest.mjs
 L
 [ -f miniTest.mjs ] && echo 'mini|S|32|300|miniTest.mjs' >> $O/list
+echo 'gunFeel|S|29|60|gunFeelTest.mjs' >> $O/list
 grep -E "$F" $O/list | tr '\n' '\0' | xargs -0 -P 3 -I{} bash -c 'run "$1"' _ {} | tee $O/SUMMARY
 echo "--- re-run alone"; grep ^BAD $O/SUMMARY | awk '{print $2}' | while read n; do run "$(grep "^$n|" $O/list)"; done | tee $O/RERUN
 echo DONE ${SECONDS}s

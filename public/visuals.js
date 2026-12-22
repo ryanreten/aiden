@@ -20,6 +20,7 @@ import * as R3S from './r3stage.js'; // style2V3: lobby stage set dressing (bunt
 
 // Playable roster: six original procedural heroes, 2 colour variants each (public/heroes.js)
 import { INK, INK_SURFACE, INK_GROUND, INK_SKY, INK_LINES, INK_LINES_DECL } from './ink.js';
+import { GUNS } from './gunfeel.js';
 export { HEROES };
 export const CHAR_KEYS = HEROES.map(h => h.key);
 export const CHAR_NAMES = Object.fromEntries(HEROES.map(h => [h.key, h.name]));
@@ -3938,6 +3939,7 @@ const PS_FRAG = `varying vec3 vC; varying float vA; varying float vS;
     else if (vS < 3.5) a = exp(-abs(p.x) * 26.0) * smoothstep(0.5, 0.05, abs(p.y));                                              // 3 vertical streak
     else if (vS < 4.5) a = smoothstep(0.55, 0.7, r) * (1.0 - smoothstep(0.88, 0.98, r));                                         // 4 ring
     else if (vS < 5.5) { float an = atan(p.y, p.x) - 1.5708; float edge = 0.56 + 0.4 * (0.5 + 0.5 * cos(5.0 * an)); a = 1.0 - smoothstep(edge - 0.07, edge, r); } // 5 chubby star
+    else if (vS > 6.9) { float an = (atan(p.y, p.x) + (vS - 7.0) * 6.2832) * 1.5915; float k = abs(fract(an) - 0.5) * 2.0; float edge = mix(0.42, 0.78 + 0.2 * sin(mod(floor(an + 0.5), 10.0) * 2.4), k * k); a = 1.0 - smoothstep(edge - 0.05, edge, r); } // 7..7.99 jagged ink burst, the fraction turns it
     else a = 1.0 - smoothstep(0.82, 0.96, r);                                                                                     // 6 disc
     a *= vA;
     if (a < 0.004) discard;
@@ -3992,7 +3994,7 @@ class PSys {
       }
       const t = 1 - d[o] / d[o + 1];
       aux[k] = d[o + 7] + (d[o + 8] - d[o + 7]) * t;
-      aux[k + 1] = d[o + 9] * Math.min(1, t * 10) * (1 - t);
+      aux[k + 1] = Math.min(1, d[o + 9] * Math.min(1, t * 10) * (1 - t)); // a > 1 = ink: solid until the last moment, then gone
     }
     const a = this.pts.geometry.attributes;
     a.position.needsUpdate = true; a.aCol.needsUpdate = true; a.aAux.needsUpdate = true;
@@ -4129,7 +4131,7 @@ export const fx = {
     tr.m.material.color.set(color);
     tr.m.material.opacity = 0.95;
     tr.m.visible = true;
-    tr.life = tr.max = 0.16;
+    tr.life = tr.max = 0.07 + Math.min(0.09, len * 0.0011); tr.len = len; (tr.a = tr.a || new THREE.Vector3()).copy(from); (tr.b = tr.b || new THREE.Vector3()).copy(to);
   },
   sparks(p, color = 0xffe08a, n = 12) {
     const c = new THREE.Color(color);
@@ -4325,7 +4327,31 @@ export const fx = {
       for (let i = 0, n = wk === 'sg' ? 6 : 3; i < n; i++) { const sp = 9 + Math.random() * 8; this.glow.spawn(x, y, z, dx * sp + (Math.random() - 0.5) * 3, dy * sp + (Math.random() - 0.5) * 3, dz * sp + (Math.random() - 0.5) * 3, 0.09 + Math.random() * 0.07, 0.05, 0.015, m[0], m[1] * 0.9, m[2] * 0.7, 1, 4, 0, 1, false); }
       this.soft.spawn(x + dx * 0.25, y + dy * 0.25, z + dz * 0.25, dx * 1.2, dy * 1.2 + 0.4, dz * 1.2, 0.55, 0.1, 0.55, 0.78, 0.76, 0.72, 0.28, -0.2, 2.2, 0, false);
     }
+    this.inkStar(x + dx * 0.12, y + dy * 0.12, z + dz * 0.12, s * 0.58, wk === 'arc' ? 0x7df9ff : 0xffd21f, 0.05);
     this.flashLight(_tmpDir.set(x, y, z), (m[0] > 0.9 && m[2] > 0.9) ? 0x80e0ff : 0xffb060, m[4]);
+  },
+  // comic layer of the flash: an ink star with a coloured star on it, two frames long (reads on bright sand, where an additive glow does not)
+  inkStar(x, y, z, size, hex, life) {
+    if (!INK.on || !this.soft) return;
+    const sh = 7 + Math.random() * 0.95;
+    this.soft.spawn(x, y, z, 0, 0, 0, life, size * 1.3, size * 1.38, 0.008, 0.005, 0.015, 9, 0, 0, sh, false);
+    _fc.setHex(hex); this.soft.spawn(x, y, z, 0, 0, 0, life, size * 0.9, size, _fc.r, _fc.g, _fc.b, 9, 0, 0, sh, false);
+  },
+  // my bullet landed on somebody: an ink star at the hit point and a spray of flat paint drops towards the camera. kind 'hp' | 'shield' | 'head'
+  inkHit(p, eye, kind) {
+    if (!this.soft) return;
+    const hex = kind === 'shield' ? 0x1e9bff : kind === 'head' ? 0xffd21f : 0xff3b30, n = (kind === 'head' ? 12 : 7) >> (this.fast ? 1 : 0);
+    let dx = eye.x - p.x, dy = eye.y - p.y, dz = eye.z - p.z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+    const x = p.x + dx * 0.45, y = p.y + dy * 0.45, z = p.z + dz * 0.45, far = Math.min(2.2, 0.75 + L * 0.022); // in front of the body, and still readable far away
+    this.inkStar(x, y, z, (kind === 'head' ? 0.85 : 0.55) * far, kind === 'hp' ? 0xfff6df : hex, 0.09);
+    _fc.setHex(hex);
+    for (let i = 0; i < n; i++) this.soft.spawn(x, y, z, dx * 2 + (Math.random() - 0.5) * 6, 1.4 + Math.random() * 3.2, dz * 2 + (Math.random() - 0.5) * 6, 0.4 + Math.random() * 0.25, 0.16 * far, 0.06, _fc.r, _fc.g, _fc.b, 5, 13, 0.6, 6, true);
+  },
+  // an empty case hops out of the gun to the right and bounces on the ground
+  shell(p, dir, wk) {
+    const hex = GUNS[wk] && GUNS[wk].shell; if (!hex || !this.soft || this.fast) return;
+    const rx = -dir.z, rz = dir.x; _fc.setHex(hex);
+    this.soft.spawn(p.x - dir.x * 0.45 + rx * 0.05, p.y, p.z - dir.z * 0.45 + rz * 0.05, rx * (1.6 + Math.random()), 2.4 + Math.random(), rz * (1.6 + Math.random()), 0.9, wk === 'sg' ? 0.1 : 0.065, wk === 'sg' ? 0.1 : 0.065, _fc.r, _fc.g, _fc.b, 5, 12, 0.3, 2, true);
   },
   // medkit / shield potion use: rising green crosses-sparkles / a blue swirl + a ring on the ground (call every ~0.12 s while using)
   heal(p) {
@@ -4420,8 +4446,10 @@ export const fx = {
     for (const t of this.tracers) {
       if (t.life <= 0) continue;
       t.life -= dt;
-      t.m.material.opacity = Math.max(0, t.life / t.max);
-      if (t.life <= 0) t.m.visible = false;
+      if (t.life <= 0) { t.m.visible = false; continue; }
+      if (!t.a) { t.m.material.opacity = t.life / t.max; continue; }
+      const q = 1 - t.life / t.max, back = q * q * (3 - 2 * q); // the tail chases the head: the shot TRAVELS instead of a line that fades
+      t.m.position.lerpVectors(t.a, t.b, back); t.m.scale.z = Math.max(0.05, t.len * (1 - back)); t.m.material.opacity = 0.95;
     }
     for (const b of this.bolts) {
       if (b.life <= 0) continue;

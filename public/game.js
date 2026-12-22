@@ -6,6 +6,7 @@ import { HEROES } from './heroes.js';
 import { LIGHT, CAMFADE } from './toy.js';
 import { actx, sfx, setSfxVolume } from './sfx.js';
 import { inkWord } from './inkwords.js';
+import { newKick, kickShot, kickStep, clickState, shotStamp, beatsBetween, nextHit } from './gunfeel.js';
 import { goal, goalsStart, goalsTick, goalsEnd } from './rush.js';
 // Playable roster = the six original heroes (each has 2 colour variants)
 const HERO_KEYS = HEROES.map(h => h.key);
@@ -90,7 +91,7 @@ const S = {
   spectating: null, keys: {}, mouseDown: false, locked: false,
   lastShot: [0, 0, 0, 0], lastMoveSent: 0, holdE: null, t0Local: 0, endInfo: null, endAt: 0,
   profile: loadProfile(), stage: [], aimPoint: new THREE.Vector3(), countdownBeep: -1,
-  lastHudKey: '', lastMinimap: 0, hurtT: 0, hitMarkT: 0, fpsT: 0, fpsN: 0, recoilPitch: 0,
+  lastHudKey: '', lastMinimap: 0, hurtT: 0, hitMarkT: 0, fpsT: 0, fpsN: 0, kick: newKick(), clickAt: 0, relU: 0,
   loot: new Map(),         // id -> {item, mesh}
   botInfo: new Map(),      // id -> {id,name,color,char,skin}
   elims: 0, adsHeld: false, adsK: 0, bots: loadBots(), lastHudSlots: '',
@@ -1089,7 +1090,7 @@ function clearMatchObjects() {
   for (const id of [...S.players.keys()]) removePlayer(id);
   for (const key of [...S.builds.keys()]) removeBuild(key);
   clearLoot();
-  S.elims = 0; S.adsHeld = false; S.adsK = 0; S.scoped = false; resetStreak();
+  S.elims = 0; S.kick = newKick(); S.relU = 0; S.adsHeld = false; S.adsK = 0; S.scoped = false; resetStreak();
   S.using = null; S.emote = null; S.stormPhase = -1; S.hbT = 1; S.lastArrowDist = -1;
   for (const d of S.dmgDirs) d.el.remove();
   S.dmgDirs.length = 0;
@@ -2152,8 +2153,9 @@ socket.on('shot', (m) => {
     remoteImpact(o, ev, m.w);
   }
   const dist = o.distanceTo(camera.position);
-  const vol = Math.max(0.05, 1 - dist / 90);
-  (sfx[m.w] || sfx.ar)(vol);
+  const vol = Math.max(0.05, 1 - dist / 90), cy = camState.yaw; // hear where it came from: left / right, and far shots lose their crack
+  const pan = dist > 0.5 ? ((o.x - camera.position.x) * Math.cos(cy) - (o.z - camera.position.z) * Math.sin(cy)) / dist : 0;
+  (sfx[m.w] || sfx.ar)(vol * 0.85, Math.min(1, dist / 80), pan * 0.8);
 });
 
 socket.on('dmg', (m) => {
@@ -2177,8 +2179,10 @@ socket.on('dmg', (m) => {
     hitMarker(false, head);
     partyGoal('dmg', (m.sa || 0) + (m.ha || 0)); if (head) partyGoal('head');
     inkAt(cracked ? 'shield' : head ? 'head' : 'hit', p, { id: m.to, amt: (m.sa || 0) + (m.ha || 0) });
+    if (V.fx && V.fx.inkHit) V.fx.inkHit(p, camera.position, head ? 'head' : m.sa > 0 && !(m.ha > 0) ? 'shield' : 'hp');
+    const chain = nextHit(performance.now());
     if (cracked) { sfx.shieldBreak(); if (V.fx && V.fx.ring) V.fx.ring(p.clone().setY(Math.max(0.2, p.y - 0.8)), 0x5fd0ff); }
-    else if (head) sfx.head(); else sfx.hit();
+    else sfx.hit(chain, head ? 'head' : m.sa > 0 && !(m.ha > 0) ? 'shield' : 'hp');
   }
 });
 
@@ -2611,7 +2615,7 @@ document.addEventListener('mousedown', (e) => {
   if (S.edit) { editPress(); return; } // style6 Z3: clicks edit tiles, they never shoot or build
   if (S.buildMode) { placeBuild(); return; }
   if (S.pick) { S.swingQueued = true; return; }
-  S.fireQueued = true;
+  S.fireQueued = true; S.clickAt = performance.now();
 });
 document.addEventListener('mouseup', (e) => { if (e.button === 0) S.mouseDown = false; else if (e.button === 2) { S.adsHeld = false; S.rmbLook = false; } });
 window.addEventListener('blur', () => { S.keys = {}; S.mouseDown = false; S.adsHeld = false; S.rmbLook = false; cancelHold(); });
@@ -3692,8 +3696,7 @@ function updateCamera(dt) {
   if (t.spect) {
     camState.yaw = lerpAngle(camState.yaw, t.yaw, Math.min(1, dt * 10));
     camState.pitch += (t.pitch - camState.pitch) * Math.min(1, dt * 10);
-  } else { camState.yaw = t.yaw; camState.pitch = t.pitch + S.recoilPitch; }
-  S.recoilPitch *= Math.max(0, 1 - dt * 12);
+  } else { kickStep(S.kick, dt); camState.yaw = t.yaw + S.kick.y; camState.pitch = Math.min(1.5, t.pitch + S.kick.x); } // gunfeel.js: a smooth kick that always settles back to your aim
   const yaw = camState.yaw, pitch = camState.pitch;
   const dir = _a.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   const right = _b.set(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -3868,16 +3871,27 @@ function computeSpread(now) {
   S.fsa = fsa;
   return sp;
 }
+const calmQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const calmMotion = () => !!(calmQ && calmQ.matches);
+// reload clicks: magazine out, magazine in, ready (in step with the hands)
+function updateReloadSound(now) {
+  const T = S.reloadTrack, key = S.inv && S.inv.slots ? S.inv.slots[S.slot] : 'ar';
+  if (!T) { if (S.relU > 0.8 && S.relU < 0.97) sfx.reload(2, key); S.relU = 0; return; } // the server finished a moment before our clock did
+  const u = Math.max(0, Math.min(1, 1 - (T.end - now) / Math.max(1, T.dur)));
+  if (u < S.relU) S.relU = 0;
+  for (const b of beatsBetween(S.relU, u)) sfx.reload(b, key);
+  S.relU = u;
+}
 function tryFire(now, myRig) {
   if (!S.me.alive || S.me.aboard || S.phase !== 'PLAYING' || S.buildMode || S.pick || !S.inv) return;
   const wk = S.inv.slots[S.slot];
   if (!wk) return;
   const W = WEAPON_INFO[wk];
   const wantFire = S.fireQueued || (W.auto && S.mouseDown);
-  S.fireQueued = false;
   if (!wantFire) return;
-  if (now < S.equipUntil) return;
-  if (now - S.lastShot[S.slot] < 1000 / W.rate) return;
+  const st = clickState(now, Math.max(S.equipUntil, S.lastShot[S.slot] + 1000 / W.rate), S.clickAt);
+  if (st !== 'fire') { if (st === 'drop') S.fireQueued = false; return; } // a click just before the gun is ready waits for it
+  S.fireQueued = false;
   if (S.inv.reloading >= 0) return;
   if (S.inv.mag[S.slot] <= 0) {
     S.lastShot[S.slot] = now;
@@ -3885,7 +3899,7 @@ function tryFire(now, myRig) {
     if (S.inv.ammo[wk] > 0) socket.emit('reload', {}); else showToast('Out of ammo! Find a chest.');
     return;
   }
-  S.lastShot[S.slot] = now;
+  S.lastShot[S.slot] = shotStamp(now, S.lastShot[S.slot], 1000 / W.rate);
   cancelUse(); endEmote();
   S.inv.mag[S.slot]--;
   // muzzle -> crosshair target
@@ -3914,7 +3928,14 @@ function tryFire(now, myRig) {
   socket.emit('shoot', msg);
   V.triggerAnim(myRig, 'shoot');
   (sfx[wk] || sfx.ar)(1);
-  S.recoilPitch += (wk === 'sg' ? 0.035 : wk === 'gold' ? 0.02 : wk === 'sniper' ? 0.05 : 0.008) * (isAds() ? 0.6 : 1);
+  const last = S.inv.mag[S.slot] <= 0;
+  if (!last) { if (wk === 'sg') sfx.pump(); else if (wk === 'sniper') sfx.bolt(); }
+  kickShot(S.kick, wk, now, (isAds() ? 0.6 : 1) * (calmMotion() ? 0.35 : 1));
+  if (V.fx && V.fx.shell) V.fx.shell(muzzle, base, wk);
+  if (last && S.inv.ammo[wk] > 0) { // the last round is gone: reload by itself after a beat
+    const slot = S.slot;
+    setTimeout(() => { if (S.phase === 'PLAYING' && S.me.alive && S.inv && S.slot === slot && S.inv.slots[slot] === wk && S.inv.mag[slot] <= 0 && !(S.inv.reloading >= 0) && !S.pick && !S.buildMode) socket.emit('reload', {}); }, wk === 'sniper' || wk === 'sg' ? 450 : 260);
+  }
 }
 
 // ------------------------------------------------------------------ storm / drop visuals
@@ -4469,6 +4490,7 @@ function updateR5(now, dt) {
   updateCompass(now);
   updateStreakBanner(now);
   goalsTick(now);
+  updateReloadSound(now);
   updateSpectateHud(now);
   updateFootsteps(dt);
 }
@@ -4817,7 +4839,7 @@ function frame(ts) {
       const tf = adsTarget + (S.sprinting ? 5 : 0) * (1 - S.adsK) + S.skyK * 20;
       const rate = S.adsK > 0 || adsOn ? 9 : S.skyK > 0.02 ? 12 : 5;
       if (Math.abs(S.fovBase - tf) > 0.02) S.fovBase += (tf - S.fovBase) * Math.min(1, dt * rate);
-      const fovNow = S.fovBase + S.popK * 9;
+      const fovNow = S.fovBase + S.popK * 9 + S.kick.f;
       if (Math.abs(camera.fov - fovNow) > 0.02) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
       const scoped = adsOn && adsWeapon() === 'sniper' && S.adsK > 0.85;
       if (scoped !== S.scoped) { S.scoped = scoped; $('scope').classList.toggle('hidden', !scoped); }

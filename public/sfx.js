@@ -11,13 +11,21 @@ export function setSfxVolume(level) {
 }
 export function getSfxVolume() { return AC.level; }
 
+// master gain -> gentle compressor (many shots at once stay loud without crackling) -> trim (undoes the compressor's automatic make-up gain) -> speakers
+function openCtx() {
+  const c = AC.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  AC.master = c.createGain();
+  AC.master.gain.value = MASTER_BASE * AC.level;
+  if (!c.createDynamicsCompressor) { AC.master.connect(c.destination); return; }
+  const d = c.createDynamicsCompressor(), g = c.createGain();
+  d.threshold.value = -9; d.knee.value = 8; d.ratio.value = 4; d.attack.value = 0.002; d.release.value = 0.12; g.gain.value = 0.72;
+  AC.master.connect(d); d.connect(g); g.connect(c.destination);
+}
+let OUT = null; // while set, tone() and burst() play into this node instead of the master (panned shots)
 export function actx() {
   if (!AC.ctx) {
     try {
-      AC.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      AC.master = AC.ctx.createGain();
-      AC.master.gain.value = MASTER_BASE * AC.level;
-      AC.master.connect(AC.ctx.destination);
+      openCtx();
     } catch (e) { return null; }
   }
   if (AC.ctx.state === 'suspended') AC.ctx.resume();
@@ -26,7 +34,7 @@ export function actx() {
 // r5 (stutter): the first click (Ready / Start) used to pay 300-500 ms on the main thread for creating the AudioContext (audio device start-up on Windows). Create it (suspended) 300 ms after the
 // page starts: the loading screen is up for several seconds, so the ~200-300 ms of device start-up + the wind / noise buffers land under it (a 1.5 s delay fired AFTER the loading screen: a hitch in the lobby);
 // the first click then only resumes it.
-try { const t = setTimeout(() => { if (!AC.ctx) { try { AC.ctx = new (window.AudioContext || window.webkitAudioContext)(); AC.master = AC.ctx.createGain(); AC.master.gain.value = MASTER_BASE * AC.level; AC.master.connect(AC.ctx.destination); } catch (e) { /* no audio device */ } } if (AC.ctx) { try { ensureWind(AC.ctx); noiseBuf(AC.ctx); } catch (e) { /* warm-up is optional */ } } }, 300); if (t && t.unref) t.unref(); } catch (e) { /* no window (tests) */ }
+try { const t = setTimeout(() => { if (!AC.ctx) { try { openCtx(); } catch (e) { /* no audio device */ } } if (AC.ctx) { try { ensureWind(AC.ctx); noiseBuf(AC.ctx); } catch (e) { /* warm-up is optional */ } } }, 300); if (t && t.unref) t.unref(); } catch (e) { /* no window (tests) */ }
 
 function tone(freq, dur, type = 'square', vol = 0.25, slide = 0, delay = 0) {
   const c = actx(); if (!c) return;
@@ -35,7 +43,7 @@ function tone(freq, dur, type = 'square', vol = 0.25, slide = 0, delay = 0) {
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(AC.master); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g); g.connect(OUT || AC.master); o.start(t); o.stop(t + dur + 0.02);
   o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) { /* already gone */ } };
 }
 
@@ -52,13 +60,6 @@ function noise(dur, vol = 0.4, freq = 1200, delay = 0) {
 }
 
 export const sfx = {
-  ar(v = 1) { tone(900, 0.08, 'square', 0.14 * v, -520); noise(0.05, 0.12 * v, 3000); },
-  pistol(v = 1) { tone(760, 0.08, 'square', 0.14 * v, -430); noise(0.05, 0.14 * v, 2600); },
-  smg(v = 1) { tone(1100, 0.05, 'square', 0.1 * v, -600); noise(0.04, 0.1 * v, 3500); },
-  sniper(v = 1) { noise(0.35, 0.5 * v, 1400); tone(200, 0.3, 'sawtooth', 0.28 * v, -140); },
-  sg(v = 1) { noise(0.28, 0.55 * v, 900); tone(120, 0.2, 'sine', 0.35 * v, -60); },
-  gold(v = 1) { tone(1320, 0.12, 'triangle', 0.2 * v, -500); tone(1980, 0.12, 'sine', 0.1 * v, -700, 0.02); },
-  hit() { tone(1700, 0.05, 'square', 0.1); },
   shieldBreak() {
     noise(0.14, 0.38, 4200);
     tone(2100, 0.12, 'triangle', 0.2, -1350);
@@ -75,8 +76,6 @@ export const sfx = {
   hurt() { tone(240, 0.16, 'sawtooth', 0.18, -90); },
   build() { noise(0.09, 0.35, 450); tone(150, 0.09, 'square', 0.14); },
   boing() { tone(180, 0.38, 'sine', 0.35, 760); },
-  empty() { tone(320, 0.04, 'square', 0.1); },
-  reload() { tone(500, 0.05, 'square', 0.1); tone(760, 0.05, 'square', 0.1, 0, 0.14); },
   storm() { tone(85, 0.25, 'sawtooth', 0.1); },
   beep() { tone(660, 0.12, 'triangle', 0.25); },
   go() { tone(990, 0.35, 'triangle', 0.3); tone(1320, 0.35, 'sine', 0.15, 0, 0.05); },
@@ -87,15 +86,12 @@ export const sfx = {
   glider() { tone(300, 0.25, 'triangle', 0.18, 300); },
   pound() { noise(0.35, 0.6, 400); tone(70, 0.35, 'sine', 0.45, -30); },
   thud() { noise(0.12, 0.25, 500); },
-  zap(v = 1) { noise(0.05, 0.09 * v, 5000); tone(1600 + Math.random() * 400, 0.07, 'sawtooth', 0.05 * v, -1100); },
   pop() { tone(420, 0.09, 'sine', 0.16, 520); tone(1200, 0.05, 'triangle', 0.08, 0, 0.05); },
-  head() { tone(2300, 0.06, 'square', 0.1); tone(3100, 0.12, 'triangle', 0.14, 0, 0.04); },
   thump() { tone(95, 0.15, 'sine', 0.45, -45); tone(78, 0.13, 'sine', 0.3, -35, 0.2); noise(0.06, 0.1, 240); },
   use() { tone(440, 0.14, 'sine', 0.14, 260); tone(660, 0.12, 'sine', 0.08, 200, 0.1); },
   useDone() { [660, 880, 1320].forEach((f, i) => tone(f, 0.16, 'triangle', 0.18, 0, i * 0.07)); },
   horn() { tone(140, 0.5, 'sawtooth', 0.13, -35); tone(105, 0.55, 'sawtooth', 0.11, -25, 0.28); },
 };
-sfx.arc = sfx.zap;
 
 // r4 drop-in sounds. whoosh: glider deploy (up = true: rising sweep + canopy thump) / close (falling sweep).
 sfx.whoosh = function (v = 1, up = true) {
@@ -153,8 +149,9 @@ function burst(dur, vol, type, f0, f1 = f0, delay = 0, q = 1) {
   if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
   const g = c.createGain();
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f); f.connect(g); g.connect(AC.master);
+  s.connect(f); f.connect(g); g.connect(OUT || AC.master);
   s.onended = () => { try { s.disconnect(); f.disconnect(); g.disconnect(); } catch (e) { /* already gone */ } };
+  s.loop = dur > 0.2; // the shared noise is 0.6 s long: longer tails wrap around
   s.start(t, Math.random() * 0.35, dur + 0.02);
 }
 // placing a piece: wood = hollow knock, stone = dull heavy thud with grit, metal = bright ringing clank. v = volume (0..1, e.g. distance falloff)
@@ -220,3 +217,45 @@ sfx.sting = function () {
   [392, 494, 587].forEach((f, i) => tone(f, 0.2, 'triangle', 0.17, 0, i * 0.09));
   tone(196, 0.4, 'sine', 0.2, 0, 0.18);
 };
+
+// ---- guns: every shot = four layers. crack (the first 10 ms: tells you it fired), body (the character of the gun), thump (weight) and tail (the space around it).
+// c: crack [vol, Hz]  b: body [dur, vol, from Hz, to Hz, Q]  t: thump [from Hz, to Hz, dur, vol]  r: tail [dur, vol, Hz]  z: a bright 'comic' note [Hz, slide, dur, vol] or null
+const GUN = {
+  pistol: { c: [0.5, 3800], b: [0.085, 0.85, 2300, 620, 0.8], t: [210, 62, 0.11, 0.62], r: [0.2, 0.16, 1100], z: [920, -560, 0.045, 0.1] },
+  smg:    { c: [0.42, 4600], b: [0.055, 0.68, 2900, 900, 0.9], t: [230, 85, 0.07, 0.42], r: [0.13, 0.1, 1500], z: [1250, -700, 0.03, 0.07] },
+  ar:     { c: [0.58, 3600], b: [0.095, 0.9, 2000, 480, 0.75], t: [185, 52, 0.12, 0.72], r: [0.26, 0.2, 950], z: [760, -480, 0.045, 0.08] },
+  sg:     { c: [0.7, 2600], b: [0.2, 1.25, 1500, 210, 0.55], t: [135, 34, 0.26, 1.05], r: [0.5, 0.34, 620], z: null },
+  sniper: { c: [0.95, 4200], b: [0.16, 1.15, 2600, 300, 0.6], t: [165, 36, 0.24, 0.95], r: [0.8, 0.36, 780], z: [1700, -1350, 0.07, 0.1] },
+  gold:   { c: [0.5, 5200], b: [0.09, 0.7, 2600, 700, 0.9], t: [190, 55, 0.14, 0.7], r: [0.28, 0.16, 1400], z: [1320, -520, 0.16, 0.2] },
+  arc:    { c: [0.3, 6000], b: [0.05, 0.4, 5200, 1900, 1.6], t: [150, 80, 0.05, 0.2], r: [0.08, 0.05, 2600], z: [1750, -1200, 0.065, 0.1] },
+};
+// v = volume, far = 0 (in your hands) .. 1 (across the map: the crack goes, the boom and the tail stay), pan = -1 left .. 1 right
+sfx.gun = function (key, v = 1, far = 0, pan = 0) {
+  const c = actx(); if (!c) return;
+  v *= 1.9; // level measured against the rest of the mix
+  const g = GUN[key] || GUN.ar, k = 0.95 + Math.random() * 0.1, near = 1 - far, o = Math.abs(pan) > 0.05 && c.createStereoPanner ? c.createStereoPanner() : null;
+  if (o) { o.pan.value = Math.max(-0.85, Math.min(0.85, pan)); o.connect(AC.master); OUT = o; setTimeout(() => { try { o.disconnect(); } catch (e) { /* already gone */ } }, 1600); }
+  try {
+    if (near > 0.15) burst(0.014, 1.7 * g.c[0] * v * near, 'highpass', g.c[1] * k, g.c[1] * k, 0, 0.7);
+    burst(g.b[0] * (1 + far * 0.5), g.b[1] * v, 'bandpass', g.b[2] * k * (1 - far * 0.6), g.b[3] * k, 0, g.b[4]);
+    tone(g.t[0] * k, g.t[2] * (1 + far * 0.4), 'sine', g.t[3] * v, g.t[1] - g.t[0]);
+    burst(g.r[0] * (1 + far), g.r[1] * v * (1 + far * 0.8), 'lowpass', g.r[2] * (1 - far * 0.4), 140, 0.015, 0.5);
+    if (g.z && far < 0.5) tone(g.z[0] * k, g.z[2], 'triangle', g.z[3] * v * near, g.z[1]);
+    if (key === 'gold' && far < 0.6) tone(2640 * k, 0.22, 'sine', 0.07 * v, 0, 0.015);
+  } finally { OUT = null; }
+};
+for (const key in GUN) sfx[key] = (v = 1, far = 0, pan = 0) => sfx.gun(key, v, far, pan);
+sfx.zap = sfx.arc;
+const clack = (f, v, d = 0) => { burst(0.022, 1.5 * v, 'bandpass', f, f * 0.8, d, 3); tone(f * 0.32, 0.03, 'square', 0.12 * v, -f * 0.1, d); }; // a small metal part snapping home
+sfx.empty = () => { clack(2400, 0.8); };
+sfx.pump = (d = 0.2) => { clack(1500, 0.95, d); clack(1950, 1.1, d + 0.2); };       // shotgun: back, forward (same moments as the arm movement)
+sfx.bolt = (d = 0.55) => { clack(2300, 0.7, d); clack(1500, 0.85, d + 0.16); clack(1900, 1, d + 0.42); };
+sfx.reload = (beat = 0, key = 'ar') => { const m = key === 'smg' || key === 'pistol' ? 1.25 : key === 'sniper' || key === 'sg' ? 0.8 : 1; if (beat === 0) { clack(1300 * m, 0.8); burst(0.07, 0.12, 'bandpass', 900 * m, 500, 0.02, 1); } else if (beat === 1) { clack(1050 * m, 1.15); tone(120 * m, 0.06, 'sine', 0.3, -40); } else { clack(2100 * m, 1); clack(2700 * m, 0.7, 0.05); } };
+// my shot landed. n = hits in a row (each one a semitone higher), kind 'hp' | 'shield' | 'head'
+sfx.hit = (n = 0, kind = 'hp') => {
+  const k = Math.pow(2, Math.min(8, n) / 12);
+  if (kind === 'shield') { tone(1900 * k, 0.09, 'triangle', 0.34, -260); tone(2850 * k, 0.06, 'sine', 0.18, 0, 0.008); burst(0.02, 0.4, 'highpass', 5200); return; }
+  if (kind === 'head') { burst(0.03, 0.9, 'bandpass', 2600, 1800, 0, 1.2); tone(1560 * k, 0.05, 'square', 0.15, 0); tone(2340 * k, 0.2, 'triangle', 0.32, 0, 0.03); tone(3510 * k, 0.16, 'sine', 0.09, 0, 0.045); return; }
+  burst(0.035, 1.1, 'bandpass', 1500, 800, 0, 1.3); tone(620 * k, 0.06, 'triangle', 0.6, -200); tone(1240 * k, 0.045, 'square', 0.12);
+};
+sfx.head = (n = 0) => sfx.hit(n, 'head');

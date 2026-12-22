@@ -33,7 +33,9 @@ globalThis.window = globalThis; globalThis.self = globalThis; globalThis.locatio
 globalThis.innerWidth = 1280; globalThis.innerHeight = 720; globalThis.devicePixelRatio = 1;
 const store = new Map([['abr-bots', '0']]);
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
-globalThis.requestAnimationFrame = (cb) => { rafCb = cb; return 1; };
+// a browser runs EVERY callback asked for: the game has two loops (match and lobby portrait); keeping only the last one starved the other at random
+const rafQ = []; const runRaf = (t) => { for (const cb of rafQ.splice(0)) cb(t); };
+globalThis.requestAnimationFrame = (cb) => { rafQ.push(cb); rafCb = runRaf; return 1; };
 globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
 globalThis.document = { hidden: false, pointerLockElement: null, getElementById(id) { if (!els.has(id)) els.set(id, makeEl(id === 'game' || id === 'minimap' ? 'canvas' : 'div', id)); return els.get(id); },
   createElement: makeEl, createElementNS: (n, t) => makeEl(t), createTextNode: (t) => Object.assign(makeEl('#text'), { _text: String(t) }), querySelectorAll() { return []; }, querySelector() { return makeEl(); },
@@ -59,11 +61,11 @@ export function advance(ms, each) {
   for (let i = 0; i < n; i++) {
     clock.t += FRAME_MS;
     if (each) each(i);
-    if (rafCb) { const cb = rafCb; rafCb = null; try { cb(clock.t); } catch (e) { const s = String(e && e.stack || e); if (s !== lastErr) errors.push('frame: ' + s); lastErr = s; rafCb = rafCb || cb; } }
+    if (rafCb) { const cb = rafCb; rafCb = null; try { cb(clock.t); } catch (e) { const s = String(e && e.stack || e); if (s !== lastErr) errors.push('frame: ' + s); lastErr = s; rafCb = rafQ.length ? runRaf : rafCb; } }
   }
 }
 // one frame of exactly ms of fake time (variable frame times)
-export function stepFrame(ms) { clock.t += ms; if (rafCb) { const cb = rafCb; rafCb = null; try { cb(clock.t); } catch (e) { const s = String(e && e.stack || e); if (s !== lastErr) errors.push('frame: ' + s); lastErr = s; rafCb = rafCb || cb; } } }
+export function stepFrame(ms) { clock.t += ms; if (rafCb) { const cb = rafCb; rafCb = null; try { cb(clock.t); } catch (e) { const s = String(e && e.stack || e); if (s !== lastErr) errors.push('frame: ' + s); lastErr = s; rafCb = rafQ.length ? runRaf : rafCb; } } }
 export const emit = (ev, p) => A.socket.listeners(ev).forEach(f => f(p));
 export async function untilReal(fn, ms, label) {
   const t0 = realNow();
