@@ -30,7 +30,9 @@ globalThis.window = globalThis; globalThis.self = globalThis; globalThis.locatio
 globalThis.innerWidth = 1280; globalThis.innerHeight = 720; globalThis.devicePixelRatio = 1;
 const store = new Map([['abr-bots', '0']]);
 globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
-globalThis.requestAnimationFrame = (cb) => { rafCb = cb; return 1; };
+// run EVERY callback asked for (match loop + lobby portrait), see featEnv.mjs
+const rafQ = []; const runRaf = (t) => { for (const cb of rafQ.splice(0)) cb(t); };
+globalThis.requestAnimationFrame = (cb) => { rafQ.push(cb); rafCb = runRaf; return 1; };
 globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
 globalThis.document = { hidden: false, pointerLockElement: null, getElementById(id) { if (!els.has(id)) els.set(id, makeEl(id === 'game' || id === 'minimap' ? 'canvas' : 'div', id)); return els.get(id); },
   createElement: makeEl, createElementNS: (n, t) => makeEl(t), createTextNode: (t) => Object.assign(makeEl('#text'), { _text: String(t) }), querySelectorAll() { return []; }, querySelector() { return makeEl(); },
@@ -39,7 +41,7 @@ const origErr = console.error; console.error = (...a) => errors.push('console.er
 const origWarn = console.warn; console.warn = () => {};
 await import('file:///' + PROJECT + '/public/game.js');
 const A = globalThis.__abr;
-async function run(ms) { const end = performance.now() + ms; while (performance.now() < end) { if (rafCb) { const cb = rafCb; rafCb = null; try { cb(performance.now()); } catch (e) { errors.push('frame: ' + (e && e.stack || e)); rafCb = rafCb || cb; } } await sleep(16); } }
+async function run(ms) { const end = performance.now() + ms; while (performance.now() < end) { if (rafCb) { const cb = rafCb; rafCb = null; try { cb(performance.now()); } catch (e) { errors.push('frame: ' + (e && e.stack || e)); rafCb = rafQ.length ? runRaf : rafCb; } } await sleep(16); } }
 const emit = (ev, p) => A.socket.listeners(ev).forEach(f => f(p));
 const until = async (fn, ms, l) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await run(50); } ok(false, 'timeout ' + l); console.log(errors.slice(0, 4).join(' --- ')); return false; };
 
