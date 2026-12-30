@@ -1,0 +1,77 @@
+namespace royale
+
+priv const EVENTS: [str; 22] = ["move", "shoot", "build", "editBuild", "harvest", "interact", "pickup", "slot", "reload", "use", "cancelUse", "jump", "lpos", "netq", "rtt", "ready", "setup", "start", "join", "rematch", "endTest", "pingc"]
+priv const VALUES: [str; 16] = ["0", "1", "-1", "3", "7", "9", "999999", "-999999", "1e300", "-1e300", "0.5", "\"\"", "\"x\"", "null", "[1,2,3]", "[1e9,-1e9,0]"]
+priv const KEYS: [str; 24] = ["p", "yaw", "pitch", "anim", "slot", "pick", "o", "d", "ds", "kind", "mat", "gx", "gz", "lvl", "dir", "key", "mask", "a", "crit", "id", "hold", "ms", "bots", "mode"]
+
+priv fn random_value(mut r: Rng, w: World) -> str {
+    let n: u64 = r.below(22)
+    if n < 16 { return VALUES[n].clone() }
+    if n == 16 { return "\"L${r.below(40)}\"" }
+    if n == 17 { return "\"rv:p${r.below(6)}\"" }
+    if n == 18 { return "\"start\"" }
+    if n == 19 { return "\"squad\"" }
+    // somewhere plausible: near a real player, or a unit direction
+    if n == 20 && w.players.len() > 0 {
+        let p: V3 = w.players[r.below(w.players.len())].pos
+        return "[${p.x + r.spread()},${p.y + r.spread()},${p.z + r.spread()}]"
+    }
+    "[${r.spread()},${r.spread()},${r.spread()}]"
+}
+
+priv fn random_message(mut r: Rng, w: World) -> str {
+    let ev: str = EVENTS[r.below(22)].clone()
+    let body: str = ""
+    for k in 0..6u64 {
+        let key: str = KEYS[r.below(24)].clone()
+        let value: str = random_value(mut r, w)
+        if k > 0 { body.push(",") }
+        body.push("\"$key\":$value")
+    }
+    "[\"$ev\",{$body},${r.below(5)}]"
+}
+
+priv fn fuzz(seed: u64, mode: str) {
+    let w: World = new_world(seed)
+    w.now = 1000.0
+    let r: Rng = Rng { s: seed * 31 + 7 }
+    for c in 1..4u64 {
+        let _ = connect(mut w, c)
+        receive(mut w, c, "[\"$$hello\",{\"v\":1}]", "")
+        receive(mut w, c, "[\"join\",{\"name\":\"f$c\"}]", "t$c")
+        receive(mut w, c, "[\"ready\",{\"ready\":true}]", "")
+    }
+    receive(mut w, 1, "[\"start\",{\"bots\":5,\"mode\":\"$mode\",\"difficulty\":\"hard\"}]", "")
+    for step in 0..3000u64 {
+        for c in 1..4u64 {
+            let text: str = random_message(mut r, w)
+            // lobby-only messages would restart the match; keep them rare
+            receive(mut w, c, text, "t$c")
+        }
+        for i in 0..w.players.len() {
+            w.players[i].seen_at = w.now
+            // hand out every weapon so each firing path gets exercised
+            if step % 97 == 0 && w.players[i].in_match && w.players[i].alive {
+                let kind: u64 = r.below(9)
+                w.players[i].inv.slots[1] = kind
+                w.players[i].inv.mag[1] = W_MAG[kind]
+                w.players[i].inv.ammo[kind] = 50
+                w.players[i].inv.mats[0] = 500
+            }
+        }
+        tick(mut w, w.now + 50.0)
+        w.out.clear()
+        if w.phase == .Lobby {
+            for c in 1..4u64 { receive(mut w, c, "[\"ready\",{\"ready\":true}]", "") }
+            receive(mut w, 1, "[\"start\",{\"bots\":5,\"mode\":\"$mode\"}]", "")
+        }
+    }
+}
+
+test "random messages in a free-for-all match" { fuzz(1, "arena") }
+
+test "random messages in a squad match" { fuzz(2, "squad") }
+
+test "random messages in a duos match" { fuzz(3, "duos") }
+
+test "random messages in a classic match" { fuzz(4, "classic") }
