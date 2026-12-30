@@ -315,6 +315,11 @@ priv fn run(listener: std.os.Fd, mut poll: std.sys.Poller, root: str) needs { st
                     conns[i].seen = now
                     loop {
                         if conns[i].closing || conns[i].rx.len() == 0 { break }
+                        // a browser waits for each file; one that piles up requests without reading is dropped
+                        if !conns[i].ws && conns[i].tx.len() - conns[i].sent > MAX_BACKLOG {
+                            conns[i].dead = true
+                            break
+                        }
                         let more: bool = if conns[i].ws { ws_step(mut conns[i], mut world) } else { http_step(mut conns[i], mut world, root) }
                         if !more { break }
                     }
