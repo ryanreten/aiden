@@ -32,4 +32,4 @@ With [Blood](https://github.com/anomalyco/blood) 0.0.28 installed:
 ## The old Node server
 
 `server.js` is still here, but the browser code on this branch talks to the Blood server only.
-To play the old version, use the `main` branch.
+To play the old version, use the `worktree-transfer-notes` branch.
