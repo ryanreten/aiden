@@ -39,6 +39,7 @@ priv fn play_tick(mut w: World) {
     update_crate(mut w)
     update_reloads(mut w)
     update_uses(mut w)
+    update_downed(mut w)
     update_bots(mut w)
     if w.phase != .Playing { return }
     auto_ammo(mut w)
@@ -94,7 +95,7 @@ priv fn play_tick(mut w: World) {
 /// Grounded people pick up ammo just by walking over it.
 priv fn auto_ammo(mut w: World) {
     for i in 0..w.players.len() {
-        if !w.players[i].in_match || !w.players[i].alive || w.players[i].bot || w.players[i].aboard || w.players[i].away || w.players[i].pos.y < -1.0 { continue }
+        if !w.players[i].in_match || !w.players[i].alive || w.players[i].bot || w.players[i].aboard || w.players[i].away || w.players[i].downed || w.players[i].pos.y < -1.0 { continue }
         loop (k: u64 = 0) {
             if k >= w.loot.len() { break () }
             let it: Loot = w.loot[k]
@@ -125,7 +126,7 @@ priv fn lobby_relay(mut w: World) {
     if rows.len() > 0 { emit(mut w, "lobbyPos", jarr(rows)) }
 }
 
-/// Row layout: [id,x,y,z,yaw,pitch,anim,slot,hp,sh,alive,crown,pick,aboard,weapon].
+/// Row layout: [id,x,y,z,yaw,pitch,anim,slot,hp,sh,alive,crown,pick,aboard,weapon,downed,team].
 priv fn snap_row(p: Player) -> str {
     let weapon: u64 = p.inv.slots[p.slot]
     let wk: str = if weapon == NO_WEAPON { "" } else { W_NAMES[weapon].clone() }
@@ -133,7 +134,8 @@ priv fn snap_row(p: Player) -> str {
     let crown: u64 = if p.crown { 1 } else { 0 }
     let pick: u64 = if p.pick { 1 } else { 0 }
     let aboard: u64 = if p.aboard { 1 } else { 0 }
-    "[\"${p.id}\",${jnum(p.pos.x)},${jnum(p.pos.y)},${jnum(p.pos.z)},${jnum(p.yaw)},${jnum(p.pitch)},${p.anim},${p.slot},${p.hp.round()},${p.sh.round()},$alive,$crown,$pick,$aboard,\"$wk\"]"
+    let down: u64 = if p.downed { 1 } else { 0 }
+    "[\"${p.id}\",${jnum(p.pos.x)},${jnum(p.pos.y)},${jnum(p.pos.z)},${jnum(p.yaw)},${jnum(p.pitch)},${p.anim},${p.slot},${p.hp.round()},${p.sh.round()},$alive,$crown,$pick,$aboard,\"$wk\",$down,${p.team}]"
 }
 
 priv fn emit_snap(mut w: World) {

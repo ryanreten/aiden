@@ -2,10 +2,10 @@
 namespace royale
 
 const BOT_NAMES: [str; 12] = ["Pixel", "Waffles", "Turbo", "Nova", "Biscuit", "Zippy", "Mochi", "Blaze", "Pepper", "Gizmo", "Sprout", "Comet"]
-// by weapon: pistol ar sg smg sniper gold arc
-const BOT_PREF: [f64; 7] = [14.0, 18.0, 6.0, 12.0, 60.0, 20.0, 14.0]
-const BOT_FIRE_R: [f64; 7] = [55.0, 80.0, 22.0, 50.0, 120.0, 90.0, 28.0]
-const BOT_WVAL: [f64; 7] = [80.0, 108.0, 85.0, 121.0, 90.0, 135.0, 130.0]
+// by weapon: pistol ar sg smg sniper gold arc popper ribbon (bots leave ribbons alone)
+const BOT_PREF: [f64; 9] = [14.0, 18.0, 6.0, 12.0, 60.0, 20.0, 14.0, 15.0, 15.0]
+const BOT_FIRE_R: [f64; 9] = [55.0, 80.0, 22.0, 50.0, 120.0, 90.0, 28.0, 45.0, 0.0]
+const BOT_WVAL: [f64; 9] = [80.0, 108.0, 85.0, 121.0, 90.0, 135.0, 130.0, 100.0, 0.0]
 // by difficulty: easy normal hard
 const D_SPREAD: [f64; 3] = [3.0, 1.8, 1.0]
 const D_REACT: [f64; 3] = [2.6, 1.6, 1.0]
@@ -337,7 +337,7 @@ priv fn acquire(mut w: World, i: u64) {
     let diff: u64 = w.difficulty
     if ai.enemy != 0 {
         let gone: bool = if find_player(w, ai.enemy) is .Some(e) {
-            !w.players[e].alive || w.players[e].aboard || w.players[e].away || !w.players[e].in_match
+            !w.players[e].alive || w.players[e].downed || w.players[e].aboard || w.players[e].away || !w.players[e].in_match
         } else {
             true
         }
@@ -353,7 +353,7 @@ priv fn acquire(mut w: World, i: u64) {
     let d1: f64 = 1000000000000.0
     let d2: f64 = 1000000000000.0
     for k in 0..w.players.len() {
-        if k == i || !w.players[k].in_match || !w.players[k].alive || w.players[k].aboard || w.players[k].away { continue }
+        if k == i || !w.players[k].in_match || !w.players[k].alive || w.players[k].aboard || w.players[k].away || w.players[k].downed || teammates(w, i, k) { continue }
         let q: V3 = w.players[k].pos
         let dd: f64 = (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z)
         if q.y > 12.0 && absf(q.y - p.y) > 8.0 && dd > 484.0 { continue }
@@ -411,7 +411,7 @@ priv fn best_slot(inv: Inv, dist: f64) -> u64 {
     let score: f64 = -1.0
     for k in 0..4u64 {
         let wk: u64 = inv.slots[k]
-        if wk == NO_WEAPON { continue }
+        if wk == NO_WEAPON || wk == W_RIBBON { continue }
         if inv.mag[k] == 0 && inv.ammo[wk] == 0 { continue }
         let s: f64 = gun_value(inv, k)
         if wk == 2 { s *= if dist < 10.0 { 3.0 } else if dist < 20.0 { 0.8 } else { 0.25 } }
@@ -460,7 +460,7 @@ priv fn seek_loot(mut w: World, i: u64, max_d: f64, chest_d: f64, on_way: bool) 
     let bx: f64 = 0.0
     let bz: f64 = 0.0
     for it in w.loot {
-        if it.n == bad { continue }
+        if it.n == bad || (it.k < 2 && it.w == W_RIBBON) { continue }
         if absf(it.x - p.x) > max_d || absf(it.z - p.z) > max_d { continue }
         let d: f64 = hyp(it.x - p.x, it.z - p.z)
         if d > max_d || absf(it.y - p.y) > 3.0 { continue }
@@ -805,8 +805,44 @@ priv fn do_act(mut w: World, i: u64) {
     }
 }
 
+/// Goes to a knocked-down teammate and helps them up, unless an enemy is in the way.
+priv fn rescue(mut w: World, i: u64, dt: f64) -> bool {
+    if w.team_size == 0 { return false }
+    let p: V3 = w.players[i].pos
+    let ai: BotAi = w.players[i].ai
+    if ai.enemy != 0 && ai.los && hyp(ai.e.x - p.x, ai.e.z - p.z) < 15.0 { return false }
+    let mate: u64 = 9999
+    let best: f64 = 30.0
+    for k in 0..w.players.len() {
+        if !teammates(w, i, k) || !w.players[k].downed || !w.players[k].alive { continue }
+        let d: f64 = hyp(w.players[k].pos.x - p.x, w.players[k].pos.z - p.z)
+        if d < best {
+            best = d
+            mate = k
+        }
+    }
+    if mate == 9999 { return false }
+    let q: V3 = w.players[mate].pos
+    if best <= 2.0 {
+        w.players[i].anim = 0
+        start_revive(mut w, mate, i)
+        // somebody else may already be helping
+        return w.players[mate].revive_by == w.players[i].pid
+    }
+    let (wx, wz): (f64, f64) = waypoint(w, p.x, p.z, q.x, q.z)
+    let dx: f64 = wx - p.x
+    let dz: f64 = wz - p.z
+    let dl: f64 = hyp(dx, dz)
+    if dl < 0.05 { return false }
+    step(mut w, i, dx / dl * SPRINT * dt, dz / dl * SPRINT * dt)
+    w.players[i].yaw = (-dx).atan2(-dz)
+    w.players[i].anim = 1
+    true
+}
+
 priv fn ground(mut w: World, i: u64, dt: f64) {
     if w.now >= w.players[i].ai.next_think { think(mut w, i) }
+    if rescue(mut w, i, dt) { return }
     let pos: V3 = w.players[i].pos
     let ai: BotAi = w.players[i].ai
     let enemy: Option<u64> = if ai.enemy == 0 { .None } else { find_player(w, ai.enemy) }
@@ -994,7 +1030,13 @@ pub fn update_bots(mut w: World) {
         let last: f64 = w.players[i].ai.last_run
         let dt: f64 = if last > 0.0 { clampf((w.now - last) / 1000.0, 0.01, 0.15) } else { 0.05 }
         w.players[i].ai.last_run = w.now
-        if w.players[i].ai.state == 1 { fall(mut w, i, dt) } else { ground(mut w, i, dt) }
+        if w.players[i].ai.state == 1 {
+            fall(mut w, i, dt)
+        } else if w.players[i].downed {
+            w.players[i].anim = 0
+        } else {
+            ground(mut w, i, dt)
+        }
         continue(i + 1)
     }
 }

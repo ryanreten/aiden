@@ -82,6 +82,26 @@ priv fn kind_for(mut w: World, gx: i64, gz: i64) -> str {
     kind
 }
 
+const PLACES: [str; 4] = ["Candle Town", "Balloon Fair", "Cake Quarry", "Present Depot"]
+
+/// Four named spots, one in each quarter of the island, near enough to matter.
+priv fn name_places(mut w: World, cells: Vec<(i64, i64)>, mut r: Rng) {
+    for n in 0..4u64 {
+        let open: Vec<(i64, i64)> = []
+        for c in cells {
+            let (gx, gz): (i64, i64) = c
+            let d: f64 = hyp(gx.to_f64(), gz.to_f64())
+            if d < 1.5 || d > 3.0 { continue }
+            let quarter: u64 = if gx > 0 && gz >= 0 { 0 } else if gx <= 0 && gz > 0 { 1 } else if gx < 0 && gz <= 0 { 2 } else { 3 }
+            if quarter == n { open.push((gx, gz)) }
+        }
+        if open.len() > 0 {
+            let (gx, gz): (i64, i64) = open[r.below(open.len())]
+            w.places.insert(tile_key(gx, gz), PLACES[n].clone())
+        }
+    }
+}
+
 /// A fresh arena: every tile the first storm circle needs, already solid.
 pub fn new_arena(mut w: World) {
     w.seed = (w.rng.next() * 4294967295.0).to_u64()
@@ -98,6 +118,7 @@ pub fn new_arena(mut w: World) {
             if hyp(gx.to_f64() * TILE, gz.to_f64() * TILE) < radius { cells.push((gx, gz)) }
         }
     }
+    w.places = Map.new()
     set_kind(mut w, 0, 0, "start")
     // the first ring always has two towns and a plaza
     let wanted: [str; 3] = ["town", "town", "plaza"]
@@ -120,11 +141,13 @@ pub fn new_arena(mut w: World) {
             set_kind(mut w, gx, gz, kind)
         }
     }
+    name_places(mut w, cells, mut r)
     for c in cells {
         let (gx, gz): (i64, i64) = c
         let kind: str = kind_for(mut w, gx, gz)
         let t: Tile = gen_tile(gx, gz, kind, w.seed, 0.0)
         t.loot_done = true
+        if w.places.get_view(tile_key(gx, gz)) is .Some(name) { t.place = name.to_owned() }
         w.tiles.push(move t)
     }
 }
@@ -136,7 +159,7 @@ pub fn tile_json(t: Tile) -> str {
         let b: Box3 = s.b
         solids.push("[${b.x0},${b.y0},${b.z0},${b.x1},${b.y1},${b.z1},$owner]")
     }
-    let out: str = "{\"k\":\"${t.gx},${t.gz}\",\"gx\":${t.gx},\"gz\":${t.gz},\"kind\":\"${t.kind}\",\"seed\":${t.seed}"
+    let out: str = "{\"k\":\"${t.gx},${t.gz}\",\"gx\":${t.gx},\"gz\":${t.gz},\"kind\":\"${t.kind}\",\"seed\":${t.seed},\"place\":\"${t.place}\""
     out.push(",\"appearAt\":${t.appear_at},\"dropAt\":${t.drop_at},\"warnAt\":${t.warn_at}")
     out.push(",\"solids\":${jarr(solids)}")
     let houses: Vec<str> = []

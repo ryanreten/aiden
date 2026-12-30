@@ -54,7 +54,7 @@ pub fn welcome_json(w: World, i: u64, resume: str) -> str {
     }
     let builds: Vec<str> = []
     for b in w.builds { builds.push(build_json(b)) }
-    let mode: str = if w.classic { "classic" } else { "arena" }
+    let mode: str = mode_name(w)
     let out: str = "{\"id\":\"${w.players[i].id}\",\"hostId\":${host_json(w)},\"phase\":\"${phase_name(w.phase)}\",\"solo\":${jbool(w.solo)},\"mode\":\"$mode\""
     out.push(resume)
     out.push(",\"map\":{\"size\":300,\"tile\":24,\"seed\":${w.seed},\"landmarks\":[],\"spawns\":[],\"tiles\":${tiles_json(w)},\"terrain\":null}")
@@ -313,7 +313,9 @@ priv fn start(mut w: World, i: u64, m: std.json.Cursor) {
     w.bot_count = whole(num(m, "bots", fallback), 12 - active)
     let diff: str = text(m, "difficulty")
     if diff.len() > 0 { set_difficulty(mut w, diff) }
-    w.classic = text(m, "mode") == "classic"
+    let mode: str = text(m, "mode")
+    w.classic = mode == "classic"
+    w.team_size = if mode == "duos" { 2 } else if mode == "squad" { 4 } else { 0 }
     start_countdown(mut w)
 }
 
@@ -340,8 +342,13 @@ priv fn move_player(mut w: World, i: u64, m: std.json.Cursor) {
     }
     let rdt: f64 = clampf((w.now - w.players[i].mv_at) / 1000.0, 0.0, 1.0)
     w.players[i].mv_at = w.now
-    w.players[i].mv_b = minf(MV_CAP, w.players[i].mv_b + MV_RATE * rdt)
-    w.players[i].mv_u = minf(UP_CAP, w.players[i].mv_u + UP_RATE * rdt)
+    // knocked down you only crawl; a ribbon swing allows more for a moment
+    let boosted: bool = w.now < w.players[i].boost_until
+    let down: bool = w.players[i].downed
+    let cap: f64 = if down { 4.0 } else if boosted { MV_CAP + 25.0 } else { MV_CAP }
+    let rate: f64 = if down { 3.5 } else { MV_RATE }
+    w.players[i].mv_b = minf(cap, w.players[i].mv_b + rate * rdt)
+    w.players[i].mv_u = minf(if boosted { UP_CAP + 25.0 } else { UP_CAP }, w.players[i].mv_u + UP_RATE * rdt)
     let p: V3 = w.players[i].pos
     let mx: f64 = np.x - p.x
     let mz: f64 = np.z - p.z
@@ -453,6 +460,19 @@ priv fn interact(mut w: World, i: u64, m: std.json.Cursor) {
         if hold == "start" { hold_crate(mut w, i, true) } else if hold == "end" { hold_crate(mut w, i, false) }
         return
     }
+    if id.starts_with("rv:") {
+        for k in 0..w.players.len() {
+            if "rv:${w.players[k].id}" != id { continue }
+            let hold: str = text(m, "hold")
+            if hold == "start" {
+                start_revive(mut w, k, i)
+            } else if hold == "end" && w.players[k].revive_by == w.players[i].pid {
+                stop_revive(mut w, k)
+            }
+            return
+        }
+        return
+    }
     let p: V3 = w.players[i].pos
     for t in 0..w.tiles.len() {
         for c in 0..w.tiles[t].chests.len() {
@@ -521,7 +541,7 @@ pub fn receive(mut w: World, conn: u64, frame: str, token: str) {
         join(mut w, i, m, token)
         return
     }
-    let playing: bool = w.players[i].in_match && w.players[i].alive && w.phase == .Playing && !w.players[i].aboard
+    let playing: bool = w.players[i].in_match && w.players[i].alive && !w.players[i].downed && w.phase == .Playing && !w.players[i].aboard
     if ev == "move" {
         move_player(mut w, i, m)
     } else if ev == "shoot" {

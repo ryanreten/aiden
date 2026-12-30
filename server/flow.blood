@@ -114,7 +114,10 @@ pub fn start_countdown(mut w: World) {
     if humans.len() == 0 { return }
     reset_for_match(mut w)
     let room: u64 = 12 - humans.len()
-    let bots: u64 = if w.bot_count < room { w.bot_count } else { room }
+    let wanted_bots: u64 = w.bot_count
+    // a team game needs a second team
+    if w.team_size > 0 && wanted_bots == 0 && (w.team_size == 4 || humans.len() <= 2) { wanted_bots = 4 }
+    let bots: u64 = if wanted_bots < room { wanted_bots } else { room }
     w.phase = .Countdown
     w.solo = humans.len() == 1 && bots == 0
     w.t0 = w.now + 5000.0
@@ -158,9 +161,13 @@ pub fn start_countdown(mut w: World) {
         w.players[i].storm_dmg = 0.0
         w.players[i].died_at = 0.0
         w.players[i].last_hit_by = 0
+        w.players[i].downed = false
+        w.players[i].revive_by = 0
+        w.players[i].boost_until = 0.0
         spawns.push("\"${w.players[i].id}\":[$x,$z]")
     }
     create_bots(mut w, bots)
+    assign_teams(mut w)
     spawn_match_loot(mut w)
     emit_tiles_reset(mut w)
     let chests: Vec<str> = []
@@ -174,7 +181,7 @@ pub fn start_countdown(mut w: World) {
         if k > 0 { spawn_body.push(",") }
         spawn_body.push(spawns[k])
     }
-    let mode: str = if w.classic { "classic" } else { "arena" }
+    let mode: str = mode_name(w)
     let diff: str = DIFF_NAMES[w.difficulty].clone()
     let body: str = "{\"t0\":${w.t0},\"now\":${w.now},\"solo\":${jbool(w.solo)},\"mode\":\"$mode\",\"difficulty\":\"$diff\",\"spawns\":{$spawn_body},\"chests\":${jarr(chests)},\"loot\":${loot_list_json(w)},\"bots\":${bots_json(w)}}"
     emit(mut w, "matchStart", body)
@@ -233,11 +240,18 @@ pub fn end_match(mut w: World, winner: u64, reason: str) {
     let parts: Vec<u64> = participants(w)
     for i in parts { cancel_use(mut w, i) }
     let next: u64 = 1
+    let team: u64 = 0
+    let names: Vec<str> = []
     if find_player(w, winner) is .Some(i) {
-        w.players[i].place = 1
-        w.players[i].wins += 1
-        w.players[i].crown = true
-        next = 2
+        team = w.players[i].team
+        for k in parts {
+            if k != i && !teammates(w, i, k) { continue }
+            w.players[k].place = 1
+            w.players[k].wins += 1
+            w.players[k].crown = true
+            names.push(jstr(w.players[k].name))
+            next += 1
+        }
     }
     // anyone still standing without a place ranks after the winner
     for i in parts {
@@ -286,7 +300,7 @@ pub fn end_match(mut w: World, winner: u64, reason: str) {
         }
     }
     let win: str = if find_player(w, winner) is .Some(i) { jstr(w.players[i].id) } else { "null" }
-    w.end_json = "{\"winner\":$win,\"reason\":${jstr(reason)},\"stats\":${jarr(stats)},\"awards\":${jarr(awards)},\"next\":\"lobby\",\"solo\":${jbool(w.solo)}"
+    w.end_json = "{\"winner\":$win,\"reason\":${jstr(reason)},\"stats\":${jarr(stats)},\"awards\":${jarr(awards)},\"next\":\"lobby\",\"solo\":${jbool(w.solo)},\"team\":$team,\"names\":${jarr(names)}"
     let body: str = "${w.end_json},\"in\":10}"
     emit(mut w, "end", body)
     broadcast_lobby(mut w)
@@ -316,6 +330,20 @@ pub fn check_end(mut w: World) {
             n += 1
             last = p.pid
         }
+    }
+    if w.team_size > 0 && !w.solo {
+        // the game is over when one team (or none) has anyone on their feet
+        let side: u64 = 0
+        let sides: u64 = 0
+        let survivor: u64 = 0
+        for p in w.players {
+            if !standing(p) || p.team == side { continue }
+            side = p.team
+            survivor = p.pid
+            sides += 1
+        }
+        if sides <= 1 { end_match(mut w, survivor, if sides == 1 { "" } else { "Nobody survived!" }) }
+        return
     }
     if w.solo {
         if n == 0 { end_match(mut w, 0, "Test run over") }

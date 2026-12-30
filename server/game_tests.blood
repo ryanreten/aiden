@@ -76,3 +76,101 @@ test "junk from a browser is ignored" {
     }
     assert w.players.len() == 1
 }
+
+/// Two people in squad mode against four bots, stood on the start tile, blimp already gone.
+priv fn squad_on_the_ground(mut w: World) {
+    w.now = 1000.0
+    joined(mut w, 1, "Aiden")
+    joined(mut w, 2, "Sis")
+    receive(mut w, 1, "[\"ready\",{\"ready\":true}]", "")
+    receive(mut w, 2, "[\"ready\",{\"ready\":true}]", "")
+    receive(mut w, 1, "[\"start\",{\"bots\":4,\"mode\":\"squad\"}]", "")
+    step_world(mut w, 5050.0)
+    w.bus.on = false
+    for i in 0..w.players.len() {
+        w.players[i].aboard = false
+        // bots far apart and out of the way, so only the test decides who gets hurt
+        w.players[i].pos = if w.players[i].bot { v3(40.0 + i.to_f64(), 0.0, 40.0) } else { v3(i.to_f64(), 0.0, 3.0) }
+    }
+    w.out.clear()
+}
+
+test "squad: humans are one team and cannot hurt each other" {
+    let w: World = new_world(11)
+    squad_on_the_ground(mut w)
+    assert w.players[0].team == 1
+    assert w.players[1].team == 1
+    assert w.players[2].team == 2
+    let friend: u64 = w.players[1].pid
+    let me: u64 = w.players[0].pid
+    apply_damage(mut w, friend, 50.0, me, false, false)
+    assert w.players[1].hp == 100.0
+}
+
+test "squad: knocked down, then revived by a teammate" {
+    let w: World = new_world(11)
+    squad_on_the_ground(mut w)
+    let sis: u64 = w.players[1].pid
+    let enemy: u64 = w.players[2].pid
+    apply_damage(mut w, sis, 500.0, enemy, false, false)
+    assert w.players[1].downed
+    assert w.players[1].alive
+    assert queued(w, "[\"downed\"")
+    receive(mut w, 1, "[\"interact\",{\"id\":\"rv:p2\",\"hold\":\"start\"}]", "")
+    assert w.players[1].revive_by == w.players[0].pid
+    for n in 0..90u64 {
+        w.now += 50.0
+        update_downed(mut w)
+    }
+    assert !w.players[1].downed
+    assert w.players[1].hp == REVIVE_HP
+}
+
+test "squad: the last one standing going down ends it for the whole team" {
+    let w: World = new_world(11)
+    squad_on_the_ground(mut w)
+    let a: u64 = w.players[0].pid
+    let b: u64 = w.players[1].pid
+    let enemy: u64 = w.players[2].pid
+    apply_damage(mut w, a, 500.0, enemy, false, false)
+    assert w.players[0].downed
+    apply_damage(mut w, b, 500.0, enemy, false, false)
+    assert !w.players[0].alive
+    assert !w.players[1].alive
+    // the four bots are one team, so they have won
+    assert w.phase == .Ended
+    assert queued(w, "\"team\":2")
+}
+
+test "a confetti popper bursts near a wall-free target" {
+    let w: World = new_world(11)
+    squad_on_the_ground(mut w)
+    w.players[2].pos = v3(0.0, 0.0, 12.0)
+    w.players[0].pos = v3(0.0, 0.0, 6.0)
+    w.players[1].pos = v3(30.0, 0.0, 30.0)
+    w.tiles.clear()
+    let me: u64 = w.players[0].pid
+    pop(mut w, me, v3(0.5, 1.0, 12.0), 55.0, "p1")
+    assert w.players[2].hp < 100.0
+    assert w.players[0].hp == 100.0
+}
+
+test "duos: a full bot match finishes with a winning team" {
+    let w: World = new_world(5)
+    w.now = 1000.0
+    joined(mut w, 1, "Aiden")
+    receive(mut w, 1, "[\"ready\",{\"ready\":true}]", "")
+    receive(mut w, 1, "[\"start\",{\"bots\":7,\"mode\":\"duos\",\"difficulty\":\"hard\"}]", "")
+    assert w.team_size == 2
+    step_world(mut w, 5000.0)
+    for n in 0..600u64 {
+        step_world(mut w, 1000.0)
+        if w.phase != .Playing { break }
+    }
+    assert w.phase != .Playing
+}
+
+test "named places are on the map" {
+    let w: World = new_world(9)
+    assert w.places.len() == 4
+}

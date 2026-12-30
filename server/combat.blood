@@ -142,12 +142,17 @@ pub fn fire(mut w: World, i: u64, slot: u64, origin: Option<V3>, dir: V3, pellet
     let heads: Vec<bool> = []
     let ends: Vec<str> = []
     let first_end: V3 = o
+    let caught: bool = false
     for n in 0..dirs.len() {
         let dd: V3 = dirs[n]
         let hit: Hit = trace_shot(w, o, dd, W_RANGE[weapon], shooter, rewind)
         let e: V3 = v3(o.x + dd.x * hit.t, o.y + dd.y * hit.t, o.z + dd.z * hit.t)
         if n == 0 { first_end = e }
         ends.push(jv3(e))
+        if weapon == W_POPPER || weapon == W_RIBBON {
+            caught = hit.kind != 0
+            continue
+        }
         if hit.kind == 0 || hit.kind == 1 { continue }
         let dmg: f64 = base
         let falloff: f64 = W_FALLOFF[weapon]
@@ -200,6 +205,11 @@ pub fn fire(mut w: World, i: u64, slot: u64, origin: Option<V3>, dir: V3, pellet
     if weapon == W_ARC { event.push(",\"ch\":[$chain_at]") }
     event.push("}")
     emit(mut w, "shot", event)
+    if weapon == W_RIBBON && caught { tug(mut w, i) }
+    if weapon == W_POPPER {
+        let back: V3 = v3(first_end.x - d.x * 0.2, first_end.y - d.y * 0.2, first_end.z - d.z * 0.2)
+        pop(mut w, shooter, back, base, by.clone())
+    }
     for k in 0..victims.len() {
         apply_damage(mut w, victims[k], amounts[k].round(), shooter, false, heads[k])
     }
@@ -219,6 +229,11 @@ pub fn apply_damage(mut w: World, victim: u64, amount: f64, by: u64, storm: bool
     if !w.players[i].alive || w.players[i].away || amount <= 0.0 || w.phase != .Playing { return }
     let amt: f64 = amount
     let attacker: Option<u64> = if by == 0 { .None } else { find_player(w, by) }
+    if !storm {
+        if attacker is .Some(a) {
+            if teammates(w, a, i) { return }
+        }
+    }
     if attacker is .Some(a) {
         if w.players[a].bot && !w.players[i].bot && !storm {
             let mult: f64 = bot_damage_mult(w.difficulty)
@@ -226,7 +241,7 @@ pub fn apply_damage(mut w: World, victim: u64, amount: f64, by: u64, storm: bool
         }
     }
     let sa: f64 = 0.0
-    if !storm {
+    if !storm && !w.players[i].downed {
         sa = minf(w.players[i].sh, amt)
         w.players[i].sh -= sa
     }
@@ -251,11 +266,15 @@ pub fn apply_damage(mut w: World, victim: u64, amount: f64, by: u64, storm: bool
     let vid: str = w.players[i].id.clone()
     emit(mut w, "dmg", "{\"to\":\"$vid\",\"by\":$by_id,\"amt\":${(sa + ha).round()},\"sa\":${sa.round()},\"ha\":${ha.round()},\"hp\":${w.players[i].hp.round()},\"sh\":${w.players[i].sh.round()},\"storm\":${jbool(storm)},\"p\":${jv3(v3(p.x, p.y + 2.0, p.z))},\"head\":${jbool(head)}$src}")
     if w.players[i].hp <= 0.0 {
-        eliminate(mut w, i, by, if storm { "storm" } else { weapon_of(w, by) })
+        if !w.players[i].downed && has_standing_mate(w, i) {
+            knock_down(mut w, i, by)
+        } else {
+            eliminate(mut w, i, by, if storm { "storm" } else { weapon_of(w, by) })
+        }
     }
 }
 
-priv fn weapon_of(w: World, pid: u64) -> str {
+pub fn weapon_of(w: World, pid: u64) -> str {
     if find_player(w, pid) is .Some(i) {
         let weapon: u64 = w.players[i].inv.slots[w.players[i].slot]
         if weapon != NO_WEAPON { return W_NAMES[weapon].clone() }
@@ -294,5 +313,9 @@ pub fn eliminate(mut w: World, i: u64, by_pid: u64, weapon: str) {
     emit(mut w, "elim", "{\"victim\":\"$vid\",\"by\":$by_id,\"w\":\"$weapon\",\"left\":$left,\"vname\":$vname,\"bname\":$bname,\"p\":${jv3(w.players[i].pos)}}")
     if w.phase == .Playing { drop_inventory(mut w, i) }
     w.players[i].inv = empty_inv()
+    w.players[i].downed = false
+    w.players[i].revive_by = 0
+    let team: u64 = w.players[i].team
+    wipe_team(mut w, team)
     check_end(mut w)
 }

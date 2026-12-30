@@ -20,21 +20,23 @@ pub const SKINS: [str; 5] = ["none", "banana-buddy", "night-reaper", "iron-guard
 pub const COLORS: [str; 8] = ["#ff4f81", "#3fa9f5", "#52d273", "#ffb627", "#a66cff", "#ff7a3d", "#2ed3c6", "#f5f5f5"]
 pub const MAT_NAMES: [str; 3] = ["wood", "stone", "metal"]
 
-// ---- weapons. Index order: pistol ar sg smg sniper gold arc
-pub const NO_WEAPON: u64 = 7
+// ---- weapons. Index order: pistol ar sg smg sniper gold arc popper ribbon
+pub const NO_WEAPON: u64 = 9
 pub const W_PISTOL: u64 = 0
 pub const W_GOLD: u64 = 5
 pub const W_ARC: u64 = 6
-pub const W_NAMES: [str; 7] = ["pistol", "ar", "sg", "smg", "sniper", "gold", "arc"]
-pub const W_DMG: [f64; 7] = [20.0, 18.0, 11.0, 11.0, 82.0, 45.0, 16.0]
-pub const W_RATE: [f64; 7] = [4.0, 6.0, 0.9090909090909091, 11.0, 0.9, 3.0, 9.0]
-pub const W_MAG: [u64; 7] = [12, 30, 5, 30, 5, 12, 40]
-pub const W_RELOAD: [f64; 7] = [1.3, 1.5, 2.0, 1.7, 2.6, 1.4, 2.4]
-pub const W_RANGE: [f64; 7] = [120.0, 150.0, 45.0, 70.0, 300.0, 200.0, 32.0]
-pub const W_PELLETS: [u64; 7] = [1, 1, 8, 1, 1, 1, 1]
-pub const W_RESERVE: [u64; 7] = [36, 30, 5, 60, 10, 24, 80]
-pub const W_FALLOFF: [f64; 7] = [0.0, 0.0, 8.0, 0.0, 0.0, 0.0, 0.0]
-pub const W_HEAD: [f64; 7] = [2.0, 2.0, 1.5, 2.0, 2.5, 2.0, 1.0]
+pub const W_POPPER: u64 = 7
+pub const W_RIBBON: u64 = 8
+pub const W_NAMES: [str; 9] = ["pistol", "ar", "sg", "smg", "sniper", "gold", "arc", "popper", "ribbon"]
+pub const W_DMG: [f64; 9] = [20.0, 18.0, 11.0, 11.0, 82.0, 45.0, 16.0, 55.0, 0.0]
+pub const W_RATE: [f64; 9] = [4.0, 6.0, 0.9090909090909091, 11.0, 0.9, 3.0, 9.0, 0.9090909090909091, 1.25]
+pub const W_MAG: [u64; 9] = [12, 30, 5, 30, 5, 12, 40, 3, 3]
+pub const W_RELOAD: [f64; 9] = [1.3, 1.5, 2.0, 1.7, 2.6, 1.4, 2.4, 2.4, 3.0]
+pub const W_RANGE: [f64; 9] = [120.0, 150.0, 45.0, 70.0, 300.0, 200.0, 32.0, 60.0, 30.0]
+pub const W_PELLETS: [u64; 9] = [1, 1, 8, 1, 1, 1, 1, 1, 1]
+pub const W_RESERVE: [u64; 9] = [36, 30, 5, 60, 10, 24, 80, 6, 9]
+pub const W_FALLOFF: [f64; 9] = [0.0, 0.0, 8.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+pub const W_HEAD: [f64; 9] = [2.0, 2.0, 1.5, 2.0, 2.5, 2.0, 1.0, 1.0, 1.0]
 pub const RARITY_DMG: [f64; 5] = [1.0, 1.08, 1.16, 1.25, 1.35]
 
 @derive(Copy, Eq)
@@ -59,18 +61,18 @@ pub struct Inv {
     slots: [u64; 4]
     mag: [u64; 4]
     rar: [u64; 4]
-    ammo: [u64; 7]
+    ammo: [u64; 9]
     mats: [u64; 3]
     heal: u64 = 0
     shield: u64 = 0
 }
 
 pub fn empty_inv() -> Inv {
-    Inv { slots: [7, 7, 7, 7], mag: [0, 0, 0, 0], rar: [0, 0, 0, 0], ammo: [0, 0, 0, 0, 0, 0, 0], mats: [0, 0, 0] }
+    Inv { slots: [9, 9, 9, 9], mag: [0, 0, 0, 0], rar: [0, 0, 0, 0], ammo: [0, 0, 0, 0, 0, 0, 0, 0, 0], mats: [0, 0, 0] }
 }
 
 pub fn fresh_inv() -> Inv {
-    Inv { slots: [0, 7, 7, 7], mag: [12, 0, 0, 0], rar: [0, 0, 0, 0], ammo: [36, 0, 0, 0, 0, 0, 0], mats: [100, 0, 0] }
+    Inv { slots: [0, 9, 9, 9], mag: [12, 0, 0, 0], rar: [0, 0, 0, 0], ammo: [36, 0, 0, 0, 0, 0, 0, 0, 0], mats: [100, 0, 0] }
 }
 
 /// A position sample used to rewind targets when a laggy player shoots.
@@ -147,6 +149,12 @@ pub struct Player {
     last_hit_at: f64 = 0.0
     hit_from: V3
     snap_n: u64 = 0
+    team: u64 = 0
+    downed: bool = false
+    downed_by: u64 = 0
+    revive_by: u64 = 0
+    revive_start: f64 = 0.0
+    boost_until: f64 = 0.0
     ai: BotAi
 }
 
@@ -227,6 +235,7 @@ pub struct World {
     tiles: Vec<Tile> = []
     dead: Vec<str> = []
     kinds: Map<str, str>
+    places: Map<str, str>
     builds: Vec<Build> = []
     loot: Vec<Loot> = []
     loot_counter: u64 = 0
@@ -247,13 +256,14 @@ pub struct World {
     lobby_last: f64 = 0.0
     last_storm_dmg: f64 = 0.0
     snaps: u64 = 0
+    team_size: u64 = 0
     snap_phase: Phase = .Lobby
     snap_storm_idx: u64 = 99
     out: Vec<Msg> = []
 }
 
 pub fn new_world(seed: u64) -> World {
-    let w: World = World { rng: Rng { s: seed }, kinds: Map.new(), supply: Crate {}, storm: Storm {}, bus: Bus {} }
+    let w: World = World { rng: Rng { s: seed }, kinds: Map.new(), places: Map.new(), supply: Crate {}, storm: Storm {}, bus: Bus {} }
     new_arena(mut w)
     w
 }

@@ -1,0 +1,140 @@
+/// Team play: who is on which side, being knocked down, and getting a teammate back up.
+namespace royale
+
+pub const REVIVE_MS: f64 = 4000.0
+pub const REVIVE_REACH: f64 = 2.5
+pub const REVIVE_HP: f64 = 30.0
+/// Bleed-out meter lost per tick (3 a second).
+const BLEED: f64 = 0.15
+
+pub fn mode_name(w: World) -> str {
+    if w.team_size == 2 { "duos" } else if w.team_size == 4 { "squad" } else if w.classic { "classic" } else { "arena" }
+}
+
+pub fn teammates(w: World, a: u64, b: u64) -> bool {
+    a != b && w.team_size > 0 && w.players[a].team == w.players[b].team
+}
+
+pub fn standing(p: Player) -> bool { p.in_match && p.alive && !p.downed }
+
+pub fn has_standing_mate(w: World, i: u64) -> bool {
+    for k in 0..w.players.len() {
+        if teammates(w, i, k) && standing(w.players[k]) { return true }
+    }
+    false
+}
+
+/// Humans fill teams first: in duos they pair up in order (a bot completes an odd one);
+/// in squad they are all one team and the bots make teams of four.
+pub fn assign_teams(mut w: World) {
+    let seat: u64 = 0
+    let bot: u64 = 0
+    for i in 0..w.players.len() {
+        w.players[i].team = 0
+        if w.team_size == 0 || !w.players[i].in_match || w.players[i].bot { continue }
+        w.players[i].team = if w.team_size == 4 { 1 } else { 1 + seat / 2 }
+        seat += 1
+    }
+    if w.team_size == 0 { return }
+    for i in 0..w.players.len() {
+        if !w.players[i].in_match || !w.players[i].bot { continue }
+        w.players[i].team = if w.team_size == 4 { 2 + bot / 4 } else { 1 + (seat + bot) / 2 }
+        bot += 1
+    }
+}
+
+pub fn knock_down(mut w: World, i: u64, by: u64) {
+    cancel_use(mut w, i)
+    w.players[i].downed = true
+    w.players[i].downed_by = by
+    w.players[i].revive_by = 0
+    w.players[i].hp = 100.0
+    w.players[i].sh = 0.0
+    w.players[i].reload_slot = 4
+    w.players[i].pick = false
+    let pid: u64 = w.players[i].pid
+    if w.supply.holder == pid {
+        w.supply.holder = 0
+        w.supply.hold_start = 0.0
+    }
+    let by_id: str = "null"
+    let weapon: str = "storm"
+    if by != 0 {
+        if find_player(w, by) is .Some(k) {
+            by_id = jstr(w.players[k].id)
+            weapon = weapon_of(w, by)
+        }
+    }
+    emit(mut w, "downed", "{\"id\":\"${w.players[i].id}\",\"by\":$by_id,\"w\":\"$weapon\"}")
+    check_end(mut w)
+}
+
+pub fn start_revive(mut w: World, target: u64, helper: u64) {
+    if !w.players[target].downed || w.players[target].revive_by != 0 || !teammates(w, target, helper) || !standing(w.players[helper]) { return }
+    if !close_enough(w, target, helper) { return }
+    cancel_use(mut w, helper)
+    w.players[target].revive_by = w.players[helper].pid
+    w.players[target].revive_start = w.now
+    emit(mut w, "reviveStart", "{\"id\":\"${w.players[target].id}\",\"by\":\"${w.players[helper].id}\",\"ms\":$REVIVE_MS}")
+}
+
+pub fn stop_revive(mut w: World, target: u64) {
+    if w.players[target].revive_by == 0 { return }
+    w.players[target].revive_by = 0
+    emit(mut w, "reviveStop", "{\"id\":\"${w.players[target].id}\"}")
+}
+
+priv fn close_enough(w: World, a: u64, b: u64) -> bool {
+    let p: V3 = w.players[a].pos
+    let q: V3 = w.players[b].pos
+    hyp(p.x - q.x, p.z - q.z) <= REVIVE_REACH && absf(p.y - q.y) <= 2.0
+}
+
+pub fn update_downed(mut w: World) {
+    loop (i: u64 = 0) {
+        if i >= w.players.len() || w.phase != .Playing { break () }
+        if !standing_down(w.players[i]) || w.players[i].away { continue(i + 1) }
+        let helper: u64 = w.players[i].revive_by
+        if helper != 0 {
+            let ok: bool = if find_player(w, helper) is .Some(h) {
+                standing(w.players[h]) && !w.players[h].away && close_enough(w, i, h)
+            } else {
+                false
+            }
+            if !ok {
+                stop_revive(mut w, i)
+            } else if w.now - w.players[i].revive_start >= REVIVE_MS {
+                w.players[i].downed = false
+                w.players[i].revive_by = 0
+                w.players[i].hp = REVIVE_HP
+                let by: str = if find_player(w, helper) is .Some(h) { jstr(w.players[h].id) } else { "null" }
+                emit(mut w, "revived", "{\"id\":\"${w.players[i].id}\",\"by\":$by,\"hp\":$REVIVE_HP}")
+            }
+        } else {
+            w.players[i].hp -= BLEED
+            if w.players[i].hp <= 0.0 {
+                let by: u64 = w.players[i].downed_by
+                eliminate(mut w, i, by, weapon_of(w, by))
+            }
+        }
+        continue(i + 1)
+    }
+}
+
+priv fn standing_down(p: Player) -> bool { p.in_match && p.alive && p.downed }
+
+/// Once nobody on a team is standing, the ones on the ground are out too.
+pub fn wipe_team(mut w: World, team: u64) {
+    if w.team_size == 0 { return }
+    for p in w.players {
+        if p.team == team && standing(p) { return }
+    }
+    loop (i: u64 = 0) {
+        if i >= w.players.len() { break () }
+        if standing_down(w.players[i]) && w.players[i].team == team {
+            let by: u64 = w.players[i].downed_by
+            eliminate(mut w, i, by, weapon_of(w, by))
+        }
+        continue(i + 1)
+    }
+}

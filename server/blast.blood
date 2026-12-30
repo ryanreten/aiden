@@ -1,0 +1,50 @@
+/// The Confetti Popper's splash and the Grapple Ribbon's tug.
+namespace royale
+
+pub const POP_R: f64 = 3.5
+
+priv fn blocked_between(w: World, from: V3, to: V3, shooter: u64) -> bool {
+    let dx: f64 = to.x - from.x
+    let dy: f64 = to.y - from.y
+    let dz: f64 = to.z - from.z
+    let dist: f64 = hyp3(dx, dy, dz)
+    if dist < 0.1 { return false }
+    let hit: Hit = trace_shot(w, from, v3(dx / dist, dy / dist, dz / dist), dist - 0.05, shooter, 0.0)
+    hit.kind == 1 || hit.kind == 2
+}
+
+/// A burst at `at` (just short of the surface it hit): hurts others in reach and in sight, and nearby builds.
+pub fn pop(mut w: World, shooter: u64, at: V3, base: f64, by: str) {
+    emit(mut w, "boom", "{\"p\":${jv3(at)},\"r\":$POP_R}")
+    let pids: Vec<u64> = []
+    let amounts: Vec<f64> = []
+    for p in w.players {
+        if !p.in_match || !p.alive || p.away || p.pid == shooter { continue }
+        let mid: V3 = v3(p.pos.x, p.pos.y + 1.0, p.pos.z)
+        let d: f64 = hyp3(mid.x - at.x, mid.y - at.y, mid.z - at.z)
+        if d > POP_R || blocked_between(w, at, mid, shooter) { continue }
+        pids.push(p.pid)
+        amounts.push(maxf(1.0, (base * (1.0 - 0.6 * d / POP_R)).round()))
+    }
+    let keys: Vec<str> = []
+    for b in w.builds {
+        let box: Box3 = b.bb
+        let cx: f64 = clampf(at.x, box.x0, box.x1)
+        let cy: f64 = clampf(at.y, box.y0, box.y1)
+        let cz: f64 = clampf(at.z, box.z0, box.z1)
+        if hyp3(cx - at.x, cy - at.y, cz - at.z) <= POP_R { keys.push(b.key.clone()) }
+    }
+    for key in keys {
+        if find_build(w, key.clone()) is .Some(bi) { damage_build(mut w, bi, base, by.clone(), at) }
+    }
+    for k in 0..pids.len() {
+        apply_damage(mut w, pids[k], amounts[k], shooter, false, false)
+    }
+}
+
+/// The ribbon caught something: allow the fast swing the browser is about to make.
+pub fn tug(mut w: World, i: u64) {
+    w.players[i].boost_until = w.now + 2500.0
+    w.players[i].mv_b += 20.0
+    w.players[i].mv_u += 20.0
+}

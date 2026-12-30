@@ -59,6 +59,7 @@ pub struct Tile {
     towers: Vec<Tower> = []
     chests: Vec<Chest> = []
     stairs: Vec<Stair> = []
+    place: str = ""
 }
 
 pub fn tile_key(gx: i64, gz: i64) -> str { "$gx,$gz" }

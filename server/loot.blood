@@ -2,10 +2,10 @@
 namespace royale
 
 const RARITY_W: [f64; 5] = [50.0, 28.0, 14.0, 6.0, 2.0]
-/// Weapons that lie around as loot: pistol ar sg smg sniper arc.
-const LOOT_WEAPONS: [u64; 6] = [0, 1, 2, 3, 4, 6]
-const LOOT_WEAPON_W: [f64; 6] = [12.0, 30.0, 25.0, 25.0, 12.0, 8.0]
-const AMMO_AMT: [u64; 7] = [12, 30, 6, 30, 5, 12, 40]
+/// Weapons that lie around as loot: pistol ar sg smg sniper arc popper ribbon.
+const LOOT_WEAPONS: [u64; 8] = [0, 1, 2, 3, 4, 6, 7, 8]
+const LOOT_WEAPON_W: [f64; 8] = [12.0, 30.0, 25.0, 25.0, 12.0, 8.0, 10.0, 10.0]
+const AMMO_AMT: [u64; 9] = [12, 30, 6, 30, 5, 12, 40, 3, 3]
 const LOOT_KINDS: [str; 4] = ["weapon", "ammo", "heal", "shield"]
 const USE_NAMES: [str; 3] = ["", "heal", "shield"]
 const USE_MS: [f64; 3] = [0.0, 5000.0, 4000.0]
@@ -42,9 +42,9 @@ priv fn roll_rarity(mut w: World, bias: u64) -> u64 {
 }
 
 priv fn roll_weapon(mut w: World, rar: u64) -> u64 {
-    let total: f64 = 112.0
+    let total: f64 = 132.0
     let r: f64 = w.rng.next() * total
-    for i in 0..6u64 {
+    for i in 0..8u64 {
         r -= LOOT_WEAPON_W[i]
         if r < 0.0 {
             return if LOOT_WEAPONS[i] == W_ARC && rar < 3 { 1 } else { LOOT_WEAPONS[i] }
@@ -85,8 +85,8 @@ priv fn roll_item(mut w: World, x: f64, z: f64, y: f64, bias: u64, kind: u64) ->
         return weapon_item(x, z, y, weapon, rar)
     }
     if k == 1 {
-        let r: f64 = w.rng.next() * 104.0
-        let weapon: u64 = if r < 12.0 { 0 } else if r < 42.0 { 1 } else if r < 67.0 { 2 } else if r < 92.0 { 3 } else { 4 }
+        let r: f64 = w.rng.next() * 116.0
+        let weapon: u64 = if r < 12.0 { 0 } else if r < 42.0 { 1 } else if r < 67.0 { 2 } else if r < 92.0 { 3 } else if r < 104.0 { 4 } else if r < 110.0 { 7 } else { 8 }
         return ammo_item(x, z, y, weapon, AMMO_AMT[weapon])
     }
     item_at(k, x, z, y)
@@ -146,9 +146,21 @@ pub fn tile_loot(mut w: World, ti: u64, announce: bool) {
             break
         }
     }
+    let named: bool = w.tiles[ti].place.len() > 0
+    if named {
+        for j in 0..3u64 {
+            for t in 0..40u64 {
+                let x: f64 = cx + w.rng.spread() * 9.0
+                let z: f64 = cz + w.rng.spread() * 9.0
+                if blocked_xz(w, x, z, 0.8, 0.0) || near_house(w, ti, x, z) { continue }
+                spots.push((x, z))
+                break
+            }
+        }
+    }
     for s in spots {
         let (x, z): (f64, f64) = s
-        let item: Loot = roll_item(mut w, x, z, 0.15, 0, 4)
+        let item: Loot = roll_item(mut w, x, z, 0.15, if named { 1 } else { 0 }, 4)
         if announce { spawn_loot(mut w, item, .None) } else { let _ = insert_loot(mut w, item) }
     }
 }
@@ -177,7 +189,7 @@ pub fn send_inv(mut w: World, i: u64) {
         mag.push("${inv.mag[k]}")
         rar.push("${inv.rar[k]}")
     }
-    let ammo: str = "{\"pistol\":${inv.ammo[0]},\"ar\":${inv.ammo[1]},\"sg\":${inv.ammo[2]},\"smg\":${inv.ammo[3]},\"sniper\":${inv.ammo[4]},\"gold\":${inv.ammo[5]},\"arc\":${inv.ammo[6]}}"
+    let ammo: str = "{\"pistol\":${inv.ammo[0]},\"ar\":${inv.ammo[1]},\"sg\":${inv.ammo[2]},\"smg\":${inv.ammo[3]},\"sniper\":${inv.ammo[4]},\"gold\":${inv.ammo[5]},\"arc\":${inv.ammo[6]},\"popper\":${inv.ammo[7]},\"ribbon\":${inv.ammo[8]}}"
     let slot: str = "-1"
     let left: f64 = 0.0
     if w.players[i].reload_slot < 4 {
@@ -336,7 +348,7 @@ pub fn drop_inventory(mut w: World, i: u64) {
     }
     let best: u64 = 0
     let most: u64 = 0
-    for k in 0..5u64 {
+    for k in 0..9u64 {
         if inv.ammo[k] > most {
             most = inv.ammo[k]
             best = k
@@ -362,7 +374,7 @@ pub fn cancel_use(mut w: World, i: u64) {
 
 /// kind: 1 medkit, 2 shield drink.
 pub fn start_use(mut w: World, i: u64, kind: u64) {
-    if !w.players[i].in_match || !w.players[i].alive || w.phase != .Playing || w.players[i].aboard { return }
+    if !w.players[i].in_match || !w.players[i].alive || w.players[i].downed || w.phase != .Playing || w.players[i].aboard { return }
     if w.players[i].use_kind == kind { return }
     cancel_use(mut w, i)
     let held: u64 = if kind == 1 { w.players[i].inv.heal } else { w.players[i].inv.shield }
