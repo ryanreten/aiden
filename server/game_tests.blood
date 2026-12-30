@@ -174,3 +174,44 @@ test "named places are on the map" {
     let w: World = new_world(9)
     assert w.places.len() == 4
 }
+
+priv fn hold(mut w: World, i: u64, weapon: u64) {
+    w.players[i].inv.slots[1] = weapon
+    w.players[i].inv.mag[1] = W_MAG[weapon]
+    w.players[i].slot = 1
+}
+
+test "a popper fired at the ground bursts there" {
+    let w: World = new_world(11)
+    squad_on_the_ground(mut w)
+    hold(mut w, 0, W_POPPER)
+    for t in 0..w.tiles.len() {
+        w.tiles[t].solids.clear()
+    }
+    w.players[0].pos = v3(0.0, 0.0, 6.0)
+    w.players[2].pos = v3(0.0, 0.0, 12.0)
+    // from eye height down to the floor at the enemy's feet, six metres ahead
+    receive(mut w, 1, "[\"shoot\",{\"slot\":1,\"d\":[0.0,-0.235,0.972]}]", "")
+    assert queued(w, "[\"boom\"")
+    assert w.players[2].hp < 100.0
+}
+
+test "a ribbon hooked into the ground allows the swing" {
+    let w: World = new_world(11)
+    squad_on_the_ground(mut w)
+    hold(mut w, 0, W_RIBBON)
+    for t in 0..w.tiles.len() {
+        w.tiles[t].solids.clear()
+    }
+    w.players[0].pos = v3(0.0, 0.0, 3.0)
+    receive(mut w, 1, "[\"shoot\",{\"slot\":1,\"d\":[0.0,-0.3,0.954]}]", "")
+    assert w.players[0].boost_until > w.now
+    // the browser now pulls at 18 m/s; the server must go along with it
+    let z: f64 = 3.0
+    for n in 0..20u64 {
+        w.now += 50.0
+        z += 0.9
+        receive(mut w, 1, "[\"move\",{\"p\":[0.0,0.0,$z],\"yaw\":0,\"pitch\":0,\"anim\":1,\"slot\":1}]", "")
+    }
+    assert absf(w.players[0].pos.z - z) < 0.01
+}

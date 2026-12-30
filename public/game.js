@@ -5,6 +5,7 @@ import * as V from './visuals.js';
 import { HEROES } from './heroes.js';
 import { LIGHT, CAMFADE } from './toy.js';
 import { actx, sfx, setSfxVolume } from './sfx.js';
+import { makeLandmark, makeDownedMarker, makeRibbon } from './party.js';
 // Playable roster = the six original heroes (each has 2 colour variants)
 const HERO_KEYS = HEROES.map(h => h.key);
 const HERO_NAME = Object.fromEntries(HEROES.map(h => [h.key, h.name]));
@@ -22,6 +23,8 @@ const WEAPON_INFO = {
   ar:   { name: 'Assault Rifle', rate: 6,       mag: 30, pellets: 1, spread: 0.012, auto: true,  tracer: 0xfff3a0, range: 150 },
   sg:   { name: 'Shotgun',       rate: 1 / 1.1, mag: 5,  pellets: 8, spread: 0.065, auto: false, tracer: 0xffb36b, range: 45 },
   gold: { name: 'Gold Blaster',  rate: 3,       mag: 12, pellets: 1, spread: 0,     auto: true,  tracer: 0xffd84a, range: 200 },
+  popper: { name: 'Confetti Popper', rate: 1 / 1.1, mag: 3, pellets: 1, spread: 0.008, auto: false, tracer: 0xff8fc0, range: 60 },
+  ribbon: { name: 'Grapple Ribbon',  rate: 1 / 0.8, mag: 3, pellets: 1, spread: 0,     auto: false, tracer: 0xff5aa8, range: 30 },
   arc:  { name: 'Arc Blaster',   rate: 9,       mag: 40, pellets: 1, spread: 0.006, auto: true,  tracer: 0x7df9ff, range: 32 },
 };
 const MOVE = { walk: 6.0, sprint: 8.5, glide: 10, gravity: 22, jump: 8, padV: 20, glideTime: 3, glideFall: -2.6,
@@ -99,10 +102,11 @@ const S = {
   dmgEls: [], bars: {}, shake: 0, shakeT: 0, sprintK: 0, sprintDust: 0, sprinting: false,
   mode: loadMode(), matchMode: 'arena', equipUntil: 0, bloomKick: 0, lastFireAt: 0, stillT: 0, curSpread: 0.012, fsa: false,
   reloadTrack: null, editTarget: null,
+  myTeam: 0, revive: null, revives: new Map(), grapple: null, ribbons: new Map(), visited: new Set(), landmarks: new Map(), downK: 0,
 };
 
 function loadMode() {
-  try { const m = localStorage.getItem('abr-mode'); if (m === 'arena' || m === 'classic') return m; } catch (e) { /* storage unavailable */ }
+  try { const m = localStorage.getItem('abr-mode'); if (['arena', 'classic', 'duos', 'squad'].includes(m)) return m; } catch (e) { /* storage unavailable */ }
   return 'classic';
 }
 
@@ -274,7 +278,7 @@ function tryEnterGame() {
   if (w.drop) onDrop(w.drop);
   buildLobbyStage();
   const enter = () => {
-    try { for (const k of ['pistol', 'ar', 'sg', 'smg', 'sniper', 'gold', 'arc']) V.weaponIcon(k); } catch (e) { /* icons are optional */ } // toyT3: render the hotbar icons once, under the loading screen
+    try { for (const k of ['pistol', 'ar', 'sg', 'smg', 'sniper', 'gold', 'arc', 'popper', 'ribbon']) V.weaponIcon(k); } catch (e) { /* icons are optional */ } // toyT3: render the hotbar icons once, under the loading screen
     $('loading').classList.add('hidden');
     ensureBusMesh(); // style6 N1: a player who reloaded the page while riding the blimp
     musicUi(); if (MUSIC.on) musicLoad(); // the theme is fetched only now, after the loading screen
@@ -435,6 +439,8 @@ function addFeed(parts, mine) {
 }
 // tiny inline SVG weapon glyphs for the kill feed (24x12 viewBox, drawn in currentColor)
 const GLYPHS = {
+  popper: '<path d="M2 8l3-5 11 1 6-3v10l-6-3-8 0-1 4H4z"/>',
+  ribbon: '<circle cx="8" cy="5" r="4"/><path d="M11 4h9l2-2v3l-2 3v-3h-9z"/><path d="M5 8h4l-1 4H5z"/>',
   pistol: '<path d="M3 3h13v3h-6l-1 5H6l1-5H3z"/><rect x="16" y="3.5" width="3" height="1.6"/>',
   smg: '<path d="M2 3h15v3h-5v1h-2v5H8V7H6l-1 4H3l1-4H2z"/><rect x="17" y="4" width="5" height="1.6"/>',
   ar: '<path d="M1 4h5l2-1h9v2h2v-1h4v2h-4v1h-6v1h-2v3H9V8H6l-1 3H3l1-3H1z"/>',
@@ -694,6 +700,8 @@ if (modeEl) {
   [
     { id: 'classic', label: 'Classic BR', sub: 'Solid island & the Gloom' },
     { id: 'arena', label: 'Tile Arena', sub: 'Collapsing floor' },
+    { id: 'duos', label: 'Duos', sub: 'Teams of 2, revive your mate' },
+    { id: 'squad', label: 'Squad', sub: 'Family vs bot teams of 4' },
   ].forEach(md => {
     const d = document.createElement('div');
     d.className = 'c'; d.dataset.mode = md.id;
@@ -1105,7 +1113,7 @@ function clearMatchObjects() {
   toggleBigMap(false, true); // styleS3: the full-screen map never survives a match change
 }
 // ------------------------------------------------------------------ ground loot
-const LOOT_NAMES = { pistol: 'Starter Pistol', ar: 'Assault Rifle', sg: 'Shotgun', smg: 'Rapid SMG', sniper: 'Long Shot', gold: 'Gold Blaster', arc: 'Arc Blaster' };
+const LOOT_NAMES = { popper: 'Confetti Popper', ribbon: 'Grapple Ribbon', pistol: 'Starter Pistol', ar: 'Assault Rifle', sg: 'Shotgun', smg: 'Rapid SMG', sniper: 'Long Shot', gold: 'Gold Blaster', arc: 'Arc Blaster' };
 const weaponName = (k) => (WEAPON_INFO[k] && WEAPON_INFO[k].name) || LOOT_NAMES[k] || 'Weapon';
 function lootLabel(it) {
   if (it.k === 'weapon') return `${rarOf(it.rar).name} ${weaponName(it.w)}`;
@@ -1372,6 +1380,10 @@ function addTile(T) {
   const p = pendingSched.get(T.k);
   if (p) { if (p.warnAt) t.warnAt = p.warnAt; if (p.dropAt) t.dropAt = p.dropAt; pendingSched.delete(T.k); }
   S.tiles.set(T.k, t);
+  if (T.place && !S.landmarks.has(T.place)) { // one landmark per named place, on the first of its tiles
+    const mesh = makeLandmark(T.place);
+    if (mesh) { mesh.position.set(T.gx * TILE, 0, T.gz * TILE); scene.add(mesh); S.landmarks.set(T.place, { mesh, k: T.k }); }
+  }
   if (S.world) {
     if (S.world.addTile) S.world.addTile(T);
     registerTileContent(t);
@@ -1391,6 +1403,7 @@ function removeTile(k) {
     S.chests.delete(id);
   }
   S.tiles.delete(k);
+  for (const [name, L] of S.landmarks) if (L.k === k) { L.mesh.removeFromParent(); S.landmarks.delete(name); }
   if (S.weak && S.weak.id && !S.harvest.has(S.weak.id)) S.weak = null;
   if (S.world && S.world.removeTile) S.world.removeTile(k);
 }
@@ -1441,9 +1454,15 @@ function updateTiles(now) {
     t.state = t.dropAt && n >= t.dropAt ? 'drop' : (t.warnAt && n >= t.warnAt) ? 'warn' : n < t.appearAt + RISE_MS ? 'rising' : 'solid';
     if (t.state === 'warn' || t.state === 'drop') tileFx(t, now);
   }
+  for (const L of S.landmarks.values()) { // the landmark goes down with its tile
+    const t = S.tiles.get(L.k), f = t && t.dropAt ? Math.max(0, n - t.dropAt) / 1000 : 0;
+    L.mesh.position.y = -9 * f * f;
+  }
   const me = S.me;
   if (me.inMatch && me.alive && S.phase === 'PLAYING' && !me.aboard && !me.sky && me.pos.y > -1) {
     const t = tileAt(me.pos.x, me.pos.z);
+    const place = t && t.T && t.T.place;
+    if (place && me.onGround && !S.visited.has(place)) { S.visited.add(place); showBanner(place, 'You found a party spot', 2600); sfx.chime(); }
     if (t && t.state === 'warn' && now - (S.lastWarn || 0) > 2200) {
       S.lastWarn = now;
       showToast('This tile is collapsing! Move!');
@@ -1702,7 +1721,7 @@ function fxImpact(point, dir, obj, sparkColor, sparkN) {
   else V.fx.sparks(point, sparkColor, sparkN);
 }
 function remoteImpact(o, e, wk) {
-  if (wk === 'arc') return;
+  if (wk === 'arc' || wk === 'popper' || wk === 'ribbon') return;
   if (e.distanceToSquared(camera.position) > 90 * 90) return;
   _iD.copy(e).sub(o);
   const dist = _iD.length();
@@ -1949,6 +1968,7 @@ socket.on('matchStart', (m) => {
   S.t0Local = performance.now() + (m.t0 - m.now);
   S.countdownBeep = -1;
   clearMatchObjects();
+  clearParty();
   S.botInfo.clear();
   if (Array.isArray(m.bots)) for (const b of m.bots) S.botInfo.set(b.id, b);
   setLoot(m.loot);
@@ -2022,10 +2042,12 @@ socket.on('snap', (m) => {
   if (S.view !== 'match') return; // stale snapshot after returning to the lobby
   const st = netSample(m, now); // server time of this snapshot; also feeds the interpolation clock (jitter-proof remote players)
   for (const row of m.pl) {
-    const [id, x, y, z, yaw, pitch, anim, slot, hp, sh, alive, crown, pick, aboard, wk] = row;
+    const [id, x, y, z, yaw, pitch, anim, slot, hp, sh, alive, crown, pick, aboard, wk, downed, team] = row;
     const P = ensurePlayer(id);
     P.hp = hp; P.sh = sh; P.crown = !!crown; P.slot = slot; P.pick = !!pick;
     P.wk = (typeof wk === 'string' && wk) ? wk : 'ar';
+    P.downed = !!downed && !!alive; P.team = team | 0;
+    if (id === S.id) { S.myTeam = P.team; setSelfDowned(P.downed); }
     const wasAlive = P.alive;
     P.alive = !!alive;
     if (id === S.id) {
@@ -2058,7 +2080,7 @@ socket.on('inv', (m) => {
   } else S.reloadTrack = null;
 });
 // Ammo and reload respond at the click, not a round trip later. Magazine sizes are WEAPON_INFO's, reload times (s) mirror server.js WEAPONS.
-const RELOAD_S = { pistol: 1.3, ar: 1.5, sg: 2.0, gold: 1.4, arc: 2.4, smg: 1.7, sniper: 2.6 };
+const RELOAD_S = { popper: 2.4, ribbon: 3, pistol: 1.3, ar: 1.5, sg: 2.0, gold: 1.4, arc: 2.4, smg: 1.7, sniper: 2.6 };
 const PEND = []; // shots the server's inventory cannot have counted yet
 function predictInv(m) {
   const now = performance.now(), cut = now - (S.rtt || 0) * 0.85;
@@ -2176,9 +2198,11 @@ socket.on('shot', (m) => {
     V.fx.lightning(pts);
     if (m.ch && m.ch.length) V.fx.zapSparks(pts[2]);
     if (Math.random() < 0.33) V.fx.zapSparks(pts[1]);
+  } else if (m.w === 'ribbon') {
+    addRibbon(m.by, new THREE.Vector3().fromArray(m.e), performance.now() + Math.min(2000, o.distanceTo(_c.fromArray(m.e)) / 18 * 1000 + 250));
   } else for (const e of ends) {
     const ev = _c.fromArray(e);
-    V.fx.tracer(o, ev, W.tracer);
+    V.fx.tracer(o, ev, W.tracer, m.w === 'popper' ? 0.11 : 0.035);
     remoteImpact(o, ev, m.w);
   }
   const dist = o.distanceTo(camera.position);
@@ -2326,7 +2350,8 @@ socket.on('end', (m) => {
   clearBus();
   const winner = m.winner ? S.players.get(m.winner) : null;
   if (winner) { winner.crown = true; V.fx.confetti(_a.copy(winner.cur.pos).add(_b.set(0, 2, 0)), 260); }
-  if (m.winner === S.id) { sfx.victory(); S.me.crown = true; } else if (S.me.inMatch) sfx.sting(); // full fanfare for the winner, a short sting for everybody else
+  clearParty(true);
+  if (m.winner === S.id || (m.team && m.team === S.myTeam)) { sfx.victory(); if (m.winner === S.id) S.me.crown = true; } else if (S.me.inMatch) sfx.sting(); // full fanfare for the winner, a short sting for everybody else
   setTimeout(() => {
     if (!S.endInfo) return;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -2423,10 +2448,12 @@ function renderEnd() {
     et.textContent = '';
     if (winner) { const cr = document.createElement('i'); cr.className = 'crown'; et.appendChild(cr); }
     const tt = document.createElement('span'); tt.className = 'ttl';
-    tt.textContent = winner ? (mine ? 'Birthday Champion!' : `${winner.name} takes the crown!`) : (m.solo ? 'Test complete' : 'No winner');
+    const teamNames = m.team && Array.isArray(m.names) && m.names.length ? m.names.join(' + ') : '';
+    if (teamNames) et.dataset.win = m.team === S.myTeam ? '1' : '0';
+    tt.textContent = teamNames ? 'Team victory!' : winner ? (mine ? 'Birthday Champion!' : `${winner.name} takes the crown!`) : (m.solo ? 'Test complete' : 'No winner');
     et.appendChild(tt);
   }
-  $('endReason').textContent = m.reason || (winner ? 'Wearing the Birthday Crown' : '');
+  $('endReason').textContent = m.team && Array.isArray(m.names) && m.names.length ? m.names.join(' + ') : m.reason || (winner ? 'Wearing the Birthday Crown' : '');
   const pod = $('podium');
   pod.textContent = '';
   const order = [m.stats[1], m.stats[0], m.stats[2]];
@@ -2569,7 +2596,7 @@ function onLocalDeath(m) {
     S.spectating = m.by && m.by !== S.id ? m.by : nextSpectate(0);
   }
 }
-function aliveOthers() { return [...S.players.values()].filter(p => p.id !== S.id && p.alive).map(p => p.id); }
+function aliveOthers() { return [...S.players.values()].filter(p => p.id !== S.id && p.alive).sort((a, b) => isMate(b) - isMate(a)).map(p => p.id); }
 function nextSpectate(step) {
   const ids = aliveOthers();
   if (!ids.length) return null;
@@ -2680,6 +2707,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'KeyR') { cancelUse(); endEmote(); predictReload(); socket.emit('reload', {}); }
   else if (k === 'KeyE') startInteract();
 });
+const DOWN_BLOCKED = new Set(['Space', 'KeyE', 'KeyR', 'KeyQ', 'KeyV', 'KeyF', 'KeyC', 'KeyG', 'KeyX', 'KeyB', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6']);
 
 // ------------------------------------------------------------------ consumables, emote, damage arcs, storm warning
 function cancelUse() {
@@ -2689,7 +2717,7 @@ function cancelUse() {
 }
 function useItem(kind) {
   const me = S.me;
-  if (!S.inv || !me.alive || me.aboard || S.phase !== 'PLAYING') return;
+  if (!S.inv || !me.alive || me.downed || me.aboard || S.phase !== 'PLAYING') return;
   const name = kind === 'heal' ? 'Patch Pack' : 'Fizz Can';
   if (S.using) {
     const same = S.using.kind === kind;
@@ -2972,7 +3000,7 @@ function editableAtCrosshair() {
 }
 function editBuildAtCrosshair() { // the G key
   if (S.edit) { confirmEdit(); return; }
-  if (!S.me.alive || S.me.aboard || S.me.sky || S.phase !== 'PLAYING') return;
+  if (!S.me.alive || S.me.downed || S.me.aboard || S.me.sky || S.phase !== 'PLAYING') return;
   const rec = editableAtCrosshair();
   if (!rec) { showToast('Aim at your own wall or floor to edit it'); return; }
   if (rec.by && rec.by !== S.id) { showToast('You can only edit your own builds'); sfx.empty(); return; }
@@ -3008,7 +3036,7 @@ S.editApi = { pick: editPickTile, setCut: setEditCut, confirm: confirmEdit, canc
 function trySwing(now, myRig) {
   const want = S.swingQueued || S.mouseDown;
   S.swingQueued = false;
-  if (!want || !S.pick || !S.me.alive || S.phase !== 'PLAYING' || S.me.sky || S.me.aboard) return;
+  if (!want || !S.pick || !S.me.alive || S.me.downed || S.phase !== 'PLAYING' || S.me.sky || S.me.aboard) return;
   if (now - S.lastSwing < SWING_MS) return;
   S.lastSwing = now;
   S.chopUntil = now + 400;
@@ -3067,7 +3095,9 @@ function nearDrop() {
   return d && d.state === 'landed' && Math.hypot(S.me.pos.x - d.x, S.me.pos.y - (d.y || 0), S.me.pos.z - d.z) <= 2.3;
 }
 function startInteract() {
-  // priority: cake hold > chest > ground loot
+  // priority: revive a teammate > cake hold > chest > ground loot
+  const mate = nearDownedMate();
+  if (mate) { S.revive = { id: mate.id }; socket.emit('interact', { id: 'rv:' + mate.id, hold: 'start' }); return; }
   if (nearDrop()) { S.holdE = { start: performance.now() }; socket.emit('interact', { id: 'drop', hold: 'start' }); return; }
   const c = nearestChest();
   if (c) { socket.emit('interact', { id: c }); return; }
@@ -3076,6 +3106,7 @@ function startInteract() {
   if (it && now - (S.lastPickup || 0) > 150) { S.lastPickup = now; socket.emit('pickup', { id: it.id }); }
 }
 function releaseHold() {
+  endRevive();
   if (!S.holdE) return;
   socket.emit('interact', { id: 'drop', hold: 'end' });
   S.holdE = null;
@@ -3184,7 +3215,7 @@ function buildReason(t) {
 }
 const REASON_TEXT = { reach: 'too far away', unsupported: 'stand higher first', tile: 'needs an arena tile', occupied: 'already built', overlap: 'something is in the way' };
 function placeBuild() {
-  if (S.me.aboard) return;
+  if (S.me.aboard || S.me.downed) return;
   const t = buildTarget();
   const why = buildReason(t);
   if (why === null) {
@@ -3260,7 +3291,7 @@ function updateGhost() {
 // ADS needs a gun in hand: alive, in the match, not aboard / skydiving, not building, no pickaxe.
 function isAds() {
   const me = S.me;
-  if (!S.adsHeld || !me.alive || !me.inMatch || me.aboard || me.sky || S.phase !== 'PLAYING' || S.buildMode || S.pick || !S.inv) return false;
+  if (me.downed || !S.adsHeld || !me.alive || !me.inMatch || me.aboard || me.sky || S.phase !== 'PLAYING' || S.buildMode || S.pick || !S.inv) return false;
   return !!S.inv.slots[S.slot];
 }
 function adsWeapon() { return S.inv && S.inv.slots ? S.inv.slots[S.slot] : null; }
@@ -3283,10 +3314,11 @@ function stepLocal(dt) {
   const str = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
   const sy = Math.sin(me.yaw), cy = Math.cos(me.yaw);
   const gliding = me.glideT > 0 && !me.onGround && me.vel.y <= 0;
+  const down = !!me.downed;
   const adsMul = !gliding && !me.sky && isAds() ? 0.65 : 1;
   const useMul = S.using && !me.sky ? 0.5 : 1; // medkit / shield potion in progress: half speed, no sprint
   if (S.emote && (performance.now() > S.emote.until || !me.onGround || me.sky || fwd !== 0 || str !== 0 || k.Space)) S.emote = null;
-  const speed = (gliding ? MOVE.glide : (k.ShiftLeft || k.ShiftRight) && fwd > 0 && !S.using ? MOVE.sprint : MOVE.walk) * adsMul * useMul;
+  const speed = down ? DOWN_SPEED : (gliding ? MOVE.glide : (k.ShiftLeft || k.ShiftRight) && fwd > 0 && !S.using ? MOVE.sprint : MOVE.walk) * adsMul * useMul;
   // forward = (-sin, -cos), right = (cos, -sin)
   let wx = -sy * fwd + cy * str, wz = -cy * fwd - sy * str;
   const wl = Math.hypot(wx, wz);
@@ -3315,11 +3347,13 @@ function stepLocal(dt) {
       const a = Math.min(1, dt * (gliding ? 5 : 3));
       me.vel.x += (wx - me.vel.x) * a; me.vel.z += (wz - me.vel.z) * a;
     }
-    if (k.Space && me.onGround) { me.vel.y = MOVE.jump; me.onGround = false; }
+    if (k.Space && me.onGround && !down) { me.vel.y = MOVE.jump; me.onGround = false; }
     me.vel.y -= MOVE.gravity * dt;
     if (gliding && me.vel.y < MOVE.glideFall) me.vel.y = MOVE.glideFall;
     if (me.glideT > 0 && !me.onGround && me.vel.y <= 0) me.glideT -= dt;
   }
+
+  if (S.grapple) stepGrapple(me, dt);
 
   // sub-stepped, swept collision: no sub-step moves more than 0.3 m on any axis (fall/glide/dive up to ~80 m/s, sprint into thin walls)
   const boxes = nearBoxes(me, dt);
@@ -3330,7 +3364,7 @@ function stepLocal(dt) {
 
   // sprint state (FOV kick + footstep dust)
   { // r5 g2: sprint ends only after the conditions failed for 0.15 s (a corner slip / step-down / one-frame ground flip used to flick the FOV kick off and on again)
-    const sprintKeys = (k.ShiftLeft || k.ShiftRight) && fwd > 0 && !S.using && !me.sky && !gliding;
+    const sprintKeys = (k.ShiftLeft || k.ShiftRight) && fwd > 0 && !S.using && !me.sky && !gliding && !down;
     if (sprintKeys && me.onGround && Math.hypot(me.vel.x, me.vel.z) > MOVE.walk * 1.1) { S.sprinting = true; S.sprintGrace = 0.15; }
     else { S.sprintGrace = sprintKeys ? Math.max(0, (S.sprintGrace || 0) - dt) : 0; if (S.sprintGrace <= 0) S.sprinting = false; }
   }
@@ -3608,6 +3642,7 @@ function updateRemotes(now, dt) {
       cur.yaw = a.yaw; cur.pitch = a.pitch;
     }
     cur.anim = V.ANIMS[a.anim] || 'aim';
+    if (P.downed) cur.anim = c && Math.hypot(c.x - a.x, c.z - a.z) > 0.02 ? 'run' : 'idle';
     if (cur.anim === 'chop' && P.rig.swing <= 0) P.rig.swing = 1; // show remote pickaxe swings too
     if (AIR_ANIMS.has(cur.anim)) P.airT = (P.airT || 0) + dt;
     else { if ((P.airT || 0) > 0.35) onLanded(P.rig, cur.pos, P.char, P.airT > 1.2); P.airT = 0; }
@@ -3616,12 +3651,15 @@ function updateRemotes(now, dt) {
     P.rig.root.visible = true;
     P.rig.root.position.copy(cur.pos);
     P.hitbox.visible = P.alive;
-    P.hitbox.position.set(cur.pos.x, cur.pos.y + 0.925, cur.pos.z);
+    P.hitbox.scale.y = P.downed ? 0.5 : 1;
+    P.hitbox.position.set(cur.pos.x, cur.pos.y + (P.downed ? 0.46 : 0.925), cur.pos.z);
+    if (isMate(P)) P.hitbox.visible = false; // shots and aim pass through teammates (the server ignores friendly fire)
     const anim = S.phase === 'ENDED' && S.endInfo && S.endInfo.winner === P.id ? 'cheer' : cur.anim;
     V.animateCharacter(P.rig, {
       anim, yaw: cur.yaw, pitch: cur.pitch, alive: P.alive, crown: P.crown,
-      weapon: anim === 'cheer' ? null : (P.pick ? 'pick' : (P.wk || 'ar')), // dancing / cheering players put the weapon away
+      weapon: anim === 'cheer' || P.downed ? null : (P.pick ? 'pick' : (P.wk || 'ar')), // dancing / cheering players put the weapon away
     }, dt);
+    poseDowned(P.rig, P.downed);
   }
 }
 
@@ -3768,7 +3806,8 @@ function updateCamera(dt) {
   const yaw = camState.yaw, pitch = camState.pitch;
   const dir = _a.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   const right = _b.set(Math.cos(yaw), 0, -Math.sin(yaw));
-  const pivot = _c.copy(t.pos); pivot.y += CAM.height - (t.self && !t.orbit ? S.skyK * 0.6 : 0); // clientB4: the pivot sinks a little with dive speed so the diver stays in frame
+  S.downK += ((t.self && S.me.downed ? 1 : 0) - S.downK) * Math.min(1, dt * 6);
+  const pivot = _c.copy(t.pos); pivot.y += CAM.height - S.downK * 0.75 - (t.self && !t.orbit ? S.skyK * 0.6 : 0); // clientB4: the pivot sinks a little with dive speed so the diver stays in frame
   if (t.self && !t.orbit) {
     // smoothed (critically damped) vertical follow during sky states and until it has settled after landing
     const tgtY = pivot.y;
@@ -3930,7 +3969,7 @@ function computeSpread(now) {
   const moving = (S.keys.KeyW || S.keys.KeyS || S.keys.KeyA || S.keys.KeyD || S.keys.ArrowUp || S.keys.ArrowDown || S.keys.ArrowLeft || S.keys.ArrowRight || !S.me.onGround);
   const fsa = !!(ads && !moving && S.stillT >= 0.32 && now - S.lastFireAt >= 360 && wk !== 'sg');
   let sp = W.spread * (ads ? 0.35 : 1);
-  if (fsa) sp = 0;
+  if (fsa || wk === 'ribbon') sp = 0;
   else {
     if (moving && wk !== 'sniper') sp += W.spread * 0.45 + 0.005;
     sp += Math.min(0.045, (S.bloomKick || 0) * (ads ? 0.55 : 1));
@@ -3940,7 +3979,7 @@ function computeSpread(now) {
   return sp;
 }
 function tryFire(now, myRig) {
-  if (!S.me.alive || S.me.aboard || S.phase !== 'PLAYING' || S.buildMode || S.pick || !S.inv) return;
+  if (!S.me.alive || S.me.downed || S.me.aboard || S.phase !== 'PLAYING' || S.buildMode || S.pick || !S.inv) return;
   const wk = S.inv.slots[S.slot];
   if (!wk) return;
   const W = WEAPON_INFO[wk];
@@ -3956,6 +3995,13 @@ function tryFire(now, myRig) {
     if (S.inv.ammo[wk] > 0) { predictReload(); socket.emit('reload', {}); } else showToast('Out of ammo! Find a chest.');
     return;
   }
+  let anchor = null;
+  if (wk === 'ribbon') { // only spend a charge when there is something to hook on to (not a player, not thin air)
+    const d = S.aimPoint.clone().sub(V.getMuzzle(myRig, new THREE.Vector3())).normalize();
+    const res = traceLocal(V.getMuzzle(myRig, new THREE.Vector3()), d, W.range);
+    if (res.hit && res.hit.parent !== hitboxGroup) anchor = res.point.clone();
+    if (!anchor || S.me.sky) { S.lastShot[S.slot] = now; sfx.empty(); showToast('Nothing in reach to grab (30 m)'); return; }
+  }
   S.lastShot[S.slot] = now;
   cancelUse(); endEmote();
   S.inv.mag[S.slot]--;
@@ -3969,7 +4015,7 @@ function tryFire(now, myRig) {
   const spread = computeSpread(now);
   for (let i = 0; i < W.pellets; i++) dirs.push(spreadDir(base, spread, new THREE.Vector3()));
   S.lastFireAt = now;
-  S.bloomKick = Math.min(0.05, (S.bloomKick || 0) + (wk === 'smg' ? 0.006 : wk === 'sg' ? 0.016 : wk === 'arc' ? 0.003 : wk === 'sniper' ? 0.012 : 0.009));
+  S.bloomKick = Math.min(0.05, (S.bloomKick || 0) + (wk === 'smg' ? 0.006 : wk === 'sg' ? 0.016 : wk === 'arc' ? 0.003 : wk === 'sniper' || wk === 'popper' ? 0.012 : 0.009));
   computeSpread(now);
   let onTarget = false;
   for (const d of dirs) {
@@ -3978,8 +4024,8 @@ function tryFire(now, myRig) {
     if (wk === 'arc') {
       V.fx.lightning([muzzle.clone(), res.point.clone()]);
       if (Math.random() < 0.34) V.fx.zapSparks(res.point.clone());
-    } else V.fx.tracer(muzzle, res.point, W.tracer, wk === 'gold' ? 0.05 : 0.035);
-    if (res.hit && wk !== 'arc') fxImpact(res.point, d, res.hit, wk === 'gold' ? 0xffd84a : 0xffe08a, W.pellets > 1 ? 3 : 8);
+    } else if (wk !== 'ribbon') V.fx.tracer(muzzle, res.point, W.tracer, wk === 'gold' ? 0.05 : wk === 'popper' ? 0.11 : 0.035);
+    if (res.hit && wk !== 'arc' && wk !== 'popper' && wk !== 'ribbon') fxImpact(res.point, d, res.hit, wk === 'gold' ? 0xffd84a : 0xffe08a, W.pellets > 1 ? 3 : 8);
   }
   if (V.fx && V.fx.muzzle) V.fx.muzzle(muzzle.clone(), base.clone(), wk);
   const r = (v) => [round2(v.x), round2(v.y), round2(v.z)];
@@ -3988,12 +4034,13 @@ function tryFire(now, myRig) {
   socket.emit('shoot', msg);
   V.triggerAnim(myRig, 'shoot');
   (sfx[wk] || sfx.ar)(1);
-  if (onTarget) predictedHitMarker(); // instant feedback; the server's `dmg` (with the number and the sound) confirms it
+  if (anchor) startGrapple(anchor, now);
+  if (onTarget && wk !== 'ribbon') predictedHitMarker(); // instant feedback; the server's `dmg` (with the number and the sound) confirms it
   kickCamera(wk);
   if (S.inv.mag[S.slot] <= 0) predictReload(); // the server reloads an emptied magazine by itself
 }
 // camera recoil: [climb, sideways wander, FOV punch in degrees, shake]. The kick lands over ~2 frames and recovers back to where you were aiming.
-const KICK = { pistol: [0.011, 0.004, 0.5, 0], ar: [0.009, 0.005, 0.45, 0], smg: [0.006, 0.006, 0.3, 0], sg: [0.042, 0.01, 1.8, 0.07], gold: [0.022, 0.006, 0.9, 0.03], sniper: [0.06, 0.008, 2.4, 0.08], arc: [0.003, 0.003, 0.2, 0] };
+const KICK = { popper: [0.045, 0.01, 2.0, 0.07], ribbon: [0.008, 0.002, 0.3, 0], pistol: [0.011, 0.004, 0.5, 0], ar: [0.009, 0.005, 0.45, 0], smg: [0.006, 0.006, 0.3, 0], sg: [0.042, 0.01, 1.8, 0.07], gold: [0.022, 0.006, 0.9, 0.03], sniper: [0.06, 0.008, 2.4, 0.08], arc: [0.003, 0.003, 0.2, 0] };
 function kickCamera(wk) {
   const k = KICK[wk] || KICK.ar, m = isAds() ? 0.6 : 1;
   S.recoilT = Math.min(0.09, (S.recoilT || 0) + k[0] * m);
@@ -4216,7 +4263,8 @@ function updateHud(now, dt) {
       prompt = 'Opening the supply drop…';
       if (!nearDrop()) cancelHold();
       else if (k >= 1) releaseHold();
-    } else if (nearDrop()) prompt = 'Hold E to open the supply drop';
+    } else if (nearDownedMate()) prompt = `Hold E to revive ${nearDownedMate().name}`;
+    else if (nearDrop()) prompt = 'Hold E to open the supply drop';
     else if (nearestChest()) prompt = 'Press E to open the chest';
     else {
       const it = nearestLoot();
@@ -4233,6 +4281,7 @@ function updateHud(now, dt) {
       }
     }
   }
+  if (S.revive || me.downed) { prompt = ''; lootIt = null; ring = false; }
   $('prompt').classList.toggle('hidden', !prompt);
   $('ring').classList.toggle('hidden', !ring);
   $('promptText').textContent = prompt;
@@ -4258,7 +4307,8 @@ function updateHud(now, dt) {
     }
     const mTiles = [];
     for (const tl of S.tiles.values()) if (tl.state !== 'drop') mTiles.push({ gx: tl.gx, gz: tl.gz, state: tl.state });
-    V.drawMinimap($('minimap').getContext('2d'), S.map, {
+    const mPlaces = placeLabels(), mMates = mateDots();
+    V.drawMinimap($('minimap').getContext('2d'), S.map, { places: mPlaces, mates: mMates,
       tiles: mTiles,
       me: { x: t.pos.x, z: t.pos.z, yaw: t.spect ? t.yaw : S.me.yaw, color: t.spect ? t.spect.color : S.profile.color },
       storm: st, drop: S.drop,
@@ -4610,7 +4660,7 @@ function showElimToast(m, dist) {
 }
 
 // ---- pickup prompt as a rarity card (weapon name + rarity stripe + stats + "E" action + swap / upgrade hints); rebuilt only when the item or the inventory changes
-const WPN_DMG = { pistol: 20, ar: 18, sg: 11, gold: 45, arc: 16, smg: 11, sniper: 82 }; // KEEP IDENTICAL to WEAPONS[].dmg in server.js (x rarity below)
+const WPN_DMG = { popper: 60, ribbon: 0, pistol: 20, ar: 18, sg: 11, gold: 45, arc: 16, smg: 11, sniper: 82 }; // KEEP IDENTICAL to WEAPONS[].dmg in server.js (x rarity below)
 const RAR_DMG = [1, 1.08, 1.16, 1.25, 1.35];                                             // = RARITY_DMG in server.js
 const PC = { key: '' };
 function pickupCard(it) {
@@ -4628,7 +4678,7 @@ function pickupCard(it) {
     const dmg = Math.round((WPN_DMG[it.w] || 0) * (RAR_DMG[rar] || 1)), pel = W.pellets > 1 ? W.pellets : 1;
     name = weaponName(it.w); tag = R.name; color = R.color;
     try { icon = gunArtSrc(it.w); } catch (e) { icon = ''; }
-    st.push(['Dmg', pel > 1 ? `${pel}x${dmg}` : String(dmg)], ['Rate', (Number.isInteger(W.rate) ? String(W.rate) : (W.rate || 0).toFixed(1)) + '/s'], ['Mag', String(W.mag || '')]);
+    st.push(it.w === 'ribbon' ? ['Pull', '30 m'] : it.w === 'popper' ? ['Blast', '3.5 m'] : ['Dmg', pel > 1 ? `${pel}x${dmg}` : String(dmg)], ['Rate', (Number.isInteger(W.rate) ? String(W.rate) : (W.rate || 0).toFixed(1)) + '/s'], ['Mag', String(W.mag || '')]);
     if (inv && inv.slots) {
       const held = inv.slots.indexOf(it.w);
       if (held >= 0) {
@@ -4754,7 +4804,13 @@ function drawBigMap(now) {
   for (const tl of tiles.values()) {
     if (tl.state === 'drop') continue;
     const kind = (tl.T && tl.T.kind) || '';
-    if (KIND_NAME[kind]) mapTag(ctx, KIND_NAME[kind].toUpperCase(), X(tl.gx * TILE), Y(tl.gz * TILE) - ts * 0.38);
+    if (KIND_NAME[kind] && !(tl.T && tl.T.place)) mapTag(ctx, KIND_NAME[kind].toUpperCase(), X(tl.gx * TILE), Y(tl.gz * TILE) - ts * 0.38);
+  }
+  for (const pl of placeLabels()) mapHalo(ctx, pl.name.toUpperCase(), X(pl.x), Y(pl.z), '#ffe48f', 15);
+  for (const q of mateDots()) {
+    ctx.fillStyle = q.downed ? '#ff5a5f' : '#2bd66a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X(q.x), Y(q.z), 7, 0, 6.2832); ctx.fill(); ctx.stroke();
+    mapHalo(ctx, q.name.toUpperCase().slice(0, 12), X(q.x), Y(q.z) - 14, '#b8ffd0', 11);
   }
   // storm: violet outside the safe zone (faint hatching), bright ring; the next zone = dashed white circle + the path to it
   if (st && Number.isFinite(st.x) && Number.isFinite(st.z)) {
@@ -4878,6 +4934,167 @@ function updateGunHud(now) {
   if (hint !== GH.hint) { const el = $('ammoHint'); el.textContent = hint; el.classList.toggle('hidden', !hint); GH.hint = hint; }
 }
 
+// ------------------------------------------------------------------ team play: downed players, revives
+const DOWN_SPEED = 2, REVIVE_REACH = 2.5;
+const isMate = (P) => !!(S.myTeam && P && P.id !== S.id && P.team === S.myTeam);
+function setSelfDowned(on) {
+  const me = S.me;
+  if (!!me.downed === on) return;
+  me.downed = on;
+  if (on) {
+    cancelUse(); cancelPredReload(); endEmote(); releaseHold();
+    S.buildMode = null; S.pick = false; S.grapple = null; S.fireQueued = false; S.swingQueued = false;
+  }
+}
+function nearDownedMate() {
+  const me = S.me;
+  if (!me.alive || me.downed || me.aboard || S.phase !== 'PLAYING') return null;
+  let best = null, bd = REVIVE_REACH;
+  for (const P of S.players.values()) {
+    if (!P.downed || !P.alive || !isMate(P)) continue;
+    const d = P.cur.pos.distanceTo(me.pos);
+    if (d <= bd) { bd = d; best = P; }
+  }
+  return best;
+}
+function endRevive() {
+  const r = S.revive;
+  if (!r) return;
+  S.revive = null;
+  socket.emit('interact', { id: 'rv:' + r.id, hold: 'end' });
+}
+const nameOf = (id) => (id === S.id ? 'You' : playerInfo(id).name);
+socket.on('downed', (m) => {
+  const P = S.players.get(m.id);
+  if (P) P.downed = true;
+  if (m.id === S.id) { setSelfDowned(true); sfx.hurt(); }
+  if (m.by && m.by !== m.id) addFeed([[nameOf(m.by), playerColor(m.by)], { glyph: GLYPHS[m.w] ? m.w : 'ar' }, ['downed', '#ffd45c'], [nameOf(m.id), playerColor(m.id)]], m.by === S.id || m.id === S.id);
+  else addFeed([[nameOf(m.id), playerColor(m.id)], ['went down', '#ffd45c']], m.id === S.id);
+});
+socket.on('revived', (m) => {
+  S.revives.delete(m.id);
+  const P = S.players.get(m.id);
+  if (P) { P.downed = false; P.hp = m.hp; V.fx.confetti(_a.copy(m.id === S.id ? S.me.pos : P.cur.pos).add(_b.set(0, 1.2, 0)), 30); }
+  if (S.revive && S.revive.id === m.id) S.revive = null;
+  if (m.id === S.id) { setSelfDowned(false); S.me.hp = m.hp; showToast('You are back on your feet!'); sfx.useDone(); }
+  else if (m.by === S.id) { showToast(`You revived ${nameOf(m.id)}`); sfx.useDone(); }
+});
+socket.on('reviveStart', (m) => { S.revives.set(m.id, { by: m.by, start: performance.now(), ms: Math.max(500, Number(m.ms) || 5000) }); });
+socket.on('reviveStop', (m) => { S.revives.delete(m.id); });
+
+// ------------------------------------------------------------------ Grapple Ribbon
+function addRibbon(id, end, until) {
+  let r = S.ribbons.get(id);
+  if (!r) { r = { mesh: makeRibbon() }; scene.add(r.mesh); S.ribbons.set(id, r); }
+  r.end = end; r.until = until;
+}
+function dropRibbon(id) {
+  const r = S.ribbons.get(id);
+  if (!r) return;
+  r.mesh.removeFromParent(); r.mesh.userData.dispose(); S.ribbons.delete(id);
+}
+function startGrapple(anchor, now) {
+  S.grapple = { p: anchor, t: now, space: !!S.keys.Space };
+  S.me.onGround = false;
+  addRibbon(S.id, anchor, now + 2000);
+}
+function stepGrapple(me, dt) {
+  const g = S.grapple, dx = g.p.x - me.pos.x, dy = g.p.y - (me.pos.y + 1.2), dz = g.p.z - me.pos.z, d = Math.hypot(dx, dy, dz);
+  const age = performance.now() - g.t, jump = S.keys.Space && !g.space;
+  g.space = !!S.keys.Space;
+  if (jump || age > 2000 || d < 1.4 || me.sky || me.downed) {
+    S.grapple = null; dropRibbon(S.id);
+    me.vel.y = Math.max(me.vel.y, jump ? 7 : d < 2.5 ? 9 : 3); // a last hop so ledges work
+    return;
+  }
+  const v = Math.min(18, 8 + age * 0.05) / d;
+  me.vel.set(dx * v, dy * v + (dy > -0.5 ? 1.5 : 0), dz * v);
+  me.onGround = false;
+}
+
+// ------------------------------------------------------------------ confetti blast
+socket.on('boom', (m) => {
+  if (!m || !Array.isArray(m.p) || !m.p.every(Number.isFinite)) return;
+  const p = new THREE.Vector3().fromArray(m.p), r = Number(m.r) || 3.5, d = p.distanceTo(camera.position);
+  V.fx.confetti(p, 110);
+  for (let i = 0; i < 5; i++) V.fx.confetti(_a.set(p.x + Math.cos(i * 1.256) * r * 0.55, p.y + 0.3, p.z + Math.sin(i * 1.256) * r * 0.55), 14);
+  if (V.fx.ring) { V.fx.ring(p, 0xff5aa8); V.fx.ring(_a.set(p.x, p.y + 0.4, p.z), 0xffd45c); }
+  if (V.fx.pop) V.fx.pop(p, 0xffffff);
+  if (d < 90) sfx.pound();
+  if (d < 14) addShake(0.12 * (1 - d / 14));
+});
+
+// ------------------------------------------------------------------ pose, markers, HUD
+function poseDowned(rig, on) {
+  if (on) { rig.facing.rotation.x = 1.4; rig.facing.position.y = 0.32; rig.facing.position.z = -0.8 * Math.cos(rig.facing.rotation.y); rig.facing.position.x = -0.8 * Math.sin(rig.facing.rotation.y); rig.proned = true; }
+  else if (rig.proned) { rig.proned = false; rig.facing.rotation.x = 0; rig.facing.position.set(0, 0, 0); }
+}
+function placeLabels() {
+  const by = new Map();
+  for (const t of S.tiles.values()) {
+    const name = t.T && t.T.place;
+    if (!name || t.state === 'drop') continue;
+    const a = by.get(name) || { name, x: 0, z: 0, n: 0 };
+    a.x += t.gx * TILE; a.z += t.gz * TILE; a.n++; by.set(name, a);
+  }
+  return [...by.values()].map((a) => ({ name: a.name, x: a.x / a.n, z: a.z / a.n }));
+}
+function mateDots() {
+  const out = [];
+  for (const P of S.players.values()) if (isMate(P) && P.alive) out.push({ x: P.cur.pos.x, z: P.cur.pos.z, downed: P.downed, name: P.name });
+  return out;
+}
+function clearParty(keepRoster) {
+  S.revive = null; S.revives.clear(); S.grapple = null; S.visited.clear();
+  S.me.downed = false; S.downK = 0;
+  for (const id of [...S.ribbons.keys()]) dropRibbon(id);
+  for (const P of S.players.values()) {
+    P.downed = false;
+    if (P.marker) { P.marker.removeFromParent(); P.marker.userData.dispose(); P.marker = null; }
+    if (!keepRoster) { P.team = 0; V.setTeamTag(P.rig, P.name, false); poseDowned(P.rig, false); }
+  }
+  if (!keepRoster) S.myTeam = 0;
+  $('downPanel').classList.add('hidden'); $('reviveRing').classList.add('hidden');
+}
+function updateParty(now) {
+  if (S.revive) {
+    const P = S.players.get(S.revive.id), near = nearDownedMate();
+    if (!P || !P.downed || !near || S.me.pos.distanceTo(P.cur.pos) > REVIVE_REACH) endRevive();
+  }
+  for (const P of S.players.values()) {
+    V.setTeamTag(P.rig, P.name, isMate(P));
+    const show = P.downed && P.alive && P.id !== S.id;
+    if (show) {
+      if (!P.marker) { P.marker = makeDownedMarker(); scene.add(P.marker); }
+      P.marker.userData.set(P.hp, isMate(P));
+      P.marker.position.set(P.cur.pos.x, P.cur.pos.y + 1.7, P.cur.pos.z);
+    } else if (P.marker) { P.marker.removeFromParent(); P.marker.userData.dispose(); P.marker = null; }
+  }
+  for (const [id, r] of S.ribbons) {
+    const P = S.players.get(id);
+    if (now > r.until || !P || !P.alive) { dropRibbon(id); continue; }
+    const from = id === S.id ? S.me.pos : P.cur.pos;
+    r.mesh.userData.set(_a.set(from.x, from.y + 1.2, from.z), r.end, now / 1000);
+  }
+  const me = S.me, down = !!(me.downed && me.alive && me.inMatch);
+  $('downPanel').classList.toggle('hidden', !down);
+  if (down) $('downBar').style.width = Math.max(0, Math.min(100, me.hp)) + '%';
+  // the revive ring: mine if I am the one down or the one helping
+  let ring = null, label = '';
+  for (const [id, r] of S.revives) {
+    const down = id === S.id ? S.me.downed && S.me.alive : S.players.get(id)?.downed && S.players.get(id)?.alive;
+    if (now - r.start > r.ms + 1000 || (now - r.start > 600 && !down)) { S.revives.delete(id); continue; }
+    if (!S.me.alive) continue;
+    if (id === S.id) { ring = r; label = `${nameOf(r.by)} is reviving you`; }
+    else if (r.by === S.id) { ring = r; label = `Reviving ${nameOf(id)}`; }
+  }
+  $('reviveRing').classList.toggle('hidden', !ring);
+  if (ring) {
+    cssVar($('reviveRing'), '--p', Math.round(Math.min(1, (now - ring.start) / ring.ms) * 360) + 'deg');
+    if ($('reviveText').textContent !== label) $('reviveText').textContent = label;
+  }
+}
+
 // ------------------------------------------------------------------ main loop
 const lobbyCam = { t: 0 };
 function frame(ts) {
@@ -4941,10 +5158,11 @@ function frame(ts) {
       if (S.predPlace && S.predPlace !== myP._lastPP) { myP._lastPP = S.predPlace; V.triggerAnim(myP.rig, 'build'); } // style6 Z2: build slap on every placement
       V.animateCharacter(myP.rig, {
         anim: winnerCheer ? 'cheer' : S.me.anim, yaw: S.me.yaw, pitch: S.me.pitch, aimPoint: aim,
-        alive: S.me.alive, crown: S.me.crown, weapon: S.emote || winnerCheer ? null : wk,
+        alive: S.me.alive, crown: S.me.crown, weapon: S.emote || winnerCheer || S.me.downed ? null : wk,
         reloading: !!(S.inv && S.inv.reloading >= 0 && S.inv.reloading === S.slot),
         reloadDur: S.reloadTrack ? S.reloadTrack.dur / 1000 : undefined, // the gun's dip and magazine bobs follow this weapon's real reload time
       }, dt);
+      poseDowned(myP.rig, S.me.downed && S.me.alive);
       myP.rig.facing.rotation.z = S.bank; // banking lean follows the steering while diving / gliding (the glider banks with the hero)
       // turbo-build: hold LMB in build mode to place repeatedly (max one per 45 ms; the server's bucket allows one per 30 ms with a burst of 3)
       if (S.buildMode && S.mouseDown && S.me.alive && !S.me.aboard && S.phase === 'PLAYING' && S.locked && now - (S.lastTurbo || 0) >= 45) {
@@ -4955,6 +5173,7 @@ function frame(ts) {
       trySwing(now, myP.rig);
       if (S.landed) { onLanded(myP.rig, S.me.pos, myP.char, S.landed.hard); S.dipT = 0.25; if (!S.skyLand && S.landed.hard) addShake(0.13); S.skyLand = false; S.landed = null; } // (r5 g2: an ordinary jump landing only dips the camera; it used to shake it too)
     }
+    updateParty(now);
     updateWeakRing(now);
     updateGhost();
     updateEdit(now);

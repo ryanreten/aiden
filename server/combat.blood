@@ -67,6 +67,12 @@ priv fn normalised(v: V3) -> Option<V3> {
     if l < 0.000001 { .None } else { .Some(v3(v.x / l, v.y / l, v.z / l)) }
 }
 
+priv fn on_ground(w: World, o: V3, d: V3, hit: Hit) -> Hit {
+    if d.y > -0.001 || o.y <= 0.0 { return hit }
+    let t: f64 = o.y / -d.y
+    if t < hit.t && solid_tile_at(w, o.x + d.x * t, o.z + d.z * t) { Hit { t, kind: 1 } } else { hit }
+}
+
 pub fn start_reload(mut w: World, i: u64) {
     let slot: u64 = w.players[i].slot
     let weapon: u64 = w.players[i].inv.slots[slot]
@@ -145,7 +151,9 @@ pub fn fire(mut w: World, i: u64, slot: u64, origin: Option<V3>, dir: V3, pellet
     let caught: bool = false
     for n in 0..dirs.len() {
         let dd: V3 = dirs[n]
-        let hit: Hit = trace_shot(w, o, dd, W_RANGE[weapon], shooter, rewind)
+        let found: Hit = trace_shot(w, o, dd, W_RANGE[weapon], shooter, rewind)
+        // a party cannon and a ribbon also catch the floor, which bullets never need to know about
+        let hit: Hit = if weapon == W_POPPER || weapon == W_RIBBON { on_ground(w, o, dd, found) } else { found }
         let e: V3 = v3(o.x + dd.x * hit.t, o.y + dd.y * hit.t, o.z + dd.z * hit.t)
         if n == 0 { first_end = e }
         ends.push(jv3(e))

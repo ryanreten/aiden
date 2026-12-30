@@ -1937,7 +1937,7 @@ function heroArmIK(arm, T, pole, k) {
   _ikN.copy(_ikS).addScaledVector(_ikA, dm); // the reachable target
   heroTurnBone(arm.f, _ikD.subVectors(_ikH, _ikE).normalize(), _ikD2.subVectors(_ikN, _ikE).normalize(), k);
 }
-const _gunKeys = new Set(['ar', 'sg', 'smg', 'sniper', 'gold', 'arc', 'pistol']);
+const _gunKeys = new Set(['ar', 'sg', 'smg', 'sniper', 'gold', 'arc', 'pistol', 'popper', 'ribbon']);
 const _ikT = new THREE.Vector3(), _ikPole = new THREE.Vector3(), _ikDir = new THREE.Vector3(), _ikLat = new THREE.Vector3();
 // after mixer.update: aim pitch follows on the spine, arms hold the gun when a gun is equipped, procedural fall-over when the model has no death clip
 function heroGlbAfter(rig, state, role, dt) {
@@ -2565,7 +2565,22 @@ export function makeWeapon(models, key) {
 
 // ------------------------------------------------------------------ characters
 // style3W3: readable nameplate: a cream pill with dark ink lettering inside a dark outline (it works on sky, sand and shadow), a dot in the player's colour (a gold star for the birthday boy)
-function nameTag(name, color, aiden) {
+// teammates get a green tag that shows through walls; the ordinary tag comes back otherwise
+export function setTeamTag(rig, name, on) {
+  if (!rig.tag || !!rig.teamTag === !!on) return;
+  rig.teamTag = !!on;
+  if (on) {
+    rig.plainTag = rig.tag.material;
+    const m = nameTag(name, '#ffffff', false, '#7dffa8').material;
+    m.depthTest = false;
+    rig.tag.material = m;
+  } else {
+    rig.tag.material.map.dispose(); rig.tag.material.dispose();
+    rig.tag.material = rig.plainTag;
+  }
+  rig.tag.renderOrder = on ? 30 : 5;
+}
+function nameTag(name, color, aiden, fill) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 128;
   const g = c.getContext('2d');
@@ -2574,7 +2589,7 @@ function nameTag(name, color, aiden) {
   const label = String(name).toUpperCase(), sw = 74;
   const w = Math.min(492, g.measureText(label).width + 40 + sw), h = 84, y0 = 22, x0 = 256 - w / 2;
   g.fillStyle = 'rgba(42,33,64,.92)'; g.beginPath(); g.roundRect(x0 - 5, y0 - 5, w + 10, h + 10, h / 2 + 5); g.fill();
-  g.fillStyle = '#fff8ea'; g.beginPath(); g.roundRect(x0, y0, w, h, h / 2); g.fill();
+  g.fillStyle = fill || '#fff8ea'; g.beginPath(); g.roundRect(x0, y0, w, h, h / 2); g.fill();
   const cx = x0 + 44, cy = 64;
   if (aiden) { // gold star badge with an ink outline
     g.beginPath();
@@ -2785,7 +2800,7 @@ function applySkin(rig, skinId, color) {
 // ------------------------------------------------------------------ weapon rig attachment (r4 perf): built lazily, templates shared between rigs, static meshes merged per material
 // An idle rig used to carry 8 hidden weapon groups (about 60 meshes). Now a weapon is created the first time it is equipped; the merged geometry/materials come from one
 // template per weapon (sniper bolt = its own animated sub-group, Arc Blaster keeps its per-instance animated parts and is built per rig).
-const WEAPON_KEYS = ['ar', 'sg', 'smg', 'sniper', 'gold', 'arc', 'pick', 'pistol'];
+const WEAPON_KEYS = ['ar', 'sg', 'smg', 'sniper', 'gold', 'arc', 'pick', 'pistol', 'popper', 'ribbon'];
 const WEAPON_SET = new Set(WEAPON_KEYS);
 const WTPL = new Map();
 const matSig = (m) => [m.type, m.map ? m.map.uuid : '', m.color ? m.color.getHex() : 0, m.emissive ? m.emissive.getHex() : 0, m.metalness || 0, m.roughness || 0, m.transparent ? 1 : 0, m.opacity, m.side, m.alphaTest || 0, m.blending].join('|');
@@ -3072,6 +3087,8 @@ export function animateCharacter(rig, state, dt) {
     } else if (wk === 'gold') { oz -= 0.1 * rc; rx -= 0.12 * rc; }
     else if (wk === 'smg') { oz -= 0.035 * rc; rx -= 0.045 * rc; rz += 0.01 * rc; }
     else if (wk === 'pistol') { oz -= 0.07 * rc; rx -= 0.1 * rc; }
+    else if (wk === 'popper') { oz -= 0.22 * rc; rx -= 0.34 * rc; }
+    else if (wk === 'ribbon') { oz -= 0.06 * rc; rx -= 0.08 * rc; }
     else if (wk === 'sniper') {
       oz -= 0.2 * rc; rx -= 0.28 * rc;
       const slow = Math.max(0, 1 - rig.shotT / 0.5); // slower settling kick
@@ -3722,7 +3739,7 @@ export const RARITY = [{ name: 'Plain', color: '#ece8f6' }, { name: 'Fancy', col
 let LAST_MODELS = null; // remembered from makeCharacter so loot weapons can use the loaded gun models
 const LOOT = { sh: null, mats: new Map(), tpl: new Map() };
 const BEAM_OP = [0.26, 0.32, 0.38, 0.44, 0.52];
-const AMMO_COL = { ar: 0x6fb8ff, sg: 0xff8a7a, smg: 0xffd45c, sniper: 0xf4f0ff };
+const AMMO_COL = { ar: 0x6fb8ff, sg: 0xff8a7a, smg: 0xffd45c, sniper: 0xf4f0ff, popper: 0xff5aa8, ribbon: 0x14c4ae };
 
 function lootShared() {
   if (LOOT.sh) return LOOT.sh;
@@ -3978,7 +3995,7 @@ class PSys {
 }
 const _fc = new THREE.Color(), _fc2 = new THREE.Color();
 const DUST_COLS = [0xdcc08e, 0xcfae78, 0xe9d6ae];   // realR3: desert sand family
-const MUZ = { ar: [1, 0.74, 0.34, 0.95, 26], smg: [1, 0.76, 0.4, 0.8, 20], pistol: [1, 0.78, 0.45, 0.78, 14], sg: [1, 0.6, 0.25, 1.35, 40], sniper: [1, 0.86, 0.5, 1.25, 34], gold: [1, 0.74, 0.22, 1.15, 30], arc: [0.5, 0.88, 1, 0.9, 22] }; // style7 W3: flash sizes ~x1.7 (review #7: the flash was a few pixels at third-person distance) // [r, g, b, size, light intensity] (realR3)
+const MUZ = { popper: [1, 0.55, 0.75, 1.5, 36], ribbon: [1, 0.6, 0.8, 0.5, 6], ar: [1, 0.74, 0.34, 0.95, 26], smg: [1, 0.76, 0.4, 0.8, 20], pistol: [1, 0.78, 0.45, 0.78, 14], sg: [1, 0.6, 0.25, 1.35, 40], sniper: [1, 0.86, 0.5, 1.25, 34], gold: [1, 0.74, 0.22, 1.15, 30], arc: [0.5, 0.88, 1, 0.9, 22] }; // style7 W3: flash sizes ~x1.7 (review #7: the flash was a few pixels at third-person distance) // [r, g, b, size, light intensity] (realR3)
 const CHIP_COLS = { wood: [0x9a6a3a, 0x7a4f28, 0xb98a55], stone: [0xb9b0a2, 0x8e867c, 0xd3cabc], metal: [0xd8dde4, 0xaab2bd, 0xf1e7c8], plaster: [0xe3cba4, 0xd5b58a, 0xefe0c4] };
 const ROCK_COLS = [0xb8663f, 0x9c5232, 0xc98660, 0xa65f3a, 0xd9b784]; // realR3: red-rock chips
 const CONF_COLS = [0xff9ec7, 0x5fb4ff, 0xffd45c, 0x8fe3c0, 0xb9a6ff, 0xffffff].map(c => new THREE.Color(c));
@@ -6720,6 +6737,19 @@ export function drawMinimap(ctx, map, st) {
     ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 3;
     for (const l of map.landmarks) ctx.fillText(l.name, X(l.x), Y(l.z) - 6);
     ctx.shadowBlur = 0;
+  }
+  if (st.places && st.places.length) {
+    ctx.font = '900 10px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(42,33,64,.9)'; ctx.fillStyle = '#ffe48f';
+    for (const l of st.places) { // one word per line: two full names side by side do not fit on the small map
+      const words = l.name.split(' ');
+      words.forEach((w, i) => { const y = Y(l.z) + (i - (words.length - 1) / 2) * 10; ctx.strokeText(w, X(l.x), y); ctx.fillText(w, X(l.x), y); });
+    }
+  }
+  if (st.mates) for (const q of st.mates) {
+    ctx.fillStyle = q.downed ? '#ff5a5f' : '#2bd66a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    const x = Math.max(6, Math.min(W - 6, X(q.x))), y = Math.max(6, Math.min(H - 6, Y(q.z))); // off-map mates stick to the edge
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (q.downed) { ctx.fillStyle = '#fff'; ctx.fillRect(x - 0.8, y - 3, 1.6, 6); ctx.fillRect(x - 3, y - 0.8, 6, 1.6); }
   }
   if (st.chests) {
     ctx.fillStyle = '#ffd45c'; ctx.strokeStyle = '#3b3458'; ctx.lineWidth = 1;

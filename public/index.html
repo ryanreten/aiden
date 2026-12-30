@@ -202,6 +202,14 @@
     background: conic-gradient(var(--sun) var(--p, 0deg), rgba(255,255,255,.22) 0);
     -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%); mask: radial-gradient(closest-side, transparent 78%, #000 80%); }
   #ammoHint { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); white-space: nowrap; font: 900 12px 'Nunito'; letter-spacing: 1.4px; color: var(--sun); text-shadow: 0 0 3px rgba(20,16,40,.9), 0 1px 2px rgba(20,16,40,.9); }
+  #downPanel { position: fixed; left: 50%; top: 54%; transform: translateX(-50%); width: min(420px, 80vw); text-align: center; padding: 10px 16px 12px; border-radius: 16px; background: rgba(120,28,60,.82); border: 2px solid rgba(255,255,255,.35); }
+  #downPanel b { display: block; font: 900 var(--fs-m) 'Nunito'; margin-bottom: 7px; }
+  #downPanel span { display: block; height: 10px; border-radius: 99px; background: rgba(255,255,255,.25); overflow: hidden; }
+  #downPanel i { display: block; height: 100%; background: linear-gradient(90deg, #ff5a5f, var(--sun)); }
+  #reviveRing { position: fixed; left: 50%; top: calc(50% - 150px); transform: translateX(-50%); text-align: center; }
+  #reviveRing i { display: block; width: 58px; height: 58px; margin: 0 auto 4px; border-radius: 50%; background: conic-gradient(#2bd66a var(--p, 0deg), rgba(255,255,255,.22) 0);
+    -webkit-mask: radial-gradient(closest-side, transparent 70%, #000 72%); mask: radial-gradient(closest-side, transparent 70%, #000 72%); }
+  #reviveRing span { font: 900 13px 'Nunito'; white-space: nowrap; text-shadow: 0 0 3px rgba(20,16,40,.95), 0 1px 2px rgba(20,16,40,.95); }
   #hitmarker.wall { width: 22px; height: 22px; }
   #hitmarker.wall::before, #hitmarker.wall::after { background: #d8d2e6; }
   #hitmarker.wall.show { animation-duration: .16s; }
@@ -1106,6 +1114,8 @@
   <div id="hitmarker"></div>
   <div id="reloadRing" class="hidden"></div>
   <div id="ammoHint" class="hidden"></div>
+  <div id="downPanel" class="hidden"><b>You're down — a teammate can help you</b><span><i id="downBar"></i></span></div>
+  <div id="reviveRing" class="hidden"><i></i><span id="reviveText"></span></div>
   <div id="dmgNums"></div>
   <div id="killfeed"></div>
   <div id="netStats" data-q="none" title="Connection: ping, jitter and snapshot loss"><i class="nb"><u></u><u></u><u></u></i><span><b id="netPing">--</b> ms</span><small id="netDet"></small></div>

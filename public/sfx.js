@@ -95,6 +95,8 @@ export const sfx = {
   useDone() { [660, 880, 1320].forEach((f, i) => tone(f, 0.16, 'triangle', 0.18, 0, i * 0.07)); },
   horn() { tone(140, 0.5, 'sawtooth', 0.13, -35); tone(105, 0.55, 'sawtooth', 0.11, -25, 0.28); },
 };
+sfx.popper = (v = 1) => { noise(0.3, 0.55 * v, 1100); tone(150, 0.22, 'sine', 0.4 * v, -80); tone(900, 0.12, 'triangle', 0.14 * v, 500, 0.03); };
+sfx.ribbon = (v = 1) => { tone(300, 0.28, 'triangle', 0.18 * v, 700); noise(0.12, 0.1 * v, 2400); };
 sfx.arc = sfx.zap;
 
 // r4 drop-in sounds. whoosh: glider deploy (up = true: rising sweep + canopy thump) / close (falling sweep).

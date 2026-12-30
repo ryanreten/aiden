@@ -17,6 +17,16 @@ Good to know:
   takes up to a minute to wake it, so open the link a little before you all play.
 - A new push to `blood-rewrite` redeploys by itself, which ends any match in progress.
 
+## What's new
+
+The host picks a mode in the lobby.
+
+- **Squad:** all of you on one team against bot teams of 4.
+- **Duos:** teams of 2. Humans pair up in the order they joined.
+- In both, a knocked-down player can be picked up: stand next to them and hold **E** for 4 seconds.
+- **Confetti Popper:** a splash weapon. **Grapple Ribbon:** shoot a wall, build or the ground to swing to it.
+- Four named places (Candle Town, Balloon Fair, Cake Quarry, Present Depot) have extra loot.
+
 ## Run it on your own computer
 
 With [Blood](https://github.com/anomalyco/blood) 0.0.28 installed:

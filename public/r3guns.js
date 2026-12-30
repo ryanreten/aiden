@@ -32,9 +32,9 @@ const GP = { // class -> [hex, roughness, metalness]; replaces the grey-blue rea
   wood: [0xb9682c, 0.5, 0.0], woodDk: [0x7a3b1a, 0.55, 0.0], gold: [0xffc62e, 0.24, 0.7], brass: [0xe8ab3a, 0.32, 0.6], copper: [0xdf7a3c, 0.3, 0.65], rubber: [0x24252e, 0.8, 0.0],
   white: [0xfff3e0, 0.4, 0.02], red: [0xea4331, 0.5, 0.0], coral: [0xff6b4b, 0.45, 0.05], teal: [0x14c4ae, 0.42, 0.1], yellow: [0xffd02e, 0.48, 0.04], pink: [0xff5aa8, 0.44, 0.04], sky: [0x4aa9ff, 0.44, 0.05],
 };
-const THEME = { pistol: { poly: GP.coral }, smg: {}, ar: {}, sg: {}, sniper: {}, gold: {}, arc: {} }; // per-gun class overrides (pistol: coral frame + grip)
-const BOOST = { pistol: 1.15, smg: 1.1 }; // round 8 V2: extra scale for the small guns (about the grip centre, so the hand and the aim IK keep their place)
-const CHUNK = { pistol: 1.42, smg: 1.3, ar: 1.28, sg: 1.26, sniper: 1.26, gold: 1.12, arc: 1.12 };
+const THEME = { pistol: { poly: GP.coral }, smg: {}, ar: {}, sg: {}, sniper: {}, gold: {}, arc: {}, popper: {}, ribbon: {} }; // per-gun class overrides (pistol: coral frame + grip)
+const BOOST = { pistol: 1.15, smg: 1.1, popper: 1.05, ribbon: 1.15 }; // round 8 V2: extra scale for the small guns (about the grip centre, so the hand and the aim IK keep their place)
+const CHUNK = { pistol: 1.42, smg: 1.3, ar: 1.28, sg: 1.26, sniper: 1.26, gold: 1.12, arc: 1.12, popper: 1.15, ribbon: 1.2 };
 class GKit extends Kit { // maps class names through the painted palette (and the per-gun theme); animated sub-parts use the same palette
   constructor(theme = {}) { super(0); this.theme = theme; }
   add(geo, cls, ...r) { super.add(geo, typeof cls === 'string' ? (this.theme[cls] || GP[cls] || cls) : cls, ...r); }
@@ -42,6 +42,31 @@ class GKit extends Kit { // maps class names through the painted palette (and th
 }
 const ACC_TEAL = GP.teal;
 const GUN_DEF = {
+  popper(K) { // Confetti Popper: a chunky striped party cannon with a gold bell mouth
+    const R = fat, a = K.add.bind(K);
+    a(R(0.04, 0.11, 0.055, 0.008), 'teal', 0, -0.022, -0.02, 0.3);          // grip
+    a(box(0.007, 0.024, 0.008), 'gold', 0, 0.012, 0.028, 0.25); a(box(0.009, 0.007, 0.055), 'gold', 0, -0.012, 0.042); // trigger + guard
+    a(R(0.05, 0.035, 0.16, 0.006), 'dark', 0, 0.045, 0.04);                  // cradle
+    a(sph(0.07, 12, 9), 'gold', 0, 0.115, -0.07);                            // rounded breech
+    for (let i = 0; i < 6; i++) a(cylZ(0.074 + i * 0.004, 0.07 + i * 0.004, 0.06, 14), i % 2 ? 'white' : 'pink', 0, 0.115, -0.04 + i * 0.06); // striped barrel
+    a(cylZ(0.125, 0.095, 0.07, 14), 'gold', 0, 0.115, 0.34);                  // bell mouth
+    a(cylZ(0.085, 0.085, 0.012, 14), 'dark', 0, 0.115, 0.38);
+    for (const [x, y, c] of [[-0.035, 0.14, 'sky'], [0.04, 0.13, 'yellow'], [0.0, 0.08, 'coral']]) a(sph(0.028, 8, 6), c, x, y, 0.385); // confetti peeking out
+    return [0, 0.115, 0.41];
+  },
+  ribbon(K) { // Grapple Ribbon: a fat ribbon spool with a hook on the nose
+    const R = fat, a = K.add.bind(K);
+    a(R(0.038, 0.11, 0.052, 0.008), 'sky', 0, -0.022, -0.02, 0.3);
+    a(box(0.007, 0.024, 0.008), 'gold', 0, 0.012, 0.028, 0.25); a(box(0.009, 0.007, 0.055), 'gold', 0, -0.012, 0.042);
+    a(R(0.05, 0.06, 0.2, 0.008), 'white', 0, 0.06, 0.05);                    // body
+    a(cylX(0.062, 0.055, 16), 'pink', 0, 0.115, -0.01);                      // wound ribbon
+    a(cylX(0.078, 0.012, 16), 'gold', 0.034, 0.115, -0.01); a(cylX(0.078, 0.012, 16), 'gold', -0.034, 0.115, -0.01); // spool cheeks
+    a(cylZ(0.022, 0.022, 0.14, 10), 'teal', 0, 0.075, 0.2);                   // barrel
+    a(sph(0.03, 8, 6), 'gold', 0, 0.075, 0.28);
+    for (const sx of [-1, 1]) a(box(0.012, 0.012, 0.07), 'gold', sx * 0.028, 0.075, 0.305, 0, -sx * 0.7, 0); // hook prongs
+    a(box(0.008, 0.012, 0.1), 'pink', 0, 0.11, 0.1, 0.35);                    // ribbon run to the nose
+    return [0, 0.075, 0.33];
+  },
   pistol(K) { // semi-auto pistol: graphite slide, polymer frame, orange front sight
     const R = fat, a = K.add.bind(K);
     a(R(0.03, 0.038, 0.25, 0.005), 'sky', 0, 0.067, 0.07);                  // slide: round 8 V2 = longer (+25 %), bright sky blue (it was graphite: invisible against sand / shadow from behind)
