@@ -58,7 +58,7 @@ export const sfx = {
   sniper(v = 1) { noise(0.35, 0.5 * v, 1400); tone(200, 0.3, 'sawtooth', 0.28 * v, -140); },
   sg(v = 1) { noise(0.28, 0.55 * v, 900); tone(120, 0.2, 'sine', 0.35 * v, -60); },
   gold(v = 1) { tone(1320, 0.12, 'triangle', 0.2 * v, -500); tone(1980, 0.12, 'sine', 0.1 * v, -700, 0.02); },
-  hit() { tone(1700, 0.05, 'square', 0.1); },
+  hit() { tone(1700, 0.05, 'square', 0.1); noise(0.025, 0.22, 6500); tone(520, 0.05, 'triangle', 0.12, -200); },
   shieldBreak() {
     noise(0.14, 0.38, 4200);
     tone(2100, 0.12, 'triangle', 0.2, -1350);

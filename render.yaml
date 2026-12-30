@@ -1,0 +1,11 @@
+# Render Blueprint: one free web service in Singapore.
+services:
+  - type: web
+    name: aidens-birthday-royale
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: blood-rewrite
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit

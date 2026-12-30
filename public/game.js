@@ -1,6 +1,6 @@
 // Aiden's Birthday Royale - client: boot, sockets, input, movement, camera, aiming, HUD.
 import * as THREE from 'three';
-import { io } from '/socket.io/socket.io.esm.min.js';
+import { io } from './net.js';
 import * as V from './visuals.js';
 import { HEROES } from './heroes.js';
 import { LIGHT, CAMFADE } from './toy.js';
@@ -592,8 +592,13 @@ function portrait(charKey, color, small, variant = 0) {
 // style6 Z3: white X ticks on a body hit, a gold ring + bigger gold X on a headshot, a big coral X on an elimination, a small grey tick on a build (all restart cleanly when hits come fast)
 function hitMarker(kill, head, wall) {
   const h = $('hitmarker');
-  h.classList.remove('show', 'kill', 'head', 'wall'); void h.offsetWidth;
+  h.classList.remove('show', 'kill', 'head', 'wall', 'pred'); void h.offsetWidth;
   h.classList.add('show'); if (kill) h.classList.add('kill'); else if (head) h.classList.add('head'); else if (wall) h.classList.add('wall');
+}
+function predictedHitMarker() {
+  const h = $('hitmarker');
+  h.classList.remove('show', 'kill', 'head', 'wall', 'pred'); void h.offsetWidth;
+  h.classList.add('show', 'pred');
 }
 // ---- animated damage numbers: DOM labels pinned to a world point, pop in, rise and fade
 const dmgLayer = $('dmgNums');
@@ -2041,6 +2046,7 @@ socket.on('snap', (m) => {
 });
 
 socket.on('inv', (m) => {
+  predictInv(m);
   S.inv = m;
   if (!m.rar) m.rar = [0, 0, 0, 0];
   if (m.heal == null) m.heal = 0;
@@ -2051,6 +2057,39 @@ socket.on('inv', (m) => {
     else S.reloadTrack.end = performance.now() + m.reloadMs;
   } else S.reloadTrack = null;
 });
+// Ammo and reload respond at the click, not a round trip later. Magazine sizes are WEAPON_INFO's, reload times (s) mirror server.js WEAPONS.
+const RELOAD_S = { pistol: 1.3, ar: 1.5, sg: 2.0, gold: 1.4, arc: 2.4, smg: 1.7, sniper: 2.6 };
+const PEND = []; // shots the server's inventory cannot have counted yet
+function predictInv(m) {
+  const now = performance.now(), cut = now - (S.rtt || 0) * 0.85;
+  while (PEND.length && (PEND[0].t < cut || now - PEND[0].t > 1000)) PEND.shift();
+  for (let i = 0; i < 4; i++) {
+    let n = 0;
+    for (const s of PEND) if (s.slot === i && m.slots[i] === s.wk) n++;
+    if (n && S.inv && S.inv.slots[i] === m.slots[i]) m.mag[i] = Math.max(S.inv.mag[i], m.mag[i] - n); // never below what we counted ourselves
+  }
+  const P = S.predReload;
+  if (!P) return;
+  const wk = m.slots[P.slot];
+  if (m.reloading < 0 && now < P.until && S.slot === P.slot && wk === P.wk && m.mag[P.slot] < WEAPON_INFO[wk].mag) { m.reloading = P.slot; m.reloadMs = Math.max(1, P.end - now); }
+  else S.predReload = null;
+}
+function predictReload() {
+  const slot = S.slot, wk = S.inv && S.inv.slots[slot];
+  if (!wk || !WEAPON_INFO[wk] || S.inv.reloading >= 0 || S.pick || S.phase !== 'PLAYING' || !S.me.alive || S.me.aboard) return;
+  if (S.inv.mag[slot] >= WEAPON_INFO[wk].mag || !(S.inv.ammo[wk] > 0)) return;
+  const now = performance.now(), dur = RELOAD_S[wk] * 1000, end = now + dur + (S.rtt || 0);
+  S.inv.reloading = slot;
+  S.reloadTrack = { slot, end, dur };
+  S.predReload = { slot, wk, end, until: now + (S.rtt || 0) * 1.5 + 500 };
+  sfx.reload();
+}
+function cancelPredReload() {
+  const P = S.predReload;
+  if (!P) return;
+  S.predReload = null;
+  if (S.inv && S.inv.reloading === P.slot) { S.inv.reloading = -1; S.reloadTrack = null; }
+}
 socket.on('autoAmmo', () => { sfx.autoPickup(); });
 
 // consumables (medkit / shield potion): server drives the timer, the client shows the bar and slows down
@@ -2088,8 +2127,13 @@ socket.on('jumped', (m) => {
 // The server's soft correction is blended in over ~150 ms (position only, the player keeps running), a far teleport snaps. No camera snap either way: the camera follows me.pos.
 socket.on('correct', (m) => {
   if (!m || !Array.isArray(m.p) || !m.p.every(Number.isFinite)) return;
-  const me = S.me, dx = m.p[0] - me.pos.x, dy = m.p[1] - me.pos.y, dz = m.p[2] - me.pos.z;
-  if (!me.alive || me.aboard || Math.hypot(dx, dy, dz) > 6) { me.pos.set(m.p[0], m.p[1], m.p[2]); me.vel.set(0, 0, 0); S.corr = null; return; }
+  // The server answers a position we sent about one round trip ago: the error is measured against THAT point, not against where we have run to since
+  // (at 150 ms ping and sprint speed the old way pulled the player back ~1.3 m for a 2 cm disagreement).
+  const me = S.me, past = sentAt(performance.now() - (S.rtt || 0));
+  let dx = m.p[0] - (past ? past.x : me.pos.x), dy = m.p[1] - (past ? past.y : me.pos.y), dz = m.p[2] - (past ? past.z : me.pos.z);
+  if (past) for (const h of SENT) { h.x += dx; h.y += dy; h.z += dz; } // a following correction must not count this one again
+  if (!me.alive || me.aboard || Math.hypot(dx, dy, dz) > 6) { me.pos.set(m.p[0], m.p[1], m.p[2]); me.vel.set(0, 0, 0); S.corr = null; SENT.length = 0; return; }
+  if (past && S.corr) { const c = S.corr, left = 1 - c.u * c.u * (3 - 2 * c.u); dx += c.x * left; dy += c.y * left; dz += c.z * left; } // keep what was still to be applied
   S.corr = { x: dx, y: dy, z: dz, u: 0, ms: Math.min(480, CORRECT_MS + 120 * Math.hypot(dx, dy, dz) * 1.0) }; // bigger corrections take longer (peak speed stays ~7 m/s)
 });
 // r5 g2: the correction is applied along a smoothstep (zero speed at both ends); the old constant-rate blend started and stopped with a velocity step that the camera followed as a kick
@@ -2633,7 +2677,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'KeyF') { S.buildMode = S.buildMode === 'pad' ? null : 'pad'; S.pick = false; }
   else if (k === 'KeyC') { S.buildMode = S.buildMode === 'floor' ? null : 'floor'; S.pick = false; }
   else if (k === 'KeyG') editBuildAtCrosshair();
-  else if (k === 'KeyR') { cancelUse(); endEmote(); socket.emit('reload', {}); }
+  else if (k === 'KeyR') { cancelUse(); endEmote(); predictReload(); socket.emit('reload', {}); }
   else if (k === 'KeyE') startInteract();
 });
 
@@ -2710,6 +2754,7 @@ function selectSlot(i) {
   S.pick = false;
   const changed = S.slot !== i;
   if (changed || wasOut) {
+    if (changed) cancelPredReload();
     S.slot = i;
     S.equipUntil = performance.now() + 160;
     sfx.equip();
@@ -3457,10 +3502,19 @@ function moveAxis(me, axis, delta, boxes) {
 }
 
 
+const SENT = []; // the positions of the last ~2 s, for reconciling the server's corrections
+function sentAt(t) {
+  let best = null;
+  for (const h of SENT) if (performance.now() - h.t < 2500 && (!best || Math.abs(h.t - t) < Math.abs(best.t - t))) best = h;
+  return S.rtt ? best : null;
+}
 function sendMove(now) {
-  if (!S.me.inMatch || !S.me.alive || S.me.aboard || S.phase !== 'PLAYING' || now - S.lastMoveSent < 50) return;
+  if (!S.me.inMatch || !S.me.alive || S.me.aboard || S.phase !== 'PLAYING') { SENT.length = 0; return; }
+  if (now - S.lastMoveSent < 50) return;
   S.lastMoveSent = now;
   const p = S.me.pos;
+  SENT.push({ t: now, x: p.x, y: p.y, z: p.z });
+  if (SENT.length > 40) SENT.shift();
   socket.volatile.emit('move', {
     p: [round2(p.x), round2(p.y), round2(p.z)], yaw: round2(S.me.yaw), pitch: round2(S.me.pitch),
     anim: Math.max(0, V.ANIMS.indexOf(S.me.anim)), slot: S.slot, pick: S.pick ? 1 : 0,
@@ -3472,26 +3526,32 @@ const round2 = (v) => Math.round(v * 100) / 100;
 // Remote players are drawn from a buffer of server-stamped snapshots, a little in the past, so that network jitter never shows.
 // The render clock `rt` is in SERVER time: it advances at real speed, is nudged (max 12 %) toward "now minus the delay" and never runs backwards.
 // `off` = local ms minus server ms of the FASTEST delivery in the last 5-10 s (a two-bucket windowed minimum, so a route / clock change is learned within seconds).
-// The delay is how stale the newest snapshot gets (spacing + jitter + dropped packets, peak-held and forgotten over ~8 s) plus a small margin, 100..250 ms.
+// The delay is an adaptive jitter buffer: snapshot spacing + the 95th percentile of how late the last ~5 s of snapshots arrived (compared with the fastest one) + a small margin, 100..250 ms.
+// A single spike therefore does not push everyone 250 ms into the past for seconds; a buffer that does run dry is bridged by at most EXTRAP_MS of dead reckoning (see updateRemotes).
 // The lag compensation on the server assumes 100 ms, so the extra delay is added to the reported rtt.
-const INTERP_MS = 100, INTERP_MAX = 250;
-S.net = { off: null, offA: 0, offB: 0, offT: 0, newest: 0, stale: 0, delay: INTERP_MS, rt: 0, last: 0 };
+const INTERP_MS = 100, INTERP_MAX = 250, EXTRAP_MS = 100, LATE_N = 100;
+S.net = { off: null, offA: 0, offB: 0, offT: 0, newest: 0, stale: 0, delay: INTERP_MS, rt: 0, last: 0, gap: 50, late: [], lateI: 0 };
 function netSample(m, now) {
   const st = typeof m.now === 'number' ? m.now : (typeof m.t === 'number' ? m.t : Date.now());
   const n = S.net, a = now - st;
-  if (n.off === null) { n.offA = n.offB = a; n.offT = now; n.rt = 0; n.last = now; }
+  if (n.off === null) { n.offA = n.offB = a; n.offT = now; n.rt = 0; n.last = now; n.late.length = 0; n.lateI = 0; n.gap = 50; n.stale = 0; }
   else if (now - n.offT > 5000) { n.offB = n.offA; n.offA = a; n.offT = now; }
   else if (a < n.offA) n.offA = a;
   n.off = Math.min(n.offA, n.offB);
-  if (st > n.newest) n.newest = st;
+  if (st > n.newest) {
+    const g = st - n.newest;
+    if (n.newest && g < 300) n.gap += (g - n.gap) * 0.1; // 50 ms normally, 100 ms in the reduced tier
+    n.newest = st;
+  }
+  n.late[n.lateI] = Math.min(400, Math.max(0, a - n.off)); n.lateI = (n.lateI + 1) % LATE_N;
+  const sorted = n.late.slice().sort((x, y) => x - y);
+  n.stale = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
   return st;
 }
 function netRenderTime(now, dt) {
   const n = S.net;
   if (n.off === null) return -1;
-  const stale = Math.min(350, Math.max(0, (now - n.off) - n.newest)); // how far behind "server now" the newest snapshot is, this frame
-  n.stale = Math.max(stale, n.stale * Math.exp(-dt / 8));
-  const target = Math.min(INTERP_MAX, Math.max(INTERP_MS, n.stale + 20));
+  const target = Math.min(INTERP_MAX, Math.max(INTERP_MS, n.gap + n.stale + 15));
   n.delay += Math.max(-dt * 30, Math.min(dt * 100, target - n.delay)); // widen at most 100 ms/s (below what rt can follow), narrow slowly
   const want = now - n.off - n.delay;
   if (!n.rt || Math.abs(want - n.rt) > 600) n.rt = want; // first frame / long stall
@@ -3499,9 +3559,22 @@ function netRenderTime(now, dt) {
     const el = Math.max(0, now - n.last);
     n.rt += el + Math.max(-0.12 * el, Math.min(0.12 * el, want - (n.rt + el)));
   }
-  if (n.rt > n.newest) n.rt = n.newest; // never run ahead of the data: a starved buffer freezes the clock instead of holding and then jumping to the late sample
+  if (n.rt > n.newest + EXTRAP_MS) n.rt = n.newest + EXTRAP_MS; // a starved buffer: dead-reckon briefly, then freeze
   n.last = now;
   return n.rt;
+}
+// Visual error smoothing: when the path a player is drawn on changes under us (a dead-reckoned guess turns out wrong, late data lands), the difference is kept
+// as an offset and bled away in ~0.2 s instead of popping. A real teleport (> 6 m) still snaps.
+function smoothRemote(P, x, y, z, ex, dt) {
+  let E = P.err;
+  if (!E) E = P.err = { x: 0, y: 0, z: 0, px: x, py: y, pz: z, ex: false };
+  const jx = x - E.px, jy = y - E.py, jz = z - E.pz, j = Math.hypot(jx, jy, jz);
+  if (j > 6) E.x = E.y = E.z = 0;
+  else if ((E.ex && !ex && j > 0.05) || j > 30 * dt + 0.6) { E.x -= jx; E.y -= jy; E.z -= jz; }
+  E.px = x; E.py = y; E.pz = z; E.ex = ex;
+  const k = Math.exp(-dt * 12);
+  E.x *= k; E.y *= k; E.z *= k;
+  P.cur.pos.set(x + E.x, y + E.y, z + E.z);
 }
 function lerpAngle(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
 function updateRemotes(now, dt) {
@@ -3515,10 +3588,25 @@ function updateRemotes(now, dt) {
     const cur = P.cur;
     if (c) {
       const k = THREE.MathUtils.clamp((rt - a.t) / Math.max(1, c.t - a.t), 0, 1);
-      cur.pos.set(a.x + (c.x - a.x) * k, a.y + (c.y - a.y) * k, a.z + (c.z - a.z) * k);
+      smoothRemote(P, a.x + (c.x - a.x) * k, a.y + (c.y - a.y) * k, a.z + (c.z - a.z) * k, false, dt);
       cur.yaw = lerpAngle(a.yaw, c.yaw, k);
       cur.pitch = a.pitch + (c.pitch - a.pitch) * k;
-    } else { cur.pos.set(a.x, a.y, a.z); cur.yaw = a.yaw; cur.pitch = a.pitch; }
+    } else {
+      // newest sample is older than the render time: carry the horizontal velocity on for at most EXTRAP_MS (never for the dead, the blimp or a teleport)
+      let ex = 0, ez = 0, ey = 0, guess = false;
+      const p = b.length > 1 && b[b.length - 1] === a ? b[b.length - 2] : null;
+      const ahead = Math.min(EXTRAP_MS, rt - a.t);
+      if (p && P.alive && !a.ab && ahead > 0) {
+        const span = a.t - p.t;
+        if (span > 1 && span < 250 && Math.hypot(a.x - p.x, a.z - p.z) / span < 0.025) {
+          ex = (a.x - p.x) / span * ahead; ez = (a.z - p.z) / span * ahead; guess = ex !== 0 || ez !== 0;
+          const an = V.ANIMS[a.anim];
+          if (an === 'sky' || an === 'glide') ey = (a.y - p.y) / span * ahead;
+        }
+      }
+      smoothRemote(P, a.x + ex, a.y + ey, a.z + ez, guess, dt);
+      cur.yaw = a.yaw; cur.pitch = a.pitch;
+    }
     cur.anim = V.ANIMS[a.anim] || 'aim';
     if (cur.anim === 'chop' && P.rig.swing <= 0) P.rig.swing = 1; // show remote pickaxe swings too
     if (AIR_ANIMS.has(cur.anim)) P.airT = (P.airT || 0) + dt;
@@ -3669,8 +3757,14 @@ function updateCamera(dt) {
   if (t.spect) {
     camState.yaw = lerpAngle(camState.yaw, t.yaw, Math.min(1, dt * 10));
     camState.pitch += (t.pitch - camState.pitch) * Math.min(1, dt * 10);
-  } else { camState.yaw = t.yaw; camState.pitch = t.pitch + S.recoilPitch; }
-  S.recoilPitch *= Math.max(0, 1 - dt * 12);
+  } else { camState.yaw = t.yaw + (S.recoilYaw || 0); camState.pitch = t.pitch + S.recoilPitch; }
+  {
+    const fade = Math.exp(-dt * 10), snap = 1 - Math.exp(-dt * 35);
+    S.recoilT = (S.recoilT || 0) * fade; S.recoilYawT = (S.recoilYawT || 0) * fade;
+    S.recoilPitch += (S.recoilT - S.recoilPitch) * snap;
+    S.recoilYaw = (S.recoilYaw || 0) + (S.recoilYawT - (S.recoilYaw || 0)) * snap;
+    S.punch = (S.punch || 0) * Math.exp(-dt * 14); if (S.punch < 0.01) S.punch = 0;
+  }
   const yaw = camState.yaw, pitch = camState.pitch;
   const dir = _a.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   const right = _b.set(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -3859,12 +3953,13 @@ function tryFire(now, myRig) {
   if (S.inv.mag[S.slot] <= 0) {
     S.lastShot[S.slot] = now;
     sfx.empty();
-    if (S.inv.ammo[wk] > 0) socket.emit('reload', {}); else showToast('Out of ammo! Find a chest.');
+    if (S.inv.ammo[wk] > 0) { predictReload(); socket.emit('reload', {}); } else showToast('Out of ammo! Find a chest.');
     return;
   }
   S.lastShot[S.slot] = now;
   cancelUse(); endEmote();
   S.inv.mag[S.slot]--;
+  PEND.push({ t: now, slot: S.slot, wk });
   // muzzle -> crosshair target
   const muzzle = V.getMuzzle(myRig, new THREE.Vector3());
   const base = S.aimPoint.clone().sub(muzzle);
@@ -3876,8 +3971,10 @@ function tryFire(now, myRig) {
   S.lastFireAt = now;
   S.bloomKick = Math.min(0.05, (S.bloomKick || 0) + (wk === 'smg' ? 0.006 : wk === 'sg' ? 0.016 : wk === 'arc' ? 0.003 : wk === 'sniper' ? 0.012 : 0.009));
   computeSpread(now);
+  let onTarget = false;
   for (const d of dirs) {
     const res = traceLocal(muzzle, d, W.range);
+    if (res.hit && res.hit.parent === hitboxGroup) onTarget = true;
     if (wk === 'arc') {
       V.fx.lightning([muzzle.clone(), res.point.clone()]);
       if (Math.random() < 0.34) V.fx.zapSparks(res.point.clone());
@@ -3891,7 +3988,18 @@ function tryFire(now, myRig) {
   socket.emit('shoot', msg);
   V.triggerAnim(myRig, 'shoot');
   (sfx[wk] || sfx.ar)(1);
-  S.recoilPitch += (wk === 'sg' ? 0.035 : wk === 'gold' ? 0.02 : wk === 'sniper' ? 0.05 : 0.008) * (isAds() ? 0.6 : 1);
+  if (onTarget) predictedHitMarker(); // instant feedback; the server's `dmg` (with the number and the sound) confirms it
+  kickCamera(wk);
+  if (S.inv.mag[S.slot] <= 0) predictReload(); // the server reloads an emptied magazine by itself
+}
+// camera recoil: [climb, sideways wander, FOV punch in degrees, shake]. The kick lands over ~2 frames and recovers back to where you were aiming.
+const KICK = { pistol: [0.011, 0.004, 0.5, 0], ar: [0.009, 0.005, 0.45, 0], smg: [0.006, 0.006, 0.3, 0], sg: [0.042, 0.01, 1.8, 0.07], gold: [0.022, 0.006, 0.9, 0.03], sniper: [0.06, 0.008, 2.4, 0.08], arc: [0.003, 0.003, 0.2, 0] };
+function kickCamera(wk) {
+  const k = KICK[wk] || KICK.ar, m = isAds() ? 0.6 : 1;
+  S.recoilT = Math.min(0.09, (S.recoilT || 0) + k[0] * m);
+  S.recoilYawT = (S.recoilYawT || 0) * 0.5 + (Math.random() - 0.5) * 2 * k[1] * m;
+  S.punch = Math.min(3, (S.punch || 0) + k[2] * m);
+  if (k[3]) addShake(k[3]);
 }
 
 // ------------------------------------------------------------------ storm / drop visuals
@@ -4078,6 +4186,8 @@ function updateHud(now, dt) {
     const dist = Math.round(Math.hypot(dx, dz));
     if (dist !== S.lastArrowDist) { S.lastArrowDist = dist; $('stormArrowDist').textContent = `${dist} m`; }
   }
+  if (S.predReload && now > S.predReload.until) cancelPredReload(); // the server never started it
+  updateGunHud(now);
   S.hurtT = Math.max(0, S.hurtT - dt);
   $('vignette').style.opacity = S.hurtT > 0 ? '1' : '0';
   // low health (< 30): heartbeat vignette + soft thump at ~1.2 Hz
@@ -4750,6 +4860,24 @@ function drawBigMap(now) {
 function mapRR(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
 
 
+// ---- reload ring around the crosshair + "low ammo / press R" under it (the eyes are on the crosshair in a fight, not on the hotbar)
+const GH = { ring: -1, hint: '' };
+function updateGunHud(now) {
+  const inv = S.inv, wk = inv && inv.slots[S.slot], W = wk && WEAPON_INFO[wk];
+  const on = !!W && !S.pick && !S.buildMode && S.phase === 'PLAYING' && S.me.alive && S.me.inMatch && !S.me.aboard && !S.me.sky;
+  const rl = on && inv.reloading === S.slot && S.reloadTrack;
+  const p = rl ? Math.max(0, Math.min(1, 1 - (S.reloadTrack.end - now) / Math.max(1, S.reloadTrack.dur))) : -1;
+  const deg = p < 0 ? -1 : Math.round(p * 360);
+  if (deg !== GH.ring) { const el = $('reloadRing'); el.classList.toggle('hidden', deg < 0); if (deg >= 0) cssVar(el, '--p', deg + 'deg'); GH.ring = deg; }
+  let hint = '';
+  if (on && !rl) {
+    const mag = inv.mag[S.slot], res = inv.ammo[wk];
+    if (mag <= 0 && !(res > 0)) hint = 'NO AMMO';
+    else if (mag <= Math.ceil(W.mag * 0.25) && res > 0) hint = mag <= 0 ? 'PRESS R' : 'LOW AMMO · R';
+  }
+  if (hint !== GH.hint) { const el = $('ammoHint'); el.textContent = hint; el.classList.toggle('hidden', !hint); GH.hint = hint; }
+}
+
 // ------------------------------------------------------------------ main loop
 const lobbyCam = { t: 0 };
 function frame(ts) {
@@ -4792,7 +4920,7 @@ function frame(ts) {
       const tf = adsTarget + (S.sprinting ? 5 : 0) * (1 - S.adsK) + S.skyK * 20;
       const rate = S.adsK > 0 || adsOn ? 9 : S.skyK > 0.02 ? 12 : 5;
       if (Math.abs(S.fovBase - tf) > 0.02) S.fovBase += (tf - S.fovBase) * Math.min(1, dt * rate);
-      const fovNow = S.fovBase + S.popK * 9;
+      const fovNow = S.fovBase + S.popK * 9 + (S.punch || 0);
       if (Math.abs(camera.fov - fovNow) > 0.02) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
       const scoped = adsOn && adsWeapon() === 'sniper' && S.adsK > 0.85;
       if (scoped !== S.scoped) { S.scoped = scoped; $('scope').classList.toggle('hidden', !scoped); }
@@ -4815,6 +4943,7 @@ function frame(ts) {
         anim: winnerCheer ? 'cheer' : S.me.anim, yaw: S.me.yaw, pitch: S.me.pitch, aimPoint: aim,
         alive: S.me.alive, crown: S.me.crown, weapon: S.emote || winnerCheer ? null : wk,
         reloading: !!(S.inv && S.inv.reloading >= 0 && S.inv.reloading === S.slot),
+        reloadDur: S.reloadTrack ? S.reloadTrack.dur / 1000 : undefined, // the gun's dip and magazine bobs follow this weapon's real reload time
       }, dt);
       myP.rig.facing.rotation.z = S.bank; // banking lean follows the steering while diving / gliding (the glider banks with the hero)
       // turbo-build: hold LMB in build mode to place repeatedly (max one per 45 ms; the server's bucket allows one per 30 ms with a burst of 3)

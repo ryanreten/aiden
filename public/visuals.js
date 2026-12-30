@@ -923,7 +923,7 @@ const FINAL_FRAG = `uniform sampler2D tDiffuse; uniform sampler2D tBloom; unifor
       vec3 avg = (m + nn + sn + ee + wv + nw + ne + sw + se) * (1.0 / 9.0);
       float sp = clamp(abs(lm(avg) - lM) / (lmax - lmin + 0.0001), 0.0, 1.0);
       col = mix(col, avg, sp * sp * 0.55);
-    }
+    } else col = max(m + clamp(m - (nw + ne + sw + se) * 0.25, -0.06, 0.06) * 0.35, 0.0); // crisp-up: texture detail only, edges go through FXAA above
     col += texture2D(tBloom, vUv).rgb * uBloom;
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
@@ -4107,6 +4107,7 @@ export const fx = {
     tr.m.material.opacity = 0.95;
     tr.m.visible = true;
     tr.life = tr.max = 0.16;
+    (tr.from || (tr.from = new THREE.Vector3())).copy(from); (tr.to || (tr.to = new THREE.Vector3())).copy(to); tr.len = len;
   },
   sparks(p, color = 0xffe08a, n = 12) {
     const c = new THREE.Color(color);
@@ -4397,8 +4398,10 @@ export const fx = {
     for (const t of this.tracers) {
       if (t.life <= 0) continue;
       t.life -= dt;
-      t.m.material.opacity = Math.max(0, t.life / t.max);
-      if (t.life <= 0) t.m.visible = false;
+      t.m.material.opacity = Math.min(1, Math.max(0, t.life / t.max) * 1.5);
+      if (t.life <= 0) { t.m.visible = false; continue; }
+      const k = Math.min(0.92, 1 - t.life / t.max); // the streak flies from the muzzle to the impact instead of just fading in place
+      t.m.position.lerpVectors(t.from, t.to, k); t.m.scale.z = t.len * (1 - k);
     }
     for (const b of this.bolts) {
       if (b.life <= 0) continue;
