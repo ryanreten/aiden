@@ -1,0 +1,509 @@
+/// Loot on the ground, chests, carried items, healing and harvesting.
+namespace royale
+
+const RARITY_W: [f64; 5] = [50.0, 28.0, 14.0, 6.0, 2.0]
+/// Weapons that lie around as loot: pistol ar sg smg sniper arc.
+const LOOT_WEAPONS: [u64; 6] = [0, 1, 2, 3, 4, 6]
+const LOOT_WEAPON_W: [f64; 6] = [12.0, 30.0, 25.0, 25.0, 12.0, 8.0]
+const AMMO_AMT: [u64; 7] = [12, 30, 6, 30, 5, 12, 40]
+const LOOT_KINDS: [str; 4] = ["weapon", "ammo", "heal", "shield"]
+const USE_NAMES: [str; 3] = ["", "heal", "shield"]
+const USE_MS: [f64; 3] = [0.0, 5000.0, 4000.0]
+const STACK_CAP: u64 = 5
+const ARC_CHEST_CHANCE: f64 = 0.12
+
+pub fn loot_json(it: Loot, src: Option<V3>) -> str {
+    let kind: str = LOOT_KINDS[it.k].clone()
+    let out: str = "{\"id\":\"L${it.n}\",\"k\":\"$kind\",\"rar\":${it.rar},\"x\":${it.x},\"y\":${it.y},\"z\":${it.z},\"amt\":${it.amt}"
+    if it.k < 2 {
+        let name: str = W_NAMES[it.w].clone()
+        out.push(",\"w\":\"$name\"")
+    }
+    if src is .Some(s) { out.push(",\"src\":${jv3(s)}") }
+    out.push("}")
+    out
+}
+
+pub fn loot_list_json(w: World) -> str {
+    let items: Vec<str> = []
+    for it in w.loot { items.push(loot_json(it, .None)) }
+    jarr(items)
+}
+
+priv fn roll_rarity(mut w: World, bias: u64) -> u64 {
+    let r: f64 = w.rng.next() * 100.0
+    let i: u64 = 0
+    while i < 4 {
+        r -= RARITY_W[i]
+        if r < 0.0 { break }
+        i += 1
+    }
+    if i + bias > 4 { 4 } else { i + bias }
+}
+
+priv fn roll_weapon(mut w: World, rar: u64) -> u64 {
+    let total: f64 = 112.0
+    let r: f64 = w.rng.next() * total
+    for i in 0..6u64 {
+        r -= LOOT_WEAPON_W[i]
+        if r < 0.0 {
+            return if LOOT_WEAPONS[i] == W_ARC && rar < 3 { 1 } else { LOOT_WEAPONS[i] }
+        }
+    }
+    1
+}
+
+priv fn item_at(k: u64, x: f64, z: f64, y: f64) -> Loot {
+    let amt: u64 = if k == 2 { 30 } else if k == 3 { 35 } else { 0 }
+    Loot { k, x: r2(x), y: r2(y), z: r2(z), amt }
+}
+
+priv fn weapon_item(x: f64, z: f64, y: f64, weapon: u64, rar: u64) -> Loot {
+    let it: Loot = item_at(0, x, z, y)
+    it.w = weapon
+    it.rar = rar
+    it
+}
+
+priv fn ammo_item(x: f64, z: f64, y: f64, weapon: u64, amt: u64) -> Loot {
+    let it: Loot = item_at(1, x, z, y)
+    it.w = weapon
+    it.amt = amt
+    it
+}
+
+/// kind 0..3, or 4 to pick one by weight (weapon 42, ammo 26, heal 16, shield 16).
+priv fn roll_item(mut w: World, x: f64, z: f64, y: f64, bias: u64, kind: u64) -> Loot {
+    let k: u64 = kind
+    if k > 3 {
+        let r: f64 = w.rng.next() * 100.0
+        k = if r < 42.0 { 0 } else if r < 68.0 { 1 } else if r < 84.0 { 2 } else { 3 }
+    }
+    if k == 0 {
+        let rar: u64 = roll_rarity(mut w, bias)
+        let weapon: u64 = roll_weapon(mut w, rar)
+        return weapon_item(x, z, y, weapon, rar)
+    }
+    if k == 1 {
+        let r: f64 = w.rng.next() * 104.0
+        let weapon: u64 = if r < 12.0 { 0 } else if r < 42.0 { 1 } else if r < 67.0 { 2 } else if r < 92.0 { 3 } else { 4 }
+        return ammo_item(x, z, y, weapon, AMMO_AMT[weapon])
+    }
+    item_at(k, x, z, y)
+}
+
+priv fn insert_loot(mut w: World, item: Loot) -> Loot {
+    let it: Loot = item
+    w.loot_counter += 1
+    it.n = w.loot_counter
+    w.loot.push(it)
+    it
+}
+
+/// Adds loot and tells everyone; `src` is where it pops out from.
+pub fn spawn_loot(mut w: World, item: Loot, src: Option<V3>) {
+    let it: Loot = insert_loot(mut w, item)
+    emit(mut w, "lootAdd", loot_json(it, src))
+}
+
+pub fn find_loot(w: World, id: str) -> Option<u64> {
+    for i in 0..w.loot.len() {
+        if "L${w.loot[i].n}" == id { return .Some(i) }
+    }
+    .None
+}
+
+/// Items inside each house and a few on open ground.
+pub fn tile_loot(mut w: World, ti: u64, announce: bool) {
+    let spots: Vec<(f64, f64)> = []
+    let house_count: u64 = w.tiles[ti].houses.len()
+    for h in 0..house_count {
+        let hx: f64 = w.tiles[ti].houses[h].x
+        let hz: f64 = w.tiles[ti].houses[h].z
+        let hw: f64 = w.tiles[ti].houses[h].w
+        let hd: f64 = w.tiles[ti].houses[h].d
+        let n: u64 = if w.rng.coin(0.6) { 2 } else { 1 }
+        for j in 0..n {
+            for t in 0..30u64 {
+                let x: f64 = hx + w.rng.spread() * (hw / 2.0 - 1.0)
+                let z: f64 = hz + w.rng.spread() * (hd / 2.0 - 1.0)
+                if blocked_xz(w, x, z, 0.5, 0.0) { continue }
+                spots.push((x, z))
+                break
+            }
+        }
+    }
+    let cx: f64 = w.tiles[ti].gx.to_f64() * TILE
+    let cz: f64 = w.tiles[ti].gz.to_f64() * TILE
+    let start: bool = w.tiles[ti].kind == "start"
+    let n: u64 = if start { 2 } else if w.rng.coin(0.5) { 2 } else { 1 }
+    for j in 0..n {
+        for t in 0..40u64 {
+            let x: f64 = cx + w.rng.spread() * 10.0
+            let z: f64 = cz + w.rng.spread() * 10.0
+            if blocked_xz(w, x, z, 2.0, 0.0) || near_house(w, ti, x, z) { continue }
+            spots.push((x, z))
+            break
+        }
+    }
+    for s in spots {
+        let (x, z): (f64, f64) = s
+        let item: Loot = roll_item(mut w, x, z, 0.15, 0, 4)
+        if announce { spawn_loot(mut w, item, .None) } else { let _ = insert_loot(mut w, item) }
+    }
+}
+
+priv fn near_house(w: World, ti: u64, x: f64, z: f64) -> bool {
+    for h in w.tiles[ti].houses {
+        if absf(x - h.x) < h.w / 2.0 + 1.2 && absf(z - h.z) < h.d / 2.0 + 1.2 { return true }
+    }
+    false
+}
+
+pub fn spawn_match_loot(mut w: World) {
+    w.loot.clear()
+    w.loot_counter = 0
+    for i in 0..w.tiles.len() { tile_loot(mut w, i, false) }
+}
+
+pub fn send_inv(mut w: World, i: u64) {
+    if w.players[i].conn == 0 { return }
+    let inv: Inv = w.players[i].inv
+    let slots: Vec<str> = []
+    let mag: Vec<str> = []
+    let rar: Vec<str> = []
+    for k in 0..4u64 {
+        slots.push(if inv.slots[k] == NO_WEAPON { "null" } else { jstr(W_NAMES[inv.slots[k]]) })
+        mag.push("${inv.mag[k]}")
+        rar.push("${inv.rar[k]}")
+    }
+    let ammo: str = "{\"pistol\":${inv.ammo[0]},\"ar\":${inv.ammo[1]},\"sg\":${inv.ammo[2]},\"smg\":${inv.ammo[3]},\"sniper\":${inv.ammo[4]},\"gold\":${inv.ammo[5]},\"arc\":${inv.ammo[6]}}"
+    let slot: str = "-1"
+    let left: f64 = 0.0
+    if w.players[i].reload_slot < 4 {
+        slot = "${w.players[i].reload_slot}"
+        left = maxf(0.0, w.players[i].reload_until - w.now)
+    }
+    emit_to(mut w, i, "inv", "{\"heal\":${inv.heal},\"shield\":${inv.shield},\"slots\":${jarr(slots)},\"ammo\":$ammo,\"mats\":${inv.mats[0]},\"stone\":${inv.mats[1]},\"metal\":${inv.mats[2]},\"mag\":${jarr(mag)},\"rar\":${jarr(rar)},\"reloading\":$slot,\"reloadMs\":$left}")
+}
+
+priv fn add_ammo(mut w: World, i: u64, weapon: u64, amt: u64) {
+    let total: u64 = w.players[i].inv.ammo[weapon] + amt
+    w.players[i].inv.ammo[weapon] = if total > 999 { 999 } else { total }
+}
+
+/// Upgrades a held weapon, fills an empty slot, or swaps out the selected one.
+pub fn place_weapon(mut w: World, i: u64, weapon: u64, rarity: u64) {
+    let rar: u64 = if rarity > 4 { 4 } else { rarity }
+    let found: u64 = 4
+    for k in 0..4u64 {
+        if w.players[i].inv.slots[k] == weapon && found == 4 { found = k }
+    }
+    if found < 4 {
+        if rar > w.players[i].inv.rar[found] {
+            w.players[i].inv.rar[found] = rar
+            w.players[i].inv.mag[found] = W_MAG[weapon]
+        }
+    } else {
+        for k in 0..4u64 {
+            if w.players[i].inv.slots[k] == NO_WEAPON && found == 4 { found = k }
+        }
+        if found == 4 {
+            found = w.players[i].slot
+            let old: u64 = w.players[i].inv.slots[found]
+            if old != NO_WEAPON {
+                let p: V3 = w.players[i].pos
+                let item: Loot = weapon_item(p.x, p.z, maxf(0.15, p.y + 0.15), old, w.players[i].inv.rar[found])
+                spawn_loot(mut w, item, .Some(v3(p.x, p.y + 1.0, p.z)))
+            }
+            if w.players[i].reload_slot == found { w.players[i].reload_slot = 4 }
+        }
+        w.players[i].inv.slots[found] = weapon
+        w.players[i].inv.mag[found] = W_MAG[weapon]
+        w.players[i].inv.rar[found] = rar
+    }
+    add_ammo(mut w, i, weapon, W_RESERVE[weapon] / 2)
+}
+
+/// Takes loot item `li` (the caller has checked the range).
+pub fn pickup(mut w: World, i: u64, li: u64) -> bool {
+    let item: Loot = w.loot[li]
+    if item.k == 2 && w.players[i].inv.heal >= STACK_CAP {
+        toast(mut w, i, "Patch Pack stack full")
+        return false
+    }
+    if item.k == 3 && w.players[i].inv.shield >= STACK_CAP {
+        toast(mut w, i, "Fizz Can stack full")
+        return false
+    }
+    let _ = try w.loot.remove(li)
+    if item.k == 0 {
+        place_weapon(mut w, i, item.w, item.rar)
+    } else if item.k == 1 {
+        add_ammo(mut w, i, item.w, item.amt)
+    } else if item.k == 2 {
+        w.players[i].inv.heal += 1
+    } else {
+        w.players[i].inv.shield += 1
+    }
+    let id: str = w.players[i].id.clone()
+    emit(mut w, "lootGone", "{\"id\":\"L${item.n}\",\"by\":\"$id\"}")
+    send_inv(mut w, i)
+    true
+}
+
+priv fn point_near(mut w: World, cx: f64, cz: f64, y: f64) -> Option<(f64, f64)> {
+    for n in 0..30u64 {
+        let a: f64 = w.rng.next() * TAU
+        let r: f64 = 1.2 + w.rng.next()
+        let x: f64 = cx + a.cos() * r
+        let z: f64 = cz + a.sin() * r
+        if !blocked_xz(w, x, z, 0.5, y) { return .Some((x, z)) }
+    }
+    .None
+}
+
+/// Opens chest `c` of tile `ti` (the caller has checked the range).
+pub fn open_chest(mut w: World, i: u64, ti: u64, c: u64) {
+    if w.tiles[ti].chests[c].open { return }
+    w.tiles[ti].chests[c].open = true
+    for k in 0..4u64 {
+        let weapon: u64 = w.players[i].inv.slots[k]
+        if weapon != NO_WEAPON { add_ammo(mut w, i, weapon, W_MAG[weapon]) }
+    }
+    w.players[i].inv.mats[0] += 50
+    let shield: bool = w.rng.coin(0.5)
+    if shield { w.players[i].sh = minf(100.0, w.players[i].sh + 50.0) }
+    let arc: bool = w.rng.coin(ARC_CHEST_CHANCE)
+    if arc { place_weapon(mut w, i, W_ARC, 4) }
+    let pid: str = w.players[i].id.clone()
+    let cid: str = jstr(w.tiles[ti].chests[c].id)
+    emit(mut w, "chest", "{\"id\":$cid,\"by\":\"$pid\",\"shield\":${jbool(shield)},\"arc\":${jbool(arc)}}")
+    let cx: f64 = w.tiles[ti].chests[c].x
+    let cz: f64 = w.tiles[ti].chests[c].z
+    let cy: f64 = w.tiles[ti].chests[c].y
+    let top: V3 = v3(cx, cy + 0.9, cz)
+    if point_near(mut w, cx, cz, cy) is .Some((x, z)) {
+        let item: Loot = roll_item(mut w, x, z, cy + 0.15, 1, 0)
+        spawn_loot(mut w, item, .Some(top))
+    }
+    if point_near(mut w, cx, cz, cy) is .Some((x, z)) {
+        let r: f64 = w.rng.next() * 58.0
+        let kind: u64 = if r < 26.0 { 1 } else if r < 42.0 { 2 } else { 3 }
+        let item: Loot = roll_item(mut w, x, z, cy + 0.15, 0, kind)
+        spawn_loot(mut w, item, .Some(top))
+    }
+    send_inv(mut w, i)
+}
+
+priv fn drop_point(mut w: World, i: u64) -> Option<V3> {
+    let p: V3 = w.players[i].pos
+    let a: f64 = w.rng.next() * TAU
+    let r: f64 = w.rng.next().sqrt() * 0.9
+    let x: f64 = p.x + a.cos() * r
+    let z: f64 = p.z + a.sin() * r
+    if tile_at(w, x, z) is .None {
+        x = p.x
+        z = p.z
+    }
+    if tile_at(w, x, z) is .None { return .None }
+    let py: f64 = p.y + 0.15
+    if p.y > 1.0 && blocked_xz(w, x, z, 0.1, p.y) {
+        x = p.x
+        z = p.z
+    }
+    let y: f64 = if py > 0.15 && py - 0.15 < 6.0 { py } else { 0.15 }
+    .Some(v3(x, y, z))
+}
+
+priv fn drop_one(mut w: World, i: u64, item: Loot) {
+    let p: V3 = w.players[i].pos
+    if drop_point(mut w, i) is .Some(d) {
+        let it: Loot = item
+        it.x = r2(d.x)
+        it.y = r2(d.y)
+        it.z = r2(d.z)
+        spawn_loot(mut w, it, .Some(v3(p.x, p.y + 1.0, p.z)))
+    }
+}
+
+/// What an eliminated player leaves behind: weapons, their biggest ammo pile, up to 2 heals and 2 shields.
+pub fn drop_inventory(mut w: World, i: u64) {
+    if w.players[i].aboard { return }
+    let inv: Inv = w.players[i].inv
+    for k in 0..4u64 {
+        if inv.slots[k] != NO_WEAPON { drop_one(mut w, i, weapon_item(0.0, 0.0, 0.0, inv.slots[k], inv.rar[k])) }
+    }
+    let best: u64 = 0
+    let most: u64 = 0
+    for k in 0..5u64 {
+        if inv.ammo[k] > most {
+            most = inv.ammo[k]
+            best = k
+        }
+    }
+    if most > 0 {
+        let amt: u64 = if most < AMMO_AMT[best] { most } else { AMMO_AMT[best] }
+        drop_one(mut w, i, ammo_item(0.0, 0.0, 0.0, best, amt))
+    }
+    for n in 0..(if inv.heal > 2 { 2 } else { inv.heal }) { drop_one(mut w, i, item_at(2, 0.0, 0.0, 0.0)) }
+    for n in 0..(if inv.shield > 2 { 2 } else { inv.shield }) { drop_one(mut w, i, item_at(3, 0.0, 0.0, 0.0)) }
+}
+
+// ---- healing
+
+pub fn cancel_use(mut w: World, i: u64) {
+    let kind: u64 = w.players[i].use_kind
+    if kind == 0 { return }
+    w.players[i].use_kind = 0
+    let name: str = USE_NAMES[kind].clone()
+    emit_to(mut w, i, "useCancel", "{\"kind\":\"$name\"}")
+}
+
+/// kind: 1 medkit, 2 shield drink.
+pub fn start_use(mut w: World, i: u64, kind: u64) {
+    if !w.players[i].in_match || !w.players[i].alive || w.phase != .Playing || w.players[i].aboard { return }
+    if w.players[i].use_kind == kind { return }
+    cancel_use(mut w, i)
+    let held: u64 = if kind == 1 { w.players[i].inv.heal } else { w.players[i].inv.shield }
+    if held == 0 { return }
+    let full: f64 = if kind == 1 { w.players[i].hp } else { w.players[i].sh }
+    if full >= 100.0 { return }
+    w.players[i].use_kind = kind
+    w.players[i].use_until = w.now + USE_MS[kind]
+    let name: str = USE_NAMES[kind].clone()
+    emit_to(mut w, i, "useStart", "{\"kind\":\"$name\",\"ms\":${USE_MS[kind]}}")
+}
+
+pub fn update_uses(mut w: World) {
+    for i in 0..w.players.len() {
+        let kind: u64 = w.players[i].use_kind
+        if !w.players[i].in_match || kind == 0 || w.now < w.players[i].use_until { continue }
+        if !w.players[i].alive || w.players[i].aboard {
+            cancel_use(mut w, i)
+            continue
+        }
+        w.players[i].use_kind = 0
+        if kind == 1 && w.players[i].inv.heal > 0 {
+            w.players[i].inv.heal -= 1
+            w.players[i].hp = minf(100.0, w.players[i].hp + 50.0)
+        } else if kind == 2 && w.players[i].inv.shield > 0 {
+            w.players[i].inv.shield -= 1
+            w.players[i].sh = minf(100.0, w.players[i].sh + 50.0)
+        }
+        let name: str = USE_NAMES[kind].clone()
+        emit_to(mut w, i, "useDone", "{\"kind\":\"$name\"}")
+        send_inv(mut w, i)
+    }
+}
+
+// ---- pickaxe
+
+/// Swings at a build (50 damage, 75 on a critical).
+pub fn pickaxe_build(mut w: World, i: u64, key: str, crit: bool, at: Option<V3>) {
+    let .Some(bi) = find_build(w, key) else { return }
+    let c: V3 = build_centre(w.builds[bi])
+    let p: V3 = w.players[i].pos
+    if hyp(c.x - p.x, c.z - p.z) > 5.5 || absf(c.y - p.y) > 5.0 { return }
+    w.players[i].last_harvest = w.now
+    cancel_use(mut w, i)
+    let dmg: f64 = if crit { 75.0 } else { 50.0 }
+    let by: str = w.players[i].id.clone()
+    let point: V3 = if at is .Some(a) { a } else { c }
+    damage_build(mut w, bi, dmg, by, point)
+}
+
+/// Gathers wood from a tree, stone from a rock or metal from scrap.
+pub fn harvest(mut w: World, i: u64, id: str, at: Option<V3>) {
+    let kind: u64 = 99
+    let tx: f64 = 0.0
+    let tz: f64 = 0.0
+    let sc: f64 = 1.0
+    for t in w.tiles {
+        for o in t.trees {
+            if o.id == id {
+                kind = 0
+                tx = o.x
+                tz = o.z
+                sc = o.s
+            }
+        }
+        for o in t.rocks {
+            if o.id == id {
+                kind = 1
+                tx = o.x
+                tz = o.z
+                sc = o.s
+            }
+        }
+        for o in t.scrap {
+            if o.id == id {
+                kind = 2
+                tx = o.x
+                tz = o.z
+                sc = o.s
+            }
+        }
+    }
+    if kind > 2 { return }
+    let half: f64 = if kind == 0 { 0.4 } else if kind == 1 { 1.0 } else { 0.9 }
+    let top: f64 = if kind == 0 { 4.0 } else if kind == 1 { 1.3 } else { 1.0 }
+    let p: V3 = w.players[i].pos
+    if hyp(p.x - tx, p.z - tz) > half * sc + 3.1 { return }
+    if p.y < -2.5 || p.y > top * sc + 1.0 { return }
+    w.players[i].last_harvest = w.now
+    cancel_use(mut w, i)
+    let crit: bool = false
+    if at is .Some(a) {
+        let weak: V3 = w.players[i].weak_pos
+        crit = w.players[i].weak_id == id && hyp3(a.x - weak.x, a.y - weak.y, a.z - weak.z) <= 0.6
+    }
+    let base: u64 = if kind == 2 { 8 } else { 10 }
+    let amt: u64 = if crit { base * 2 } else { base }
+    let total: u64 = w.players[i].inv.mats[kind] + amt
+    w.players[i].inv.mats[kind] = if total > 999 { 999 } else { total }
+    // next weak point, on the side facing the player
+    let ang: f64 = (p.z - tz).atan2(p.x - tx) + (w.rng.next() - 0.5) * 2.0
+    let rad: f64 = half * sc + 0.05
+    let ylo: f64 = if kind == 0 { 0.7 } else { 0.2 * sc }
+    let yspan: f64 = if kind == 0 { 0.9 } else { maxf(0.2, (top - 0.4) * sc) }
+    let weak: V3 = v3(r2(tx + ang.cos() * rad), r2(ylo + w.rng.next() * yspan), r2(tz + ang.sin() * rad))
+    w.players[i].weak_id = id.clone()
+    w.players[i].weak_pos = weak
+    let what: str = if kind == 0 { "tree" } else if kind == 1 { "rock" } else { "scrap" }
+    let mat: str = MAT_NAMES[kind].clone()
+    emit_to(mut w, i, "harvest", "{\"kind\":\"$what\",\"id\":${jstr(id)},\"mat\":\"$mat\",\"amt\":$amt,\"crit\":${jbool(crit)},\"weak\":${jv3(weak)}}")
+    send_inv(mut w, i)
+}
+
+// ---- supply drop claim
+
+pub fn hold_crate(mut w: World, i: u64, starting: bool) {
+    if w.supply.state != 2 { return }
+    let p: V3 = w.players[i].pos
+    let pid: u64 = w.players[i].pid
+    let near: bool = hyp(p.x - w.supply.x, p.z - w.supply.z) <= 2.5
+    if starting {
+        if near && (w.supply.holder == 0 || w.supply.holder == pid) {
+            w.supply.holder = pid
+            w.supply.hold_start = w.now
+        }
+        return
+    }
+    if w.supply.holder != pid { return }
+    w.supply.holder = 0
+    if near && w.now - w.supply.hold_start >= 1900.0 {
+        w.supply.state = 3
+        clear_crate_box(mut w)
+        w.players[i].hp = 100.0
+        w.players[i].sh = 100.0
+        w.players[i].crown = true
+        place_weapon(mut w, i, W_GOLD, 4)
+        let id: str = w.players[i].id.clone()
+        let name: str = jstr(w.players[i].name)
+        emit(mut w, "drop", "{\"state\":\"claimed\",\"x\":${w.supply.x},\"z\":${w.supply.z},\"by\":\"$id\",\"name\":$name}")
+        send_inv(mut w, i)
+    } else {
+        w.supply.hold_start = 0.0
+    }
+}

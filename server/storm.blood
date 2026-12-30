@@ -1,0 +1,191 @@
+/// The storm circle, the party blimp and the supply drop.
+namespace royale
+
+const PHASE_NAMES: [str; 9] = ["Grace", "Arena moving", "Holding", "Arena moving", "Holding", "Arena moving", "Holding", "Final circle", "Finished"]
+const PHASE_SECS: [f64; 9] = [45.0, 40.0, 25.0, 35.0, 20.0, 35.0, 15.0, 40.0, 0.0]
+const PHASE_DPS: [f64; 9] = [0.0, 1.0, 1.0, 3.0, 3.0, 5.0, 5.0, 8.0, 8.0]
+const PHASE_MOVES: [bool; 9] = [false, true, false, true, false, true, false, true, false]
+const RADII: [f64; 5] = [72.0, 54.0, 38.0, 22.0, 7.0]
+const OFFS: [f64; 5] = [0.0, 40.0, 30.0, 20.0, 10.0]
+const LAST_PHASE: u64 = 8
+const DROP_FALL_S: f64 = 15.0
+
+pub fn storm_dps(w: World) -> f64 { PHASE_DPS[w.storm.idx] }
+
+priv fn circle_ok(w: World, x: f64, z: f64, r: f64) -> bool {
+    let radius: f64 = r + TILE_NEED
+    let gx0: i64 = tile_idx(x - radius) - 1
+    let gx1: i64 = tile_idx(x + radius) + 1
+    let gz0: i64 = tile_idx(z - radius) - 1
+    let gz1: i64 = tile_idx(z + radius) + 1
+    for t in w.tiles {
+        if t.drop_at > 0.0 && hyp(t.gx.to_f64() * TILE - x, t.gz.to_f64() * TILE - z) < radius { return false }
+    }
+    loop (gx: i64 = gx0) {
+        if gx > gx1 { break () }
+        loop (gz: i64 = gz0) {
+            if gz > gz1 { break () }
+            if hyp(gx.to_f64() * TILE - x, gz.to_f64() * TILE - z) < radius {
+                let key: str = tile_key(gx, gz)
+                for d in w.dead {
+                    if d == key { return false }
+                }
+            }
+            continue(gz + 1)
+        }
+        continue(gx + 1)
+    }
+    true
+}
+
+priv fn plan_circle(mut w: World, cx: f64, cz: f64, nr: f64, max_off: f64) -> (f64, f64) {
+    for i in 0..40u64 {
+        let a: f64 = w.rng.next() * TAU
+        let d: f64 = (0.4 + 0.6 * w.rng.next()) * max_off
+        let x: f64 = cx + a.cos() * d
+        let z: f64 = cz + a.sin() * d
+        if hyp(x, z) <= 85.0 && circle_ok(w, x, z, nr) { return (r2(x), r2(z)) }
+    }
+    (cx, cz)
+}
+
+pub fn new_storm(mut w: World, start: f64) {
+    let (nx, nz): (f64, f64) = plan_circle(mut w, 0.0, 0.0, RADII[1], OFFS[1])
+    w.storm = Storm { on: true, r: RADII[0], nx, nz, nr: RADII[1], fr: RADII[0], start, end: start + PHASE_SECS[0] * 1000.0 }
+}
+
+priv fn enter_phase(mut w: World, idx: u64) {
+    w.storm.idx = idx
+    w.storm.start = w.now
+    w.storm.end = if idx == LAST_PHASE { 0.0 } else { w.now + PHASE_SECS[idx] * 1000.0 }
+    if PHASE_MOVES[idx] {
+        w.storm.fx = w.storm.x
+        w.storm.fz = w.storm.z
+        w.storm.fr = w.storm.r
+        begin_move_tiles(mut w)
+    } else if idx < LAST_PHASE {
+        // holding: lock the circle and plan the next one
+        w.storm.step += 1
+        let nr: f64 = RADII[w.storm.step + 1]
+        let (nx, nz): (f64, f64) = plan_circle(mut w, w.storm.x, w.storm.z, nr, OFFS[w.storm.step + 1])
+        w.storm.nx = nx
+        w.storm.nz = nz
+        w.storm.nr = nr
+    }
+    if idx == 2 { spawn_crate(mut w) }
+    if idx == LAST_PHASE && w.phase == .Playing && w.solo {
+        let winner: u64 = 0
+        for p in w.players {
+            if p.in_match && p.alive { winner = p.pid }
+        }
+        end_match(mut w, winner, "The storm finished!")
+    }
+}
+
+pub fn update_storm(mut w: World) {
+    if !w.storm.on { return }
+    let idx: u64 = w.storm.idx
+    if PHASE_MOVES[idx] {
+        let k: f64 = clampf((w.now - w.storm.start) / maxf(1.0, w.storm.end - w.storm.start), 0.0, 1.0)
+        w.storm.x = w.storm.fx + (w.storm.nx - w.storm.fx) * k
+        w.storm.z = w.storm.fz + (w.storm.nz - w.storm.fz) * k
+        w.storm.r = w.storm.fr + (w.storm.nr - w.storm.fr) * k
+    }
+    if idx < LAST_PHASE && w.now >= w.storm.end {
+        if PHASE_MOVES[idx] {
+            w.storm.x = w.storm.nx
+            w.storm.z = w.storm.nz
+            w.storm.r = w.storm.nr
+        }
+        enter_phase(mut w, idx + 1)
+    }
+}
+
+pub fn storm_json(w: World) -> str {
+    let s: Storm = w.storm
+    let ends: f64 = s.end
+    let left: f64 = if s.end > 0.0 { maxf(0.0, ((s.end - w.now) / 100.0).round() / 10.0) } else { -1.0 }
+    let name: str = PHASE_NAMES[s.idx].clone()
+    "{\"x\":${jnum(s.x)},\"z\":${jnum(s.z)},\"r\":${jnum(s.r)},\"nx\":${s.nx},\"nz\":${s.nz},\"nr\":${s.nr},\"phase\":${s.idx},\"name\":\"$name\",\"endsAt\":$ends,\"tl\":$left,\"dps\":${PHASE_DPS[s.idx]}}"
+}
+
+// ---- party blimp
+
+pub fn bus_pos(w: World) -> V3 {
+    let b: Bus = w.bus
+    let t: f64 = clampf((w.now - b.t0) / BUS_MS, 0.0, 1.0)
+    v3(b.sx + (b.ex - b.sx) * t, BUS_Y, b.sz + (b.ez - b.sz) * t)
+}
+
+pub fn eject_from_bus(mut w: World, i: u64) {
+    let bp: V3 = if w.bus.on { bus_pos(w) } else { w.players[i].pos }
+    let p: V3 = v3(r2(bp.x), r2(bp.y - 1.0), r2(bp.z))
+    w.players[i].aboard = false
+    w.players[i].eject_at = w.now
+    w.players[i].pos = p
+    w.players[i].mv_at = 0.0
+    emit(mut w, "jumped", "{\"id\":\"${w.players[i].id}\",\"p\":${jv3(p)}}")
+}
+
+pub fn new_bus(mut w: World) {
+    let ang: f64 = w.rng.next() * TAU
+    let dx: f64 = ang.cos()
+    let dz: f64 = ang.sin()
+    let off: f64 = w.rng.spread() * 20.0
+    let px: f64 = -dz
+    let pz: f64 = dx
+    w.bus = Bus {
+        on: true,
+        sx: r2(-dx * 105.0 + px * off), sz: r2(-dz * 105.0 + pz * off),
+        ex: r2(dx * 105.0 + px * off), ez: r2(dz * 105.0 + pz * off),
+        t0: w.now,
+    }
+}
+
+pub fn bus_json(w: World) -> str {
+    let b: Bus = w.bus
+    "{\"sx\":${b.sx},\"sz\":${b.sz},\"ex\":${b.ex},\"ez\":${b.ez},\"y\":${BUS_Y},\"dur\":${BUS_MS}}"
+}
+
+// ---- supply drop
+
+pub fn clear_crate_box(mut w: World) {
+    for t in mut w.tiles {
+        t.solids.retain { s => s.house != "drop" }
+    }
+}
+
+priv fn spawn_crate(mut w: World) {
+    let st: Storm = w.storm
+    let x: f64 = st.x
+    let z: f64 = st.z
+    let found: bool = false
+    for i in 0..60u64 {
+        let a: f64 = w.rng.next() * TAU
+        let d: f64 = w.rng.next().sqrt() * st.r * 0.6
+        x = st.x + a.cos() * d
+        z = st.z + a.sin() * d
+        if safe_spot(w, x, z, 60000.0) && !blocked_xz(w, x, z, 1.5, 0.0) {
+            found = true
+            break
+        }
+    }
+    if !found {
+        x = tile_idx(st.x).to_f64() * TILE
+        z = tile_idx(st.z).to_f64() * TILE
+    }
+    x = r2(x)
+    z = r2(z)
+    clear_crate_box(mut w)
+    w.supply = Crate { state: 1, x, z, land_at: w.now + DROP_FALL_S * 1000.0 }
+    emit(mut w, "drop", "{\"state\":\"incoming\",\"x\":$x,\"z\":$z,\"fall\":${DROP_FALL_S}}")
+}
+
+pub fn update_crate(mut w: World) {
+    if w.supply.state != 1 || w.now < w.supply.land_at { return }
+    w.supply.state = 2
+    let c: Crate = w.supply
+    let b: Box3 = box3(c.x - 0.8, 0.0, c.z - 0.8, c.x + 0.8, 1.3, c.z + 0.8)
+    if tile_at(w, c.x, c.z) is .Some(i) { w.tiles[i].solids.push(Solid { b, house: "drop" }) }
+    emit(mut w, "drop", "{\"state\":\"landed\",\"x\":${c.x},\"z\":${c.z},\"box\":[${b.x0},${b.y0},${b.z0},${b.x1},${b.y1},${b.z1},\"drop\"]}")
+}

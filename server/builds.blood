@@ -1,0 +1,281 @@
+/// Player-made walls, ramps, floors and launch pads, and editing them.
+namespace royale
+
+const BUILD_CAP: u64 = 400
+const BUILD_REACH: f64 = 7.0
+const RAMP_DX: [i64; 4] = [0, 1, 0, -1]
+const RAMP_DZ: [i64; 4] = [1, 0, -1, 0]
+const KIND_NAMES: [str; 4] = ["wall", "ramp", "floor", "pad"]
+/// Hit points by kind then material (wood, stone, metal).
+const BUILD_HP: [[f64; 3]; 4] = [[150.0, 250.0, 350.0], [150.0, 250.0, 350.0], [100.0, 180.0, 260.0], [1.0, 1.0, 1.0]]
+
+pub fn build_hp(kind: u64, mat: u64) -> f64 { BUILD_HP[kind][mat] }
+
+pub fn build_cost(kind: u64) -> u64 { if kind == 3 { 20 } else { 10 } }
+
+pub fn lvl_y(lvl: u64) -> f64 { r2(LVL_H * lvl.to_f64() - 0.1) }
+
+priv fn wall_y0(lvl: u64) -> f64 { r2(LVL_H * lvl.to_f64() - 0.25) }
+
+priv fn wall_box(gx: i64, gz: i64, d: u64, base: f64) -> Box3 {
+    if d == 0 {
+        let z: f64 = (gz + 1).to_f64() * GRID
+        let xa: f64 = gx.to_f64() * GRID
+        return Box3 { x0: xa, y0: base, z0: z - 0.125, x1: xa + GRID, y1: r2(base + WALL_H), z1: z + 0.125 }
+    }
+    let x: f64 = (gx + 1).to_f64() * GRID
+    let za: f64 = gz.to_f64() * GRID
+    Box3 { x0: x - 0.125, y0: base, z0: za, x1: x + 0.125, y1: r2(base + WALL_H), z1: za + GRID }
+}
+
+priv fn edge_at(i: u64) -> f64 { GRID * i.to_f64() / 3.0 }
+
+/// Solid tiles of a 3x3 edit mask merged into rectangles (c0, c1, r0, r1).
+priv fn mask_rects(mask: u64) -> Vec<(u64, u64, u64, u64)> {
+    let out: Vec<(u64, u64, u64, u64)> = []
+    for r in 0..3u64 {
+        loop (c: u64 = 0) {
+            if c >= 3 { break () }
+            if (mask >> (r * 3 + c)) & 1 == 1 { continue(c + 1) }
+            let e: u64 = c
+            while e < 3 && (mask >> (r * 3 + e)) & 1 == 0 { e += 1 }
+            let merged: bool = false
+            for i in 0..out.len() {
+                let (a, b, r0, r1): (u64, u64, u64, u64) = out[i]
+                if !merged && a == c && b == e && r1 == r {
+                    out[i] = (a, b, r0, r + 1)
+                    merged = true
+                }
+            }
+            if !merged { out.push((c, e, r, r + 1)) }
+            continue(e)
+        }
+    }
+    out
+}
+
+priv fn wall_mask_boxes(gx: i64, gz: i64, d: u64, base: f64, mask: u64) -> Vec<Box3> {
+    if mask == 0 { return [wall_box(gx, gz, d, base)] }
+    let c0: f64 = if d == 0 { gx.to_f64() * GRID } else { gz.to_f64() * GRID }
+    let p: f64 = if d == 0 { (gz + 1).to_f64() * GRID } else { (gx + 1).to_f64() * GRID }
+    let out: Vec<Box3> = []
+    for rect in mask_rects(mask) {
+        let (a, b, r0, r1): (u64, u64, u64, u64) = rect
+        let lo: f64 = r2(c0 + edge_at(a))
+        let hi: f64 = r2(c0 + edge_at(b))
+        let y0: f64 = r2(base + WALL_H * r0.to_f64() / 3.0)
+        let y1: f64 = r2(base + WALL_H * r1.to_f64() / 3.0)
+        if d == 0 {
+            out.push(Box3 { x0: lo, y0, z0: p - 0.125, x1: hi, y1, z1: p + 0.125 })
+        } else {
+            out.push(Box3 { x0: p - 0.125, y0, z0: lo, x1: p + 0.125, y1, z1: hi })
+        }
+    }
+    out
+}
+
+priv fn floor_mask_boxes(gx: i64, gz: i64, y: f64, mask: u64) -> Vec<Box3> {
+    let x0: f64 = gx.to_f64() * GRID
+    let z0: f64 = gz.to_f64() * GRID
+    if mask == 0 { return [Box3 { x0, y0: r2(y - 0.2), z0, x1: x0 + GRID, y1: y, z1: z0 + GRID }] }
+    let out: Vec<Box3> = []
+    for rect in mask_rects(mask) {
+        let (a, b, r0, r1): (u64, u64, u64, u64) = rect
+        out.push(Box3 { x0: r2(x0 + edge_at(a)), y0: r2(y - 0.2), z0: r2(z0 + edge_at(r0)), x1: r2(x0 + edge_at(b)), y1: y, z1: r2(z0 + edge_at(r1)) })
+    }
+    out
+}
+
+/// The geometry of one piece, before any checks.
+pub fn make_piece(kind: u64, gx: i64, gz: i64, dir: u64, lvl: u64) -> Build {
+    let x0: f64 = gx.to_f64() * GRID
+    let z0: f64 = gz.to_f64() * GRID
+    if kind == 0 {
+        let wx: i64 = if dir == 3 { gx - 1 } else { gx }
+        let wz: i64 = if dir == 2 { gz - 1 } else { gz }
+        let d: u64 = if dir == 2 { 0 } else if dir == 3 { 1 } else { dir }
+        let base: f64 = wall_y0(lvl)
+        let b: Box3 = wall_box(wx, wz, d, base)
+        return Build { key: "$wx,$wz,$d@$lvl", kind, gx: wx, gz: wz, dir: d, lvl, y: base, boxes: [b], bb: b }
+    }
+    let y: f64 = lvl_y(lvl)
+    if kind == 1 {
+        let bb: Box3 = Box3 { x0, y0: y, z0, x1: x0 + GRID, y1: r2(y + LVL_H), z1: z0 + GRID }
+        return Build { key: "$gx,$gz|ramp@$lvl", kind, gx, gz, dir, lvl, y, bb }
+    }
+    if kind == 2 {
+        let b: Box3 = Box3 { x0, y0: r2(y - 0.2), z0, x1: x0 + GRID, y1: y, z1: z0 + GRID }
+        return Build { key: "$gx,$gz|floor@$lvl", kind, gx, gz, dir: 0, lvl, y, boxes: [b], bb: b }
+    }
+    let bb: Box3 = Box3 { x0, y0: 0.0, z0, x1: x0 + GRID, y1: 0.3, z1: z0 + GRID }
+    Build { key: "$gx,$gz|pad", kind: 3, gx, gz, dir: 0, lvl: 0, y: 0.0, bb }
+}
+
+/// Centre of a piece: used for reach checks and hit effects.
+pub fn build_centre(b: Build) -> V3 {
+    if b.kind == 0 {
+        let w: Box3 = wall_box(b.gx, b.gz, b.dir, b.y)
+        return v3((w.x0 + w.x1) / 2.0, w.y0 + 1.5, (w.z0 + w.z1) / 2.0)
+    }
+    let y: f64 = if b.kind == 3 { 0.15 } else if b.kind == 1 { b.y + 1.5 } else { b.y }
+    v3(b.gx.to_f64() * GRID + GRID / 2.0, y, b.gz.to_f64() * GRID + GRID / 2.0)
+}
+
+pub fn find_build(w: World, key: str) -> Option<u64> {
+    for i in 0..w.builds.len() {
+        if w.builds[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn has_build(w: World, key: str) -> bool { find_build(w, key) is .Some(_) }
+
+priv fn floor_or_ramp(w: World, gx: i64, gz: i64, lvl: i64) -> bool {
+    has_build(w, "$gx,$gz|floor@$lvl") || has_build(w, "$gx,$gz|ramp@$lvl")
+}
+
+priv fn supported(w: World, pc: Build) -> bool {
+    let below: i64 = pc.lvl.to_i64() - 1
+    let gx: i64 = pc.gx
+    let gz: i64 = pc.gz
+    if pc.kind == 0 {
+        let nx: i64 = if pc.dir == 0 { gx } else { gx + 1 }
+        let nz: i64 = if pc.dir == 0 { gz + 1 } else { gz }
+        return has_build(w, "$gx,$gz,${pc.dir}@$below") || floor_or_ramp(w, gx, gz, below) || floor_or_ramp(w, nx, nz, below)
+    }
+    if floor_or_ramp(w, gx, gz, below) { return true }
+    let south: i64 = gz - 1
+    let west: i64 = gx - 1
+    if has_build(w, "$gx,$gz,0@$below") || has_build(w, "$gx,$south,0@$below") || has_build(w, "$gx,$gz,1@$below") || has_build(w, "$west,$gz,1@$below") { return true }
+    for k in 0..4u64 {
+        if find_build(w, "${gx - RAMP_DX[k]},${gz - RAMP_DZ[k]}|ramp@$below") is .Some(i) {
+            if w.builds[i].dir == k { return true }
+        }
+    }
+    false
+}
+
+/// Would a piece overlap scenery or a player's body?
+priv fn overlaps(w: World, bb: Box3, self_pid: u64, include_self: bool) -> bool {
+    let e: f64 = 0.02
+    for t in w.tiles {
+        if absf(t.gx.to_f64() * TILE - bb.x0) > 30.0 || absf(t.gz.to_f64() * TILE - bb.z0) > 30.0 { continue }
+        for s in t.solids {
+            let a: Box3 = s.b
+            if a.y1 <= bb.y0 + 0.35 { continue }
+            if a.x0 < bb.x1 - e && a.x1 > bb.x0 + e && a.y0 < bb.y1 - e && a.y1 > bb.y0 + e && a.z0 < bb.z1 - e && a.z1 > bb.z0 + e { return true }
+        }
+    }
+    for q in w.players {
+        if !q.in_match || !q.alive || q.aboard || (q.pid == self_pid && !include_self) { continue }
+        let h: f64 = if q.pid == self_pid { 0.4 } else { PLAYER_HALF }
+        let p: V3 = q.pos
+        if p.x - h < bb.x1 - e && p.x + h > bb.x0 + e && p.y < bb.y1 - e && p.y + PLAYER_H > bb.y0 + e && p.z - h < bb.z1 - e && p.z + h > bb.z0 + e { return true }
+    }
+    false
+}
+
+/// Reach, support, ground, overlap and limit checks. Returns the carrying tile's key ("" over the void).
+priv fn allowed(w: World, pc: Build, i: u64) -> Option<str> {
+    let p: V3 = w.players[i].pos
+    let c: V3 = build_centre(pc)
+    if hyp(c.x - p.x, c.z - p.z) > BUILD_REACH || absf(pc.y - p.y) > 6.0 { return .None }
+    if pc.lvl > 0 && p.y < LVL_H * pc.lvl.to_f64() - 0.8 && !supported(w, pc) { return .None }
+    let tx: f64 = if pc.kind == 0 { pc.gx.to_f64() * GRID + GRID / 2.0 } else { c.x }
+    let tz: f64 = if pc.kind == 0 { pc.gz.to_f64() * GRID + GRID / 2.0 } else { c.z }
+    if pc.lvl == 0 && !solid_tile_at(w, tx, tz) { return .None }
+    if has_build(w, pc.key) || w.builds.len() >= BUILD_CAP { return .None }
+    if overlaps(w, pc.bb, w.players[i].pid, pc.kind == 0) { return .None }
+    let tk: str = if tile_at(w, tx, tz) is .Some(ti) { tile_key(w.tiles[ti].gx, w.tiles[ti].gz) } else { "" }
+    .Some(tk)
+}
+
+pub fn build_json(b: Build) -> str {
+    let kind: str = KIND_NAMES[b.kind].clone()
+    let mat: str = MAT_NAMES[b.mat].clone()
+    let base: str = if b.kind == 0 { jnum(b.y) } else { "null" }
+    "{\"key\":${jstr(b.key)},\"kind\":\"$kind\",\"hp\":${b.hp.round()},\"by\":\"p${b.by}\",\"dir\":${b.dir},\"y\":${b.y},\"lvl\":${b.lvl},\"base\":$base,\"edit\":0,\"mask\":${b.mask},\"mat\":\"$mat\"}"
+}
+
+/// Places a piece for player `i` if the rules allow it. `complain` sends the "not enough" toast.
+pub fn try_build(mut w: World, i: u64, kind: u64, mat: u64, gx: i64, gz: i64, dir: u64, lvl: u64) -> bool {
+    let cost: u64 = build_cost(kind)
+    if w.players[i].inv.mats[mat] < cost {
+        let name: str = MAT_NAMES[mat].clone()
+        toast(mut w, i, "Not enough $name!")
+        return false
+    }
+    let pc: Build = make_piece(kind, gx, gz, dir, lvl)
+    let found: Option<str> = allowed(w, pc, i)
+    let .Some(tk) = found else { return false }
+    w.players[i].inv.mats[mat] -= cost
+    w.players[i].builds += 1
+    cancel_use(mut w, i)
+    pc.tk = tk.clone()
+    pc.hp = build_hp(kind, mat)
+    pc.mat = mat
+    pc.by = w.players[i].pid
+    emit(mut w, "build", build_json(pc))
+    w.builds.push(move pc)
+    send_inv(mut w, i)
+    true
+}
+
+pub fn damage_build(mut w: World, bi: u64, dmg: f64, by: str, at: V3) {
+    w.builds[bi].hp -= dmg
+    let key: str = jstr(w.builds[bi].key)
+    if w.builds[bi].hp <= 0.0 {
+        emit(mut w, "unbuild", "{\"key\":$key}")
+        let _ = try w.builds.remove(bi)
+    } else {
+        emit(mut w, "whit", "{\"key\":$key,\"hp\":${w.builds[bi].hp.round()},\"amt\":${dmg.round()},\"by\":${jstr(by)},\"p\":${jv3(at)}}")
+    }
+}
+
+/// Cuts tiles out of your own wall or floor (mask), or turns your own ramp.
+pub fn edit_build(mut w: World, i: u64, key: str, mask: Option<u64>) {
+    if w.now - w.players[i].last_edit_at < 60.0 { return }
+    let .Some(bi) = find_build(w, key) else { return }
+    if w.builds[bi].kind == 3 { return }
+    if w.builds[bi].by != w.players[i].pid {
+        toast(mut w, i, "You can only edit your own builds")
+        return
+    }
+    let c: V3 = build_centre(w.builds[bi])
+    let p: V3 = w.players[i].pos
+    if hyp(c.x - p.x, c.z - p.z) > 7.5 || absf(c.y - p.y) > 6.0 { return }
+    let kind: u64 = w.builds[bi].kind
+    if kind == 1 {
+        if mask is .Some(_) { return }
+        w.builds[bi].dir = (w.builds[bi].dir + 1) % 4
+    } else {
+        let .Some(m) = mask else { return }
+        if m >= 511 || m == w.builds[bi].mask { return }
+        let gx: i64 = w.builds[bi].gx
+        let gz: i64 = w.builds[bi].gz
+        let y: f64 = w.builds[bi].y
+        let d: u64 = w.builds[bi].dir
+        w.builds[bi].mask = m
+        w.builds[bi].boxes = if kind == 0 { wall_mask_boxes(gx, gz, d, y, m) } else { floor_mask_boxes(gx, gz, y, m) }
+    }
+    w.players[i].last_edit_at = w.now
+    cancel_use(mut w, i)
+    let pid: str = w.players[i].id.clone()
+    emit(mut w, "buildEdit", "{\"key\":${jstr(key)},\"edit\":0,\"mask\":${w.builds[bi].mask},\"dir\":${w.builds[bi].dir},\"by\":\"$pid\"}")
+}
+
+/// Distance along a ray to a ramp's slope inside its cell, or -1.
+pub fn ray_ramp(o: V3, d: V3, b: Build, max_t: f64) -> f64 {
+    let x0: f64 = b.gx.to_f64() * GRID
+    let z0: f64 = b.gz.to_f64() * GRID
+    let a: f64 = if b.dir == 1 { 1.0 / GRID } else if b.dir == 3 { -1.0 / GRID } else { 0.0 }
+    let c2: f64 = if b.dir == 0 { 1.0 / GRID } else if b.dir == 2 { -1.0 / GRID } else { 0.0 }
+    let c: f64 = if b.dir == 0 { -z0 / GRID } else if b.dir == 1 { -x0 / GRID } else if b.dir == 2 { (z0 + GRID) / GRID } else { (x0 + GRID) / GRID }
+    let den: f64 = d.y - 3.0 * (a * d.x + c2 * d.z)
+    if absf(den) < 0.000001 { return -1.0 }
+    let s: f64 = (b.y + 3.0 * (a * o.x + c2 * o.z + c) - o.y) / den
+    if s < 0.0 || s > max_t { return -1.0 }
+    let x: f64 = o.x + d.x * s
+    let z: f64 = o.z + d.z * s
+    if x >= x0 && x <= x0 + GRID && z >= z0 && z <= z0 + GRID { s } else { -1.0 }
+}

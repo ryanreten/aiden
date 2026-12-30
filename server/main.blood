@@ -1,0 +1,15 @@
+/// Entry point. PORT picks the port (default 3000); PUBLIC_DIR the folder of web files.
+namespace royale
+
+pub fn main() needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Fs, std.sys.Random, std.sys.Stdio, std.sys.Env } fails { std.sys.IoError } {
+    let port: u16 = 3000
+    if std.sys.Env.var_non_empty("PORT") is .Some(text) {
+        let n: u64 = 0
+        for c: u32 in text.chars() {
+            if c >= '0' && c <= '9' && n < 100000 { n = n * 10 + (c - '0').to_u64() }
+        }
+        if n > 0 && n < 65536 { port = n.to_u16() }
+    }
+    let root: str = std.sys.Env.var_non_empty("PUBLIC_DIR") ?? "public"
+    serve(port, root)?
+}

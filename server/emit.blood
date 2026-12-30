@@ -1,0 +1,46 @@
+/// Building the JSON messages the browser understands: `["event", payload]`.
+namespace royale
+
+pub fn jstr(s: str) -> str {
+    let owned: str = s.clone()
+    std.json.encode(owned)
+}
+
+pub fn jbool(b: bool) -> str { if b { "true" } else { "false" } }
+
+pub fn jnum(v: f64) -> str {
+    let r: f64 = r2(v)
+    "$r"
+}
+
+pub fn jv3(v: V3) -> str { "[${jnum(v.x)},${jnum(v.y)},${jnum(v.z)}]" }
+
+pub fn jbox(b: Box3) -> str { "[${b.x0},${b.y0},${b.z0},${b.x1},${b.y1},${b.z1}]" }
+
+/// Joins ready-made JSON values into an array.
+pub fn jarr(items: Vec<str>) -> str {
+    let s: str = "["
+    for i in 0..items.len() {
+        if i > 0 { s.push(",") }
+        s.push(items[i])
+    }
+    s.push("]")
+    s
+}
+
+pub fn msg(ev: str, payload: str) -> str { "[\"$ev\",$payload]" }
+
+/// Sends an event to everybody.
+pub fn emit(mut w: World, ev: str, payload: str) {
+    w.out.push(Msg { conn: 0, text: msg(ev, payload) })
+}
+
+/// Sends an event to one player; bots and disconnected players get nothing.
+pub fn emit_to(mut w: World, i: u64, ev: str, payload: str) {
+    let conn: u64 = w.players[i].conn
+    if conn != 0 { w.out.push(Msg { conn, text: msg(ev, payload) }) }
+}
+
+pub fn toast(mut w: World, i: u64, text: str) {
+    emit_to(mut w, i, "toast", "{\"msg\":${jstr(text)}}")
+}

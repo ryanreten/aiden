@@ -1,0 +1,603 @@
+/// Connections: joining, leaving, dropping out and coming back, and every message a browser sends.
+namespace royale
+
+const IN_USE_MS: f64 = 3000.0
+const STALE_MS: f64 = 20000.0
+const MV_RATE: f64 = 18.75
+const MV_CAP: f64 = 15.0
+const UP_RATE: f64 = 27.5
+const UP_CAP: f64 = 22.0
+const MV_SLACK: f64 = 2.5
+const LOBBY_HALF: f64 = 11.0
+
+priv fn grace(w: World) -> f64 { if w.phase == .Lobby { LOBBY_GRACE_MS } else { GRACE_MS } }
+
+// ---- reading incoming JSON
+
+priv fn num(c: std.json.Cursor, key: str, fallback: f64) -> f64 {
+    let v: f64 = c.f64_or(key, fallback) ?? fallback
+    if v.is_nan() || v > 1000000000000.0 || v < -1000000000000.0 { fallback } else { v }
+}
+
+priv fn text(c: std.json.Cursor, key: str) -> str { c.str_or(key, "") ?? "" }
+
+priv fn flag(c: std.json.Cursor, key: str) -> bool { c.bool_or(key, false) ?? false }
+
+priv fn whole(v: f64, hi: u64) -> u64 {
+    if v <= 0.0 { return 0 }
+    let n: u64 = v.floor().to_u64()
+    if n > hi { hi } else { n }
+}
+
+priv fn read_v3(c: std.json.Cursor) -> Option<V3> {
+    let x: f64 = (c.index(0)?.as_f64()?) catch { _ => return .None }
+    let y: f64 = (c.index(1)?.as_f64()?) catch { _ => return .None }
+    let z: f64 = (c.index(2)?.as_f64()?) catch { _ => return .None }
+    if absf(x) > 100000.0 || absf(y) > 100000.0 || absf(z) > 100000.0 { return .None }
+    .Some(v3(x, y, z))
+}
+
+priv fn vec_field(c: std.json.Cursor, key: str) -> Option<V3> {
+    let found: Option<std.json.Cursor> = c.get_field(key) catch { _ => return .None }
+    let .Some(f) = found else { return .None }
+    read_v3(f)
+}
+
+// ---- joining and leaving
+
+pub fn welcome_json(w: World, i: u64, resume: str) -> str {
+    let bots: str = if w.phase == .Lobby { "[]" } else { bots_json(w) }
+    let drop: str = "null"
+    if w.supply.state != 0 {
+        let state: str = if w.supply.state == 1 { "incoming" } else if w.supply.state == 2 { "landed" } else { "claimed" }
+        drop = "{\"state\":\"$state\",\"x\":${w.supply.x},\"z\":${w.supply.z},\"fall\":${maxf(0.0, (w.supply.land_at - w.now) / 1000.0)}}"
+    }
+    let builds: Vec<str> = []
+    for b in w.builds { builds.push(build_json(b)) }
+    let mode: str = if w.classic { "classic" } else { "arena" }
+    let out: str = "{\"id\":\"${w.players[i].id}\",\"hostId\":${host_json(w)},\"phase\":\"${phase_name(w.phase)}\",\"solo\":${jbool(w.solo)},\"mode\":\"$mode\""
+    out.push(resume)
+    out.push(",\"map\":{\"size\":300,\"tile\":24,\"seed\":${w.seed},\"landmarks\":[],\"spawns\":[],\"tiles\":${tiles_json(w)},\"terrain\":null}")
+    out.push(",\"builds\":${jarr(builds)},\"loot\":${loot_list_json(w)},\"bots\":$bots,\"drop\":$drop,\"lobby\":${lobby_json(w)}}")
+    out
+}
+
+/// A new socket. It is not a member of the party until it says `join`.
+pub fn connect(mut w: World, conn: u64) -> u64 {
+    let pid: u64 = w.next_pid
+    w.next_pid += 1
+    let p: Player = new_player(pid, "p$pid")
+    p.conn = conn
+    let humans: u64 = 0
+    for q in w.players {
+        if is_human(q) { humans += 1 }
+    }
+    p.color = COLORS[humans % 8].clone()
+    p.seen_at = w.now
+    w.players.push(move p)
+    pid
+}
+
+/// First message of a socket: `{v, token?}`. A valid token takes back the held player.
+pub fn hello(mut w: World, conn: u64, auth: std.json.Cursor) {
+    let .Some(i) = find_conn(w, conn) else { return }
+    let token: str = text(auth, "token")
+    let me: u64 = i
+    let resume: str = ""
+    let back: bool = false
+    let was_away: bool = false
+    if token.len() > 0 {
+        let held: u64 = 9999
+        for k in 0..w.players.len() {
+            if w.players[k].token == token && w.players[k].joined && k != i { held = k }
+        }
+        if held == 9999 {
+            let known: bool = false
+            for t in w.gone_tokens {
+                if t == token { known = true }
+            }
+            let reason: str = if known { "expired" } else { "unknown" }
+            resume = ",\"resume\":{\"ok\":false,\"reason\":\"$reason\"}"
+        } else if w.players[held].conn != 0 && w.now - w.players[held].seen_at < IN_USE_MS {
+            resume = ",\"resume\":{\"ok\":false,\"reason\":\"in-use\"}"
+        } else {
+            was_away = w.players[held].away
+            let old: u64 = w.players[held].conn
+            if old != 0 {
+                w.out.push(Msg { conn: old, text: msg("replaced", "{}"), close: true })
+            }
+            w.players[held].conn = conn
+            w.players[held].away = false
+            w.players[held].seen_at = w.now
+            w.players[held].lo = false
+            // drop the empty player that came with this socket
+            let pid: u64 = w.players[held].pid
+            let _ = try w.players.remove(i)
+            let .Some(again) = find_player(w, pid) else { return }
+            me = again
+            back = true
+        }
+    }
+    if back {
+        let p: V3 = w.players[me].pos
+        let extra: str = ",\"resume\":{\"ok\":true,\"token\":${jstr(w.players[me].token)},\"grace\":${grace(w)},\"now\":${w.now}"
+        extra.push(",\"you\":{\"inMatch\":${jbool(w.players[me].in_match)},\"alive\":${jbool(w.players[me].alive)},\"aboard\":${jbool(w.players[me].aboard)},\"p\":${jv3(p)},\"yaw\":${jnum(w.players[me].yaw)},\"pitch\":${jnum(w.players[me].pitch)},\"hp\":${w.players[me].hp.round()},\"sh\":${w.players[me].sh.round()},\"slot\":${w.players[me].slot},\"crown\":${jbool(w.players[me].crown)},\"spectator\":${jbool(w.players[me].spectator)},\"ready\":${jbool(w.players[me].ready)},\"wasAway\":${jbool(was_away)}}")
+        if w.bus.on && w.phase == .Playing { extra.push(",\"bus\":${bus_json(w)},\"busT0\":${w.bus.t0}") }
+        if w.phase == .Countdown {
+            let spawns: str = ""
+            for q in w.players {
+                if !q.in_match || q.bot { continue }
+                if spawns.len() > 0 { spawns.push(",") }
+                spawns.push("\"${q.id}\":[${jnum(q.pos.x)},${jnum(q.pos.z)}]")
+            }
+            extra.push(",\"t0\":${w.t0},\"spawns\":{$spawns}")
+        }
+        if w.phase == .Ended && w.end_json.len() > 0 {
+            let left: f64 = maxf(1.0, ((w.ends_at - w.now) / 1000.0).round())
+            extra.push(",\"end\":${w.end_json},\"in\":$left}")
+        }
+        extra.push("}")
+        resume = extra
+    }
+    emit_to(mut w, me, "welcome", welcome_json(w, me, resume))
+    if back {
+        send_inv(mut w, me)
+        emit(mut w, "presence", "{\"id\":\"${w.players[me].id}\",\"away\":false}")
+        w.lobby_dirty = true
+        broadcast_lobby(mut w)
+    }
+}
+
+priv fn pick_host(w: World, exclude: u64) -> u64 {
+    for p in w.players {
+        if is_human(p) && p.pid != exclude && !p.away && !p.spectator { return p.pid }
+    }
+    for p in w.players {
+        if is_human(p) && p.pid != exclude && !p.away { return p.pid }
+    }
+    for p in w.players {
+        if is_human(p) && p.pid != exclude { return p.pid }
+    }
+    0
+}
+
+/// The socket closed. A player mid-party is held for a while so they can come back.
+pub fn disconnect(mut w: World, conn: u64, deliberate: bool) {
+    let .Some(i) = find_conn(w, conn) else { return }
+    if !w.players[i].joined {
+        let _ = try w.players.remove(i)
+        return
+    }
+    if !deliberate && w.players[i].token.len() > 0 { mark_away(mut w, i) } else { drop_player(mut w, i) }
+}
+
+priv fn mark_away(mut w: World, i: u64) {
+    if w.players[i].away { return }
+    cancel_use(mut w, i)
+    w.players[i].conn = 0
+    w.players[i].away = true
+    w.players[i].away_until = w.now + grace(w)
+    w.players[i].lo = false
+    w.players[i].anim = 0
+    w.players[i].pick = false
+    w.players[i].roam = Roam {}
+    w.lobby_dirty = true
+    let pid: u64 = w.players[i].pid
+    if w.supply.holder == pid {
+        w.supply.holder = 0
+        w.supply.hold_start = 0.0
+    }
+    if w.host == pid {
+        let h: u64 = pick_host(w, pid)
+        if find_player(w, h) is .Some(k) {
+            if !w.players[k].away { w.host = h }
+        }
+    }
+    emit(mut w, "presence", "{\"id\":\"${w.players[i].id}\",\"away\":true,\"ms\":${grace(w)}}")
+    broadcast_lobby(mut w)
+}
+
+priv fn drop_player(mut w: World, i: u64) {
+    let pid: u64 = w.players[i].pid
+    if w.players[i].token.len() > 0 {
+        w.gone_tokens.push(w.players[i].token.clone())
+        if w.gone_tokens.len() > 200 {
+            let _ = try w.gone_tokens.remove(0)
+        }
+        w.players[i].token = ""
+    }
+    if w.players[i].in_match && w.players[i].alive && w.phase == .Playing { eliminate(mut w, i, 0, "left") }
+    let .Some(k) = find_player(w, pid) else { return }
+    let id: str = w.players[k].id.clone()
+    let _ = try w.players.remove(k)
+    if w.host == pid { w.host = pick_host(w, 0) }
+    let humans: u64 = 0
+    let playing: u64 = 0
+    for p in w.players {
+        if is_human(p) {
+            humans += 1
+            if p.in_match { playing += 1 }
+        }
+    }
+    if humans == 0 {
+        w.phase = .Lobby
+        reset_for_match(mut w)
+        w.bot_count = 0
+        w.bots_set = false
+        w.difficulty = 1
+    } else {
+        promote_spectators(mut w)
+        if w.phase == .Playing { check_end(mut w) }
+        if (w.phase == .Countdown || w.phase == .Playing) && playing == 0 { back_to_lobby(mut w) }
+    }
+    w.lobby_dirty = true
+    emit(mut w, "left", "{\"id\":\"$id\"}")
+    broadcast_lobby(mut w)
+}
+
+/// Ends grace periods and drops sockets that went silent.
+pub fn sweep_sessions(mut w: World) {
+    let gone: Vec<u64> = []
+    let silent: Vec<u64> = []
+    for p in w.players {
+        if p.bot { continue }
+        if p.away {
+            if w.now >= p.away_until { gone.push(p.pid) }
+        } else if p.conn != 0 && w.now - p.seen_at > STALE_MS {
+            silent.push(p.conn)
+        }
+    }
+    for conn in silent {
+        w.out.push(Msg { conn, text: "", close: true })
+        disconnect(mut w, conn, false)
+    }
+    for pid in gone {
+        if find_player(w, pid) is .Some(i) { drop_player(mut w, i) }
+    }
+}
+
+// ---- messages
+
+priv fn join(mut w: World, i: u64, m: std.json.Cursor, token: str) {
+    let first: bool = !w.players[i].joined
+    if !first && w.phase != .Lobby { return }
+    w.players[i].name = clean_name(text(m, "name"))
+    let color: str = text(m, "color")
+    for c in 0..8u64 {
+        if COLORS[c] == color { w.players[i].color = color.clone() }
+    }
+    let skin: str = text(m, "skin")
+    for s in 0..5u64 {
+        if SKINS[s] == skin { w.players[i].skin = s }
+    }
+    w.players[i].variant = if num(m, "variant", w.players[i].variant.to_f64()) == 1.0 { 1 } else { 0 }
+    let pid: u64 = w.players[i].pid
+    if first {
+        w.players[i].joined = true
+        let others: u64 = 0
+        for p in w.players {
+            if is_human(p) && !p.spectator && p.pid != pid { others += 1 }
+        }
+        w.players[i].spectator = others >= MAX_PLAYERS
+        let host_ok: bool = if find_player(w, w.host) is .Some(h) { !w.players[h].away } else { false }
+        if !host_ok { w.host = pid }
+        w.players[i].token = token.clone()
+        emit_to(mut w, i, "session", "{\"token\":\"$token\",\"grace\":${GRACE_MS},\"lobbyGrace\":${LOBBY_GRACE_MS}}")
+    }
+    if !w.players[i].spectator {
+        let wanted: str = text(m, "char")
+        w.players[i].chr = pick_char(w, wanted, pid)
+    }
+    broadcast_lobby(mut w)
+}
+
+priv fn set_difficulty(mut w: World, name: str) {
+    w.difficulty = if name == "easy" { 0 } else if name == "hard" { 2 } else { 1 }
+}
+
+priv fn start(mut w: World, i: u64, m: std.json.Cursor) {
+    if w.players[i].pid != w.host || w.phase != .Lobby { return }
+    let active: u64 = 0
+    let ready: u64 = 0
+    for p in w.players {
+        if is_human(p) && !p.spectator && !p.away {
+            active += 1
+            if p.ready { ready += 1 }
+        }
+    }
+    if active == 0 || ready < active {
+        toast(mut w, i, "Everyone needs to be ready first!")
+        return
+    }
+    let fallback: f64 = if w.bots_set { w.bot_count.to_f64() } else { 0.0 }
+    w.bot_count = whole(num(m, "bots", fallback), 12 - active)
+    let diff: str = text(m, "difficulty")
+    if diff.len() > 0 { set_difficulty(mut w, diff) }
+    w.classic = text(m, "mode") == "classic"
+    start_countdown(mut w)
+}
+
+priv fn move_player(mut w: World, i: u64, m: std.json.Cursor) {
+    if !w.players[i].in_match || !w.players[i].alive || w.phase != .Playing { return }
+    let target: Option<V3> = vec_field(m, "p")
+    let .Some(np) = target else { return }
+    let slot: u64 = whole(num(m, "slot", w.players[i].slot.to_f64()), 3)
+    w.players[i].yaw = num(m, "yaw", w.players[i].yaw)
+    w.players[i].pitch = clampf(num(m, "pitch", w.players[i].pitch), -1.5, 1.5)
+    if w.players[i].aboard {
+        // the blimp drives the position; a fresh movement budget starts on the jump
+        w.players[i].mv_at = 0.0
+        w.players[i].anim = 0
+        w.players[i].pick = false
+        if w.players[i].inv.slots[slot] != NO_WEAPON { w.players[i].slot = slot }
+        return
+    }
+    // a movement budget that refills in real time, so late and bunched packets are fine
+    if w.players[i].mv_at == 0.0 {
+        w.players[i].mv_b = MV_CAP
+        w.players[i].mv_u = UP_CAP
+        w.players[i].mv_at = w.now
+    }
+    let rdt: f64 = clampf((w.now - w.players[i].mv_at) / 1000.0, 0.0, 1.0)
+    w.players[i].mv_at = w.now
+    w.players[i].mv_b = minf(MV_CAP, w.players[i].mv_b + MV_RATE * rdt)
+    w.players[i].mv_u = minf(UP_CAP, w.players[i].mv_u + UP_RATE * rdt)
+    let p: V3 = w.players[i].pos
+    let mx: f64 = np.x - p.x
+    let mz: f64 = np.z - p.z
+    let dh: f64 = hyp(mx, mz)
+    let up: f64 = np.y - p.y
+    if w.players[i].land_at == 0.0 && absf(up) < 0.01 && np.y < 40.0 { w.players[i].land_at = w.now }
+    let ax: f64 = np.x
+    let ay: f64 = np.y
+    let az: f64 = np.z
+    let over: f64 = 0.0
+    if dh > w.players[i].mv_b {
+        let k: f64 = if dh > 0.000000001 { w.players[i].mv_b / dh } else { 0.0 }
+        ax = p.x + mx * k
+        az = p.z + mz * k
+        over = dh - w.players[i].mv_b
+        w.players[i].mv_b = 0.0
+    } else {
+        w.players[i].mv_b -= dh
+    }
+    if up > w.players[i].mv_u {
+        ay = p.y + w.players[i].mv_u
+        over = maxf(over, up - w.players[i].mv_u)
+        w.players[i].mv_u = 0.0
+    } else if up > 0.0 {
+        w.players[i].mv_u -= up
+    }
+    let cx: f64 = if w.storm.on { w.storm.x } else { 0.0 }
+    let cz: f64 = if w.storm.on { w.storm.z } else { 0.0 }
+    if hyp(ax - cx, az - cz) <= 140.0 && np.y < 140.0 { w.players[i].pos = v3(ax, ay, az) } else { over = maxf(over, 99.0) }
+    if over > MV_SLACK && w.now - w.players[i].corr_at >= 750.0 {
+        w.players[i].corr_at = w.now
+        emit_to(mut w, i, "correct", "{\"p\":${jv3(w.players[i].pos)}}")
+    }
+    w.players[i].anim = whole(num(m, "anim", 0.0), 15)
+    w.players[i].pick = flag(m, "pick")
+    if w.players[i].inv.slots[slot] != NO_WEAPON {
+        if slot != w.players[i].slot {
+            if w.players[i].reload_slot < 4 {
+                w.players[i].reload_slot = 4
+                send_inv(mut w, i)
+            }
+            cancel_use(mut w, i)
+        }
+        w.players[i].slot = slot
+    }
+}
+
+priv fn roam(mut w: World, i: u64, m: std.json.Cursor) {
+    if w.phase != .Lobby || !w.players[i].joined || w.players[i].spectator { return }
+    let x: f64 = num(m, "x", 9999.0)
+    let z: f64 = num(m, "z", 9999.0)
+    if absf(x) > 500.0 || absf(z) > 500.0 || w.now - w.players[i].lpos_at < 40.0 { return }
+    w.players[i].lpos_at = w.now
+    w.players[i].roam = Roam { on: true, x: clampf(x, -LOBBY_HALF, LOBBY_HALF), z: clampf(z, -LOBBY_HALF, LOBBY_HALF), yaw: clampf(num(m, "yaw", 0.0), -100.0, 100.0), anim: whole(num(m, "anim", 0.0), 15) }
+    w.lobby_dirty = true
+}
+
+/// A poor connection gets every second snapshot until it has been good for a while.
+priv fn net_quality(mut w: World, i: u64, m: std.json.Cursor) {
+    let rtt: f64 = num(m, "rtt", 0.0)
+    let jit: f64 = num(m, "jit", 0.0)
+    let loss: f64 = num(m, "loss", 0.0)
+    if rtt >= 250.0 || jit >= 90.0 || loss >= 0.08 {
+        w.players[i].q_bad_at = w.now
+        w.players[i].lo = true
+    } else if w.players[i].lo && rtt < 170.0 && jit < 55.0 && loss < 0.03 && w.now - w.players[i].q_bad_at >= 6000.0 {
+        w.players[i].lo = false
+    }
+}
+
+priv fn build(mut w: World, i: u64, m: std.json.Cursor) {
+    let mat_name: str = text(m, "mat")
+    let mat: u64 = if mat_name == "stone" { 1 } else if mat_name == "metal" { 2 } else { 0 }
+    let kind_name: str = text(m, "kind")
+    let kind: u64 = if kind_name == "pad" { 3 } else if kind_name == "ramp" { 1 } else if kind_name == "floor" { 2 } else { 0 }
+    let gx: f64 = num(m, "gx", 1000000.0)
+    let gz: f64 = num(m, "gz", 1000000.0)
+    if absf(gx) > 1000.0 || absf(gz) > 1000.0 { return }
+    // turbo building: a small token bucket
+    let since: f64 = if w.players[i].last_build_at == 0.0 { 0.0 } else { w.now - w.players[i].last_build_at }
+    w.players[i].build_tokens = minf(3.0, w.players[i].build_tokens + since / 30.0)
+    w.players[i].last_build_at = w.now
+    if w.players[i].build_tokens < 1.0 { return }
+    w.players[i].build_tokens -= 1.0
+    let lvl: u64 = if kind == 3 { 0 } else { whole(num(m, "lvl", 0.0), MAX_LVL) }
+    let _ = try_build(mut w, i, kind, mat, gx.floor().to_i64(), gz.floor().to_i64(), whole(num(m, "dir", 0.0), 3), lvl)
+}
+
+priv fn shoot_msg(mut w: World, i: u64, m: std.json.Cursor) {
+    let slot: u64 = whole(num(m, "slot", w.players[i].slot.to_f64()), 3)
+    let dir: Option<V3> = vec_field(m, "d")
+    let .Some(d) = dir else { return }
+    let origin: Option<V3> = vec_field(m, "o")
+    let pellets: Vec<V3> = []
+    let found: Option<std.json.Cursor> = m.get_field("ds") catch { _ => .None }
+    if found is .Some(list) {
+        for k in 0..8u64 {
+            let item: std.json.Cursor = list.index(k) catch { _ => break }
+            if read_v3(item) is .Some(v) { pellets.push(v) }
+        }
+    }
+    let _ = fire(mut w, i, slot, origin, d, pellets)
+}
+
+priv fn interact(mut w: World, i: u64, m: std.json.Cursor) {
+    let id: str = text(m, "id")
+    if id == "drop" {
+        let hold: str = text(m, "hold")
+        if hold == "start" { hold_crate(mut w, i, true) } else if hold == "end" { hold_crate(mut w, i, false) }
+        return
+    }
+    let p: V3 = w.players[i].pos
+    for t in 0..w.tiles.len() {
+        for c in 0..w.tiles[t].chests.len() {
+            if w.tiles[t].chests[c].id == id {
+                if w.tiles[t].chests[c].open { return }
+                if hyp(p.x - w.tiles[t].chests[c].x, p.z - w.tiles[t].chests[c].z) > 2.5 || absf(p.y - w.tiles[t].chests[c].y) > 3.0 { return }
+                open_chest(mut w, i, t, c)
+                return
+            }
+        }
+    }
+}
+
+priv fn swing(mut w: World, i: u64, m: std.json.Cursor) {
+    if w.now - w.players[i].last_harvest < 400.0 { return }
+    let id: str = text(m, "id")
+    let at: Option<V3> = vec_field(m, "a")
+    if text(m, "kind") == "build" { pickaxe_build(mut w, i, id, flag(m, "crit"), at) } else { harvest(mut w, i, id, at) }
+}
+
+priv fn rematch(mut w: World, i: u64) {
+    if w.phase != .Ended || !w.players[i].joined { return }
+    let pid: u64 = w.players[i].pid
+    let have: bool = false
+    for v in w.votes {
+        if v == pid { have = true }
+    }
+    if !have { w.votes.push(pid) }
+    let need: u64 = 0
+    let agreed: u64 = 0
+    let ids: Vec<str> = []
+    for p in w.players {
+        for v in w.votes {
+            if v == p.pid { ids.push(jstr(p.id)) }
+        }
+        if is_human(p) && !p.spectator && !p.away {
+            need += 1
+            for v in w.votes {
+                if v == p.pid { agreed += 1 }
+            }
+        }
+    }
+    emit(mut w, "rematchVotes", "{\"votes\":${jarr(ids)},\"need\":$need}")
+    if agreed >= need || pid == w.host { start_countdown(mut w) }
+}
+
+/// Handles one `[event, payload, ackId?]` text frame. `token` is fresh randomness for a first join.
+pub fn receive(mut w: World, conn: u64, frame: str, token: str) {
+    let .Some(found) = find_conn(w, conn) else { return }
+    w.players[found].seen_at = w.now
+    let root: std.json.Cursor = std.json.Cursor.new(frame)
+    let ev: str = (root.index(0)?.as_str()?) catch { _ => return }
+    let empty: str = "{}"
+    let m: std.json.Cursor = root.index(1) catch { _ => std.json.Cursor.new(empty) }
+    let i: u64 = found
+    if ev == "$$hello" {
+        hello(mut w, conn, m)
+        return
+    }
+    if ev == "pingc" {
+        let ack: u64 = (root.index(2)?.as_u64()?) catch { _ => return }
+        emit_to(mut w, i, "$$ack", "$ack")
+        return
+    }
+    if ev == "join" {
+        join(mut w, i, m, token)
+        return
+    }
+    let playing: bool = w.players[i].in_match && w.players[i].alive && w.phase == .Playing && !w.players[i].aboard
+    if ev == "move" {
+        move_player(mut w, i, m)
+    } else if ev == "shoot" {
+        if playing { shoot_msg(mut w, i, m) }
+    } else if ev == "build" {
+        if playing { build(mut w, i, m) }
+    } else if ev == "lpos" {
+        roam(mut w, i, m)
+    } else if ev == "rtt" {
+        w.players[i].rtt = clampf(num(m, "ms", 0.0).round(), 0.0, 400.0)
+    } else if ev == "netq" {
+        net_quality(mut w, i, m)
+    } else if ev == "ready" {
+        if w.players[i].joined && w.phase == .Lobby && !w.players[i].spectator {
+            w.players[i].ready = flag(m, "ready")
+            broadcast_lobby(mut w)
+        }
+    } else if ev == "setup" {
+        if w.players[i].pid == w.host && w.phase == .Lobby {
+            w.bot_count = whole(num(m, "bots", w.bot_count.to_f64()), 11)
+            let diff: str = text(m, "difficulty")
+            if diff.len() > 0 { set_difficulty(mut w, diff) }
+            w.bots_set = true
+            broadcast_lobby(mut w)
+        }
+    } else if ev == "start" {
+        start(mut w, i, m)
+    } else if ev == "jump" {
+        if w.players[i].in_match && w.players[i].alive && w.phase == .Playing && w.players[i].aboard {
+            cancel_use(mut w, i)
+            eject_from_bus(mut w, i)
+        }
+    } else if ev == "slot" {
+        let s: u64 = whole(num(m, "slot", 0.0), 3)
+        if !w.players[i].aboard && w.players[i].inv.slots[s] != NO_WEAPON {
+            if s != w.players[i].slot {
+                w.players[i].reload_slot = 4
+                cancel_use(mut w, i)
+            }
+            w.players[i].slot = s
+            send_inv(mut w, i)
+        }
+    } else if ev == "reload" {
+        if playing { start_reload(mut w, i) }
+    } else if ev == "use" {
+        let kind: str = text(m, "kind")
+        if kind == "heal" { start_use(mut w, i, 1) } else if kind == "shield" { start_use(mut w, i, 2) }
+    } else if ev == "cancelUse" {
+        cancel_use(mut w, i)
+    } else if ev == "editBuild" {
+        if playing {
+            let v: f64 = num(m, "mask", -1.0)
+            let mask: Option<u64> = if v >= 0.0 && v <= 510.0 && v == v.floor() { .Some(v.to_u64()) } else { .None }
+            let key: str = text(m, "key")
+            edit_build(mut w, i, key, mask)
+        }
+    } else if ev == "harvest" {
+        if playing { swing(mut w, i, m) }
+    } else if ev == "interact" {
+        if playing { interact(mut w, i, m) }
+    } else if ev == "pickup" {
+        if playing {
+            let id: str = text(m, "id")
+            if find_loot(w, id) is .Some(li) {
+                let it: Loot = w.loot[li]
+                let p: V3 = w.players[i].pos
+                if hyp(p.x - it.x, p.z - it.z) <= 2.6 && absf(p.y - it.y) <= 3.0 {
+                    let _ = pickup(mut w, i, li)
+                }
+            }
+        }
+    } else if ev == "rematch" {
+        rematch(mut w, i)
+    } else if ev == "endTest" {
+        if w.players[i].pid == w.host && w.phase == .Playing && w.solo { end_match(mut w, 0, "Test ended by host") }
+    } else if ev == "$$bye" {
+        disconnect(mut w, conn, true)
+    }
+}

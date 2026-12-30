@@ -1,0 +1,169 @@
+/// The 20 Hz tick and the snapshots it sends.
+namespace royale
+
+const VOID_Y: f64 = -25.0
+
+/// Advances the world to `now` (milliseconds).
+pub fn tick(mut w: World, now: f64) {
+    w.now = now
+    w.tick_n += 1
+    sweep_sessions(mut w)
+    if w.phase == .Lobby { lobby_relay(mut w) }
+    if w.phase == .Countdown && now >= w.t0 { begin_playing(mut w) }
+    if w.phase == .Ended && now >= w.ends_at { back_to_lobby(mut w) }
+    if w.phase == .Playing { play_tick(mut w) }
+    if w.phase == .Ended { update_tiles(mut w) }
+    if w.phase == .Playing {
+        for i in 0..w.players.len() {
+            if !w.players[i].in_match { continue }
+            w.players[i].hist.push(Sample { t: now, p: w.players[i].pos })
+            while w.players[i].hist.len() > 26 || (w.players[i].hist.len() > 1 && w.players[i].hist[0].t < now - 1200.0) {
+                let _ = try w.players[i].hist.remove(0)
+            }
+        }
+    }
+    if w.phase != .Lobby { emit_snap(mut w) }
+}
+
+priv fn play_tick(mut w: World) {
+    if w.bus.on {
+        let over: bool = w.now - w.bus.t0 >= BUS_MS
+        let bp: V3 = bus_pos(w)
+        for i in 0..w.players.len() {
+            if !w.players[i].in_match || !w.players[i].alive || !w.players[i].aboard { continue }
+            if over { eject_from_bus(mut w, i) } else { w.players[i].pos = v3(r2(bp.x), r2(bp.y), r2(bp.z)) }
+        }
+    }
+    update_storm(mut w)
+    update_tiles(mut w)
+    update_crate(mut w)
+    update_reloads(mut w)
+    update_uses(mut w)
+    update_bots(mut w)
+    if w.phase != .Playing { return }
+    auto_ammo(mut w)
+    if w.supply.holder != 0 {
+        let ok: bool = if find_player(w, w.supply.holder) is .Some(h) {
+            w.players[h].alive && hyp(w.players[h].pos.x - w.supply.x, w.players[h].pos.z - w.supply.z) <= 2.5
+        } else {
+            false
+        }
+        if !ok {
+            w.supply.holder = 0
+            w.supply.hold_start = 0.0
+        }
+    }
+    // fell through where a tile was, or hovering below the arena
+    for i in 0..w.players.len() {
+        if w.phase != .Playing { return }
+        if !w.players[i].in_match || !w.players[i].alive { continue }
+        if w.players[i].aboard {
+            w.players[i].void_since = 0.0
+            continue
+        }
+        let y: f64 = w.players[i].pos.y
+        if y < VOID_Y {
+            eliminate(mut w, i, 0, "void")
+        } else if y < -1.0 {
+            if w.players[i].void_since == 0.0 {
+                w.players[i].void_since = w.now
+            } else if w.now - w.players[i].void_since > 6000.0 {
+                eliminate(mut w, i, 0, "void")
+            }
+        } else {
+            w.players[i].void_since = 0.0
+        }
+    }
+    if w.now - w.last_storm_dmg >= 1000.0 && w.storm.on {
+        w.last_storm_dmg = w.now
+        let dps: f64 = storm_dps(w)
+        if dps > 0.0 {
+            for i in 0..w.players.len() {
+                if w.phase != .Playing || i >= w.players.len() { return }
+                if !w.players[i].in_match || !w.players[i].alive { continue }
+                let p: V3 = w.players[i].pos
+                if hyp(p.x - w.storm.x, p.z - w.storm.z) > w.storm.r {
+                    let pid: u64 = w.players[i].pid
+                    apply_damage(mut w, pid, dps, 0, true, false)
+                }
+            }
+        }
+    }
+}
+
+/// Grounded people pick up ammo just by walking over it.
+priv fn auto_ammo(mut w: World) {
+    for i in 0..w.players.len() {
+        if !w.players[i].in_match || !w.players[i].alive || w.players[i].bot || w.players[i].aboard || w.players[i].away || w.players[i].pos.y < -1.0 { continue }
+        loop (k: u64 = 0) {
+            if k >= w.loot.len() { break () }
+            let it: Loot = w.loot[k]
+            let p: V3 = w.players[i].pos
+            if it.k == 1 && hyp(it.x - p.x, it.z - p.z) <= 1.6 && absf(it.y - p.y) <= 1.5 {
+                if pickup(mut w, i, k) {
+                    let name: str = W_NAMES[it.w].clone()
+                    emit_to(mut w, i, "autoAmmo", "{\"w\":\"$name\",\"amt\":${it.amt}}")
+                    continue(k)
+                }
+            }
+            continue(k + 1)
+        }
+    }
+}
+
+/// Where people are roaming on the start tile, 10 times a second.
+priv fn lobby_relay(mut w: World) {
+    if w.tick_n % 2 == 1 || (!w.lobby_dirty && w.now - w.lobby_last < 1000.0) { return }
+    let rows: Vec<str> = []
+    for p in w.players {
+        if p.roam.on && p.joined && !p.bot && !p.spectator {
+            rows.push("[\"${p.id}\",${jnum(p.roam.x)},${jnum(p.roam.z)},${jnum(p.roam.yaw)},${p.roam.anim}]")
+        }
+    }
+    w.lobby_dirty = false
+    w.lobby_last = w.now
+    if rows.len() > 0 { emit(mut w, "lobbyPos", jarr(rows)) }
+}
+
+/// Row layout: [id,x,y,z,yaw,pitch,anim,slot,hp,sh,alive,crown,pick,aboard,weapon].
+priv fn snap_row(p: Player) -> str {
+    let weapon: u64 = p.inv.slots[p.slot]
+    let wk: str = if weapon == NO_WEAPON { "" } else { W_NAMES[weapon].clone() }
+    let alive: u64 = if p.alive { 1 } else { 0 }
+    let crown: u64 = if p.crown { 1 } else { 0 }
+    let pick: u64 = if p.pick { 1 } else { 0 }
+    let aboard: u64 = if p.aboard { 1 } else { 0 }
+    "[\"${p.id}\",${jnum(p.pos.x)},${jnum(p.pos.y)},${jnum(p.pos.z)},${jnum(p.yaw)},${jnum(p.pitch)},${p.anim},${p.slot},${p.hp.round()},${p.sh.round()},$alive,$crown,$pick,$aboard,\"$wk\"]"
+}
+
+priv fn emit_snap(mut w: World) {
+    let full: bool = w.snaps % 20 == 0 || w.phase != w.snap_phase
+    w.snaps += 1
+    w.snap_phase = w.phase
+    let rows: Vec<str> = []
+    let alive: u64 = 0
+    for p in w.players {
+        if !p.in_match { continue }
+        if p.alive { alive += 1 }
+        rows.push(snap_row(p))
+    }
+    let storm: str = ""
+    let playing: bool = w.phase == .Playing && w.storm.on
+    if playing { storm = ",\"storm\":${storm_json(w)}" }
+    let with_storm: bool = playing && (full || w.snaps % 3 == 0 || w.storm.idx != w.snap_storm_idx)
+    if playing { w.snap_storm_idx = w.storm.idx }
+    let start: str = if w.phase == .Countdown { ",\"t0\":${w.t0}" } else { "" }
+    let head: str = "{\"t\":${w.now},\"pl\":${jarr(rows)},\"now\":${w.now},\"alive\":$alive,\"phase\":\"${phase_name(w.phase)}\"$start"
+    for i in 0..w.players.len() {
+        let conn: u64 = w.players[i].conn
+        if conn == 0 { continue }
+        let lo: bool = w.players[i].lo
+        if lo && w.snaps % 2 == 1 { continue }
+        w.players[i].snap_n += 1
+        let body: str = "${head},\"n\":${w.players[i].snap_n}"
+        if with_storm || (lo && playing) { body.push(storm) }
+        if lo { body.push(",\"lo\":1") }
+        body.push("}")
+        w.out.push(Msg { conn, text: msg("snap", body), droppable: true })
+    }
+}

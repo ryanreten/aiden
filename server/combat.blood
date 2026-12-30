@@ -1,0 +1,298 @@
+/// Shooting, damage and eliminations.
+namespace royale
+
+const ARC_CHAIN_R: f64 = 7.0
+const ARC_CHAIN_MULT: f64 = 0.6
+
+/// What a shot ran into first. kind: 0 nothing, 1 scenery, 2 a build, 3 a player.
+@derive(Copy)
+pub struct Hit { t: f64, kind: u64, index: u64 = 0, feet: f64 = 0.0 }
+
+priv fn crosses_rect(o: V3, d: V3, x0: f64, z0: f64, x1: f64, z1: f64, max_t: f64) -> bool {
+    let flat: Box3 = Box3 { x0, y0: -1000000.0, z0, x1, y1: 1000000.0, z1 }
+    ray_box(o, d, flat, max_t) >= 0.0
+}
+
+priv fn history_pos(p: Player, at: f64) -> V3 {
+    let n: u64 = p.hist.len()
+    if n == 0 { return p.pos }
+    if at <= p.hist[0].t { return p.hist[0].p }
+    if at >= p.hist[n - 1].t { return p.hist[n - 1].p }
+    let i: u64 = n - 1
+    while i > 0 && p.hist[i - 1].t > at { i -= 1 }
+    if i == 0 { return p.hist[0].p }
+    let a: Sample = p.hist[i - 1]
+    let b: Sample = p.hist[i]
+    let k: f64 = (at - a.t) / maxf(1.0, b.t - a.t)
+    v3(a.p.x + (b.p.x - a.p.x) * k, a.p.y + (b.p.y - a.p.y) * k, a.p.z + (b.p.z - a.p.z) * k)
+}
+
+/// Casts a ray. Only player hit boxes are rewound by `rewind` ms; scenery and builds are current.
+pub fn trace_shot(w: World, o: V3, d: V3, range: f64, shooter: u64, rewind: f64) -> Hit {
+    let hit: Hit = Hit { t: range, kind: 0 }
+    for t in w.tiles {
+        let cx: f64 = t.gx.to_f64() * TILE
+        let cz: f64 = t.gz.to_f64() * TILE
+        let half: f64 = TILE / 2.0 + 3.0
+        if !crosses_rect(o, d, cx - half, cz - half, cx + half, cz + half, hit.t) { continue }
+        for s in t.solids {
+            let at: f64 = ray_box(o, d, s.b, hit.t)
+            if at >= 0.0 && at < hit.t { hit = Hit { t: at, kind: 1 } }
+        }
+    }
+    for bi in 0..w.builds.len() {
+        if w.builds[bi].kind == 1 {
+            let at: f64 = ray_ramp(o, d, w.builds[bi], hit.t)
+            if at >= 0.0 && at < hit.t { hit = Hit { t: at, kind: 2, index: bi } }
+            continue
+        }
+        for box in w.builds[bi].boxes {
+            let at: f64 = ray_box(o, d, box, hit.t)
+            if at >= 0.0 && at < hit.t { hit = Hit { t: at, kind: 2, index: bi } }
+        }
+    }
+    let back: f64 = if rewind > 0.0 { w.now - minf(rewind, 350.0) } else { 0.0 }
+    for i in 0..w.players.len() {
+        if !w.players[i].in_match || !w.players[i].alive || w.players[i].aboard || w.players[i].away || w.players[i].pid == shooter { continue }
+        let p: V3 = if back > 0.0 { history_pos(w.players[i], back) } else { w.players[i].pos }
+        let box: Box3 = Box3 { x0: p.x - PLAYER_HALF, y0: p.y, z0: p.z - PLAYER_HALF, x1: p.x + PLAYER_HALF, y1: p.y + PLAYER_H, z1: p.z + PLAYER_HALF }
+        let at: f64 = ray_box(o, d, box, hit.t)
+        if at >= 0.0 && at < hit.t { hit = Hit { t: at, kind: 3, index: i, feet: p.y } }
+    }
+    hit
+}
+
+priv fn normalised(v: V3) -> Option<V3> {
+    let l: f64 = hyp3(v.x, v.y, v.z)
+    if l < 0.000001 { .None } else { .Some(v3(v.x / l, v.y / l, v.z / l)) }
+}
+
+pub fn start_reload(mut w: World, i: u64) {
+    let slot: u64 = w.players[i].slot
+    let weapon: u64 = w.players[i].inv.slots[slot]
+    if weapon == NO_WEAPON || w.players[i].reload_slot < 4 { return }
+    if w.players[i].inv.mag[slot] >= W_MAG[weapon] || w.players[i].inv.ammo[weapon] == 0 { return }
+    cancel_use(mut w, i)
+    w.players[i].reload_slot = slot
+    w.players[i].reload_until = w.now + W_RELOAD[weapon] * 1000.0
+    send_inv(mut w, i)
+}
+
+pub fn update_reloads(mut w: World) {
+    for i in 0..w.players.len() {
+        let slot: u64 = w.players[i].reload_slot
+        if !w.players[i].in_match || slot >= 4 || w.now < w.players[i].reload_until { continue }
+        w.players[i].reload_slot = 4
+        let weapon: u64 = w.players[i].inv.slots[slot]
+        if weapon == NO_WEAPON { continue }
+        let have: u64 = w.players[i].inv.mag[slot]
+        let need: u64 = if W_MAG[weapon] > have { W_MAG[weapon] - have } else { 0 }
+        let take: u64 = if need < w.players[i].inv.ammo[weapon] { need } else { w.players[i].inv.ammo[weapon] }
+        w.players[i].inv.mag[slot] += take
+        w.players[i].inv.ammo[weapon] -= take
+        send_inv(mut w, i)
+    }
+}
+
+/// Fires the weapon in `slot`. `origin` falls back to the eye; `pellets` are extra shotgun directions.
+pub fn fire(mut w: World, i: u64, slot: u64, origin: Option<V3>, dir: V3, pellets: Vec<V3>) -> bool {
+    let weapon: u64 = w.players[i].inv.slots[slot]
+    if weapon == NO_WEAPON || w.players[i].reload_slot < 4 { return false }
+    // one shot of jitter allowance: packets often arrive bunched, the long-run rate stays limited
+    let interval: f64 = 1000.0 / W_RATE[weapon]
+    let ready: f64 = w.players[i].last_shot[slot]
+    if w.now < ready - interval { return false }
+    if w.players[i].inv.mag[slot] == 0 {
+        w.players[i].slot = slot
+        start_reload(mut w, i)
+        return false
+    }
+    let .Some(d) = normalised(dir) else { return false }
+    let p: V3 = w.players[i].pos
+    let eye: V3 = v3(p.x, p.y + EYE, p.z)
+    let o: V3 = if origin is .Some(c) {
+        if hyp3(c.x - eye.x, c.y - eye.y, c.z - eye.z) > 2.5 { eye } else { c }
+    } else {
+        eye
+    }
+    w.players[i].inv.mag[slot] -= 1
+    cancel_use(mut w, i)
+    w.players[i].last_shot[slot] = maxf(ready, w.now) + interval
+    w.players[i].slot = slot
+    let base: f64 = (W_DMG[weapon] * RARITY_DMG[w.players[i].inv.rar[slot]]).round()
+
+    let dirs: Vec<V3> = []
+    let count: u64 = W_PELLETS[weapon]
+    if count > 1 {
+        for raw in pellets {
+            if dirs.len() >= count { break }
+            if normalised(raw) is .Some(n) {
+                if n.x * d.x + n.y * d.y + n.z * d.z > 0.97 { dirs.push(n) }
+            }
+        }
+    }
+    while dirs.len() < count { dirs.push(d) }
+    let rtt: f64 = w.players[i].rtt
+    let rewind: f64 = if !w.players[i].bot && rtt > 0.0 { clampf(rtt / 2.0 + 100.0, 0.0, 350.0) } else { 0.0 }
+
+    let shooter: u64 = w.players[i].pid
+    let by: str = w.players[i].id.clone()
+    let victims: Vec<u64> = []
+    let amounts: Vec<f64> = []
+    let heads: Vec<bool> = []
+    let ends: Vec<str> = []
+    let first_end: V3 = o
+    for n in 0..dirs.len() {
+        let dd: V3 = dirs[n]
+        let hit: Hit = trace_shot(w, o, dd, W_RANGE[weapon], shooter, rewind)
+        let e: V3 = v3(o.x + dd.x * hit.t, o.y + dd.y * hit.t, o.z + dd.z * hit.t)
+        if n == 0 { first_end = e }
+        ends.push(jv3(e))
+        if hit.kind == 0 || hit.kind == 1 { continue }
+        let dmg: f64 = base
+        let falloff: f64 = W_FALLOFF[weapon]
+        if falloff > 0.0 && hit.t > falloff { dmg *= clampf(1.0 - (hit.t - falloff) / 30.0, 0.3, 1.0) }
+        if hit.kind == 3 {
+            let head: bool = o.y + dd.y * hit.t >= hit.feet + HEAD_Y
+            if head { dmg *= W_HEAD[weapon] }
+            let known: bool = false
+            for k in 0..victims.len() {
+                if victims[k] == w.players[hit.index].pid {
+                    amounts[k] += dmg
+                    heads[k] = heads[k] || head
+                    known = true
+                }
+            }
+            if !known {
+                victims.push(w.players[hit.index].pid)
+                amounts.push(dmg)
+                heads.push(head)
+            }
+        } else if hit.index < w.builds.len() {
+            damage_build(mut w, hit.index, dmg, by, e)
+        }
+    }
+    // Arc Blaster: one jump from the first victim to the nearest other player it can see
+    let chain: u64 = 0
+    let chain_at: str = ""
+    if weapon == W_ARC && victims.len() > 0 {
+        if find_player(w, victims[0]) is .Some(first) {
+            let f: V3 = w.players[first].pos
+            let from: V3 = v3(f.x, f.y + 1.0, f.z)
+            let best: f64 = ARC_CHAIN_R + 0.000001
+            for k in 0..w.players.len() {
+                if k == first || k == i || !w.players[k].in_match || !w.players[k].alive || w.players[k].away { continue }
+                let q: V3 = w.players[k].pos
+                let dist: f64 = hyp3(q.x - from.x, q.y + 1.0 - from.y, q.z - from.z)
+                if dist >= best || dist < 0.000001 { continue }
+                let cd: V3 = v3((q.x - from.x) / dist, (q.y + 1.0 - from.y) / dist, (q.z - from.z) / dist)
+                let tr: Hit = trace_shot(w, from, cd, dist, victims[0], 0.0)
+                if tr.kind == 1 || tr.kind == 2 { continue }
+                best = dist
+                chain = w.players[k].pid
+                chain_at = jv3(v3(q.x, q.y + 1.0, q.z))
+            }
+        }
+    }
+    let name: str = W_NAMES[weapon].clone()
+    let event: str = "{\"by\":\"$by\",\"w\":\"$name\",\"o\":${jv3(o)},\"e\":${jv3(first_end)}"
+    if ends.len() > 1 { event.push(",\"es\":${jarr(ends)}") }
+    if weapon == W_ARC { event.push(",\"ch\":[$chain_at]") }
+    event.push("}")
+    emit(mut w, "shot", event)
+    for k in 0..victims.len() {
+        apply_damage(mut w, victims[k], amounts[k].round(), shooter, false, heads[k])
+    }
+    if chain != 0 { apply_damage(mut w, chain, (base * ARC_CHAIN_MULT).round(), shooter, false, false) }
+    if find_player(w, shooter) is .Some(me) {
+        if w.players[me].inv.mag[slot] == 0 && w.players[me].inv.ammo[weapon] > 0 {
+            start_reload(mut w, me)
+        } else {
+            send_inv(mut w, me)
+        }
+    }
+    true
+}
+
+pub fn apply_damage(mut w: World, victim: u64, amount: f64, by: u64, storm: bool, head: bool) {
+    let .Some(i) = find_player(w, victim) else { return }
+    if !w.players[i].alive || w.players[i].away || amount <= 0.0 || w.phase != .Playing { return }
+    let amt: f64 = amount
+    let attacker: Option<u64> = if by == 0 { .None } else { find_player(w, by) }
+    if attacker is .Some(a) {
+        if w.players[a].bot && !w.players[i].bot && !storm {
+            let mult: f64 = bot_damage_mult(w.difficulty)
+            if mult < 1.0 { amt = maxf(1.0, (amt * mult).round()) }
+        }
+    }
+    let sa: f64 = 0.0
+    if !storm {
+        sa = minf(w.players[i].sh, amt)
+        w.players[i].sh -= sa
+    }
+    let ha: f64 = minf(w.players[i].hp, amt - sa)
+    w.players[i].hp -= ha
+    if storm { w.players[i].storm_dmg += ha }
+    let by_id: str = "null"
+    let src: str = ""
+    if attacker is .Some(a) {
+        if a != i {
+            w.players[a].dmg_dealt += sa + ha
+            if head { w.players[a].headshots += 1 }
+            w.players[i].last_hit_by = by
+            w.players[i].last_hit_at = w.now
+            w.players[i].hit_from = w.players[a].pos
+            if w.players[i].bot { bot_was_hit(mut w, i, a) }
+        }
+        by_id = jstr(w.players[a].id)
+        src = ",\"src\":${jv3(w.players[a].pos)}"
+    }
+    let p: V3 = w.players[i].pos
+    let vid: str = w.players[i].id.clone()
+    emit(mut w, "dmg", "{\"to\":\"$vid\",\"by\":$by_id,\"amt\":${(sa + ha).round()},\"sa\":${sa.round()},\"ha\":${ha.round()},\"hp\":${w.players[i].hp.round()},\"sh\":${w.players[i].sh.round()},\"storm\":${jbool(storm)},\"p\":${jv3(v3(p.x, p.y + 2.0, p.z))},\"head\":${jbool(head)}$src}")
+    if w.players[i].hp <= 0.0 {
+        eliminate(mut w, i, by, if storm { "storm" } else { weapon_of(w, by) })
+    }
+}
+
+priv fn weapon_of(w: World, pid: u64) -> str {
+    if find_player(w, pid) is .Some(i) {
+        let weapon: u64 = w.players[i].inv.slots[w.players[i].slot]
+        if weapon != NO_WEAPON { return W_NAMES[weapon].clone() }
+    }
+    "storm"
+}
+
+pub fn eliminate(mut w: World, i: u64, by_pid: u64, weapon: str) {
+    if !w.players[i].alive { return }
+    let by: u64 = by_pid
+    if weapon == "void" && by == 0 && w.players[i].last_hit_by != 0 && w.now - w.players[i].last_hit_at < 6000.0 { by = w.players[i].last_hit_by }
+    w.players[i].alive = false
+    w.players[i].hp = 0.0
+    w.players[i].died_at = w.now
+    w.players[i].reload_slot = 4
+    cancel_use(mut w, i)
+    let left: u64 = alive_count(w)
+    w.players[i].place = left + 1
+    let victim: u64 = w.players[i].pid
+    let by_id: str = "null"
+    let bname: str = "\"\""
+    if by != 0 && by != victim {
+        if find_player(w, by) is .Some(k) {
+            w.players[k].kills += 1
+            w.players[k].total_kills += 1
+            by_id = jstr(w.players[k].id)
+            bname = jstr(w.players[k].name)
+        }
+    }
+    if w.supply.holder == victim {
+        w.supply.holder = 0
+        w.supply.hold_start = 0.0
+    }
+    let vid: str = w.players[i].id.clone()
+    let vname: str = jstr(w.players[i].name)
+    emit(mut w, "elim", "{\"victim\":\"$vid\",\"by\":$by_id,\"w\":\"$weapon\",\"left\":$left,\"vname\":$vname,\"bname\":$bname,\"p\":${jv3(w.players[i].pos)}}")
+    if w.phase == .Playing { drop_inventory(mut w, i) }
+    w.players[i].inv = empty_inv()
+    check_end(mut w)
+}

@@ -1,0 +1,301 @@
+/// Which tiles exist, when they rise and fall, and what a point stands on.
+namespace royale
+
+const STORM_R0: f64 = 72.0
+
+pub fn tile_at(w: World, x: f64, z: f64) -> Option<u64> {
+    let gx: i64 = tile_idx(x)
+    let gz: i64 = tile_idx(z)
+    for i in 0..w.tiles.len() {
+        if w.tiles[i].gx == gx && w.tiles[i].gz == gz { return .Some(i) }
+    }
+    .None
+}
+
+priv fn tile_solid(t: Tile, now: f64) -> bool {
+    if now < t.appear_at + TILE_RISE_MS { return false }
+    t.drop_at == 0.0 || now < t.drop_at + TILE_GRACE_MS
+}
+
+pub fn solid_tile_at(w: World, x: f64, z: f64) -> bool {
+    if tile_at(w, x, z) is .Some(i) { tile_solid(w.tiles[i], w.now) } else { false }
+}
+
+/// A tile under (x, z) that will not drop within `lead` ms.
+pub fn safe_spot(w: World, x: f64, z: f64, lead: f64) -> bool {
+    if tile_at(w, x, z) is .Some(i) {
+        tile_solid(w.tiles[i], w.now) && (w.tiles[i].drop_at == 0.0 || w.tiles[i].drop_at - w.now > lead)
+    } else {
+        false
+    }
+}
+
+/// True if (x, z) is within `m` of a solid at standing level `y`, or (above ground) has nothing to stand on.
+pub fn blocked_xz(w: World, x: f64, z: f64, m: f64, y: f64) -> bool {
+    let .Some(i) = tile_at(w, x, z) else { return true }
+    let lo: f64 = y + 0.2
+    let hi: f64 = y + 1.8
+    let supported: bool = y < 1.0
+    for s in w.tiles[i].solids {
+        let b: Box3 = s.b
+        if b.y1 > lo && b.y0 < hi && x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m { return true }
+        if !supported && absf(b.y1 - y) < 0.06 && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 { supported = true }
+    }
+    !supported
+}
+
+priv fn kind_clash(w: World, gx: i64, gz: i64, kind: str) -> bool {
+    if kind == "grove" || kind == "mesa" { return false }
+    let near: [(i64, i64); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    for k in 0..4u64 {
+        let (dx, dz): (i64, i64) = near[k]
+        let key: str = tile_key(gx + dx, gz + dz)
+        if w.kinds.get_view(key) is .Some(other) {
+            if other == kind { return true }
+        }
+    }
+    false
+}
+
+priv fn choose_kind(w: World, gx: i64, gz: i64, mut r: Rng) -> str {
+    for n in 0..20u64 {
+        let k: str = pick_kind(mut r)
+        if !kind_clash(w, gx, gz, k) { return k }
+    }
+    "grove"
+}
+
+priv fn set_kind(mut w: World, gx: i64, gz: i64, kind: str) {
+    w.kinds.insert(tile_key(gx, gz), kind.clone())
+}
+
+priv fn kind_for(mut w: World, gx: i64, gz: i64) -> str {
+    let key: str = tile_key(gx, gz)
+    if w.kinds.get_view(key) is .Some(k) { return k.to_owned() }
+    let kind: str = if gx == 0 && gz == 0 {
+        "start"
+    } else {
+        let r: Rng = Rng { s: mix(w.seed, gx * 7 + 3, gz * 13 + 5) }
+        choose_kind(w, gx, gz, mut r)
+    }
+    set_kind(mut w, gx, gz, kind)
+    kind
+}
+
+/// A fresh arena: every tile the first storm circle needs, already solid.
+pub fn new_arena(mut w: World) {
+    w.seed = (w.rng.next() * 4294967295.0).to_u64()
+    w.tiles.clear()
+    w.dead.clear()
+    w.kinds = Map.new()
+    let r: Rng = Rng { s: mix(w.seed, 77, 99) }
+    let radius: f64 = STORM_R0 + TILE_NEED + (if w.classic { 14.0 } else { 0.0 })
+    let cells: Vec<(i64, i64)> = []
+    for a in 0..11u64 {
+        for b in 0..11u64 {
+            let gx: i64 = a.to_i64() - 5
+            let gz: i64 = b.to_i64() - 5
+            if hyp(gx.to_f64() * TILE, gz.to_f64() * TILE) < radius { cells.push((gx, gz)) }
+        }
+    }
+    set_kind(mut w, 0, 0, "start")
+    // the first ring always has two towns and a plaza
+    let wanted: [str; 3] = ["town", "town", "plaza"]
+    for n in 0..3u64 {
+        let open: Vec<(i64, i64)> = []
+        for c in cells {
+            let (gx, gz): (i64, i64) = c
+            let ring: bool = gx >= -1 && gx <= 1 && gz >= -1 && gz <= 1
+            if ring && !w.kinds.contains(tile_key(gx, gz)) && !kind_clash(w, gx, gz, wanted[n]) { open.push((gx, gz)) }
+        }
+        if open.len() > 0 {
+            let (gx, gz): (i64, i64) = open[r.below(open.len())]
+            set_kind(mut w, gx, gz, wanted[n])
+        }
+    }
+    for c in cells {
+        let (gx, gz): (i64, i64) = c
+        if !w.kinds.contains(tile_key(gx, gz)) {
+            let kind: str = choose_kind(w, gx, gz, mut r)
+            set_kind(mut w, gx, gz, kind)
+        }
+    }
+    for c in cells {
+        let (gx, gz): (i64, i64) = c
+        let kind: str = kind_for(mut w, gx, gz)
+        let t: Tile = gen_tile(gx, gz, kind, w.seed, 0.0)
+        t.loot_done = true
+        w.tiles.push(move t)
+    }
+}
+
+pub fn tile_json(t: Tile) -> str {
+    let solids: Vec<str> = []
+    for s in t.solids {
+        let owner: str = if s.house.len() == 0 { "-1" } else { jstr(s.house) }
+        let b: Box3 = s.b
+        solids.push("[${b.x0},${b.y0},${b.z0},${b.x1},${b.y1},${b.z1},$owner]")
+    }
+    let out: str = "{\"k\":\"${t.gx},${t.gz}\",\"gx\":${t.gx},\"gz\":${t.gz},\"kind\":\"${t.kind}\",\"seed\":${t.seed}"
+    out.push(",\"appearAt\":${t.appear_at},\"dropAt\":${t.drop_at},\"warnAt\":${t.warn_at}")
+    out.push(",\"solids\":${jarr(solids)}")
+    let houses: Vec<str> = []
+    for h in t.houses { houses.push(std.json.encode(h.clone())) }
+    out.push(",\"houses\":${jarr(houses)}")
+    out.push(",\"trees\":${things_json(t.trees)},\"rocks\":${things_json(t.rocks)}")
+    out.push(",\"scrap\":${things_json(t.scrap)},\"cacti\":${things_json(t.cacti)}")
+    let props: Vec<str> = []
+    for p in t.props { props.push(std.json.encode(p.clone())) }
+    let towers: Vec<str> = []
+    for p in t.towers { towers.push(std.json.encode(p.clone())) }
+    let chests: Vec<str> = []
+    for p in t.chests { chests.push(std.json.encode(p.clone())) }
+    let stairs: Vec<str> = []
+    for p in t.stairs { stairs.push(std.json.encode(p.clone())) }
+    out.push(",\"props\":${jarr(props)},\"towers\":${jarr(towers)},\"chests\":${jarr(chests)},\"stairs\":${jarr(stairs)}}")
+    out
+}
+
+priv fn things_json(v: Vec<Thing>) -> str {
+    let items: Vec<str> = []
+    for t in v { items.push(std.json.encode(t.clone())) }
+    jarr(items)
+}
+
+pub fn tiles_json(w: World) -> str {
+    let items: Vec<str> = []
+    for t in w.tiles { items.push(tile_json(t)) }
+    jarr(items)
+}
+
+pub fn emit_tiles_reset(mut w: World) {
+    emit(mut w, "tiles", "{\"now\":${w.now},\"reset\":true,\"add\":${tiles_json(w)},\"warn\":[],\"drop\":[],\"gone\":[]}")
+}
+
+/// The tile crumbled: its loot and builds go with it.
+priv fn remove_tile(mut w: World, ti: u64) {
+    let gx: i64 = w.tiles[ti].gx
+    let gz: i64 = w.tiles[ti].gz
+    let key: str = tile_key(gx, gz)
+    let _ = try w.tiles.remove(ti)
+    w.dead.push(key.clone())
+    loop (i: u64 = 0) {
+        if i >= w.loot.len() { break () }
+        let it: Loot = w.loot[i]
+        if tile_idx(it.x) == gx && tile_idx(it.z) == gz {
+            emit(mut w, "lootGone", "{\"id\":\"L${it.n}\",\"by\":null}")
+            let _ = try w.loot.remove(i)
+            continue(i)
+        }
+        continue(i + 1)
+    }
+    loop (i: u64 = 0) {
+        if i >= w.builds.len() { break () }
+        if w.builds[i].tk == key {
+            emit(mut w, "unbuild", "{\"key\":${jstr(w.builds[i].key)}}")
+            let _ = try w.builds.remove(i)
+            continue(i)
+        }
+        continue(i + 1)
+    }
+}
+
+/// Raises finished tiles (and scatters their loot) and removes fallen ones.
+pub fn update_tiles(mut w: World) {
+    loop (i: u64 = 0) {
+        if i >= w.tiles.len() { break () }
+        if w.tiles[i].rising && w.now >= w.tiles[i].appear_at + TILE_RISE_MS {
+            w.tiles[i].rising = false
+            if !w.tiles[i].loot_done {
+                w.tiles[i].loot_done = true
+                tile_loot(mut w, i, true)
+            }
+        }
+        if w.tiles[i].drop_at > 0.0 && w.now >= w.tiles[i].drop_at + TILE_GRACE_MS {
+            remove_tile(mut w, i)
+            continue(i)
+        }
+        continue(i + 1)
+    }
+}
+
+priv fn need_tile(w: World, gx: i64, gz: i64) -> bool {
+    for t in w.tiles {
+        if t.gx == gx && t.gz == gz { return false }
+    }
+    let key: str = tile_key(gx, gz)
+    for d in w.dead {
+        if d == key { return false }
+    }
+    true
+}
+
+/// The circle starts moving: raise the tiles the target needs and schedule the ones it leaves behind.
+pub fn begin_move_tiles(mut w: World) {
+    let st: Storm = w.storm
+    let radius: f64 = st.nr + TILE_NEED
+    let existing: u64 = w.tiles.len()
+    let added: u64 = 0
+    let add: Vec<str> = []
+    let gx0: i64 = tile_idx(st.nx - radius) - 1
+    let gx1: i64 = tile_idx(st.nx + radius) + 1
+    let gz0: i64 = tile_idx(st.nz - radius) - 1
+    let gz1: i64 = tile_idx(st.nz + radius) + 1
+    loop (gx: i64 = gx0) {
+        if gx > gx1 { break () }
+        loop (gz: i64 = gz0) {
+            if gz > gz1 { break () }
+            if hyp(gx.to_f64() * TILE - st.nx, gz.to_f64() * TILE - st.nz) < radius && need_tile(w, gx, gz) {
+                let kind: str = kind_for(mut w, gx, gz)
+                let delay: f64 = minf(400.0 * added.to_f64(), 9000.0)
+                let t: Tile = gen_tile(gx, gz, kind, w.seed, w.now + delay)
+                t.rising = true
+                add.push(tile_json(t))
+                w.tiles.push(move t)
+                added += 1
+            }
+            continue(gz + 1)
+        }
+        continue(gx + 1)
+    }
+    let warn: Vec<str> = []
+    let drop: Vec<str> = []
+    if !w.classic {
+        let dur: f64 = maxf(1.0, st.end - st.start)
+        for i in 0..existing {
+            let key: str = tile_key(w.tiles[i].gx, w.tiles[i].gz)
+            let drop_at: f64 = w.tiles[i].drop_at
+            if drop_at > 0.0 && w.tiles[i].warn_at <= w.now {
+                warn.push("{\"k\":\"$key\",\"at\":${w.tiles[i].warn_at}}")
+                drop.push("{\"k\":\"$key\",\"at\":$drop_at}")
+            } else {
+                let cx: f64 = w.tiles[i].gx.to_f64() * TILE
+                let cz: f64 = w.tiles[i].gz.to_f64() * TILE
+                let when: f64 = 0.0
+                for k in 1..51u64 {
+                    let f: f64 = k.to_f64() / 50.0
+                    let x: f64 = st.fx + (st.nx - st.fx) * f
+                    let z: f64 = st.fz + (st.nz - st.fz) * f
+                    let r: f64 = st.fr + (st.nr - st.fr) * f
+                    if hyp(cx - x, cz - z) >= r + TILE_NEED {
+                        when = st.start + f * dur
+                        break
+                    }
+                }
+                if when > 0.0 {
+                    let at: f64 = maxf(when, w.now + TILE_WARN_MS + 500.0).round()
+                    w.tiles[i].drop_at = at
+                    w.tiles[i].warn_at = at - TILE_WARN_MS
+                    warn.push("{\"k\":\"$key\",\"at\":${w.tiles[i].warn_at}}")
+                    drop.push("{\"k\":\"$key\",\"at\":$at}")
+                } else {
+                    w.tiles[i].drop_at = 0.0
+                    w.tiles[i].warn_at = 0.0
+                }
+            }
+        }
+    }
+    if add.len() > 0 || drop.len() > 0 {
+        emit(mut w, "tiles", "{\"now\":${w.now},\"add\":${jarr(add)},\"warn\":${jarr(warn)},\"drop\":${jarr(drop)},\"gone\":[]}")
+    }
+}

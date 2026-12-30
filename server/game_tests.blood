@@ -1,0 +1,78 @@
+namespace royale
+
+priv fn joined(mut w: World, conn: u64, name: str) {
+    let _ = connect(mut w, conn)
+    receive(mut w, conn, "[\"$$hello\",{\"v\":1}]", "")
+    receive(mut w, conn, "[\"join\",{\"name\":\"$name\",\"char\":\"ranger\"}]", "token-$name")
+}
+
+priv fn step_world(mut w: World, ms: f64) {
+    let end: f64 = w.now + ms
+    while w.now < end {
+        for i in 0..w.players.len() {
+            w.players[i].seen_at = w.now
+        }
+        tick(mut w, w.now + 50.0)
+        w.out.clear()
+    }
+}
+
+priv fn queued(w: World, needle: str) -> bool {
+    for m in w.out {
+        if m.text.contains(needle) { return true }
+    }
+    false
+}
+
+test "four people join and the first is host" {
+    let w: World = new_world(7)
+    w.now = 1000.0
+    for c in 1..5u64 { joined(mut w, c, "p$c") }
+    assert w.players.len() == 4
+    assert w.host == w.players[0].pid
+    assert queued(w, "[\"lobby\"")
+}
+
+test "a full match with bots reaches the end" {
+    let w: World = new_world(42)
+    w.now = 1000.0
+    joined(mut w, 1, "Aiden")
+    receive(mut w, 1, "[\"ready\",{\"ready\":true}]", "")
+    receive(mut w, 1, "[\"start\",{\"bots\":7,\"difficulty\":\"hard\"}]", "")
+    assert w.phase == .Countdown
+    assert w.players.len() == 8
+    step_world(mut w, 5000.0)
+    assert w.phase == .Playing
+    // ten simulated minutes is far longer than the storm lasts
+    for n in 0..600u64 {
+        step_world(mut w, 1000.0)
+        if w.phase != .Playing { break }
+    }
+    assert w.phase != .Playing
+}
+
+test "a dropped player can come back with their token" {
+    let w: World = new_world(3)
+    w.now = 1000.0
+    joined(mut w, 1, "Aiden")
+    joined(mut w, 2, "Sis")
+    disconnect(mut w, 2, false)
+    assert w.players.len() == 2
+    assert w.players[1].away
+    w.out.clear()
+    let _ = connect(mut w, 3)
+    receive(mut w, 3, "[\"$$hello\",{\"v\":1,\"token\":\"token-Sis\"}]", "")
+    assert w.players.len() == 2
+    assert !w.players[1].away
+    assert queued(w, "\"resume\":{\"ok\":true")
+}
+
+test "junk from a browser is ignored" {
+    let w: World = new_world(3)
+    w.now = 1000.0
+    joined(mut w, 1, "Aiden")
+    for junk in ["", "[", "{}", "[1,2]", "[\"move\"]", "[\"move\",{\"p\":[1]}]", "[\"shoot\",{\"d\":\"x\"}]", "[\"build\",{\"gx\":1e300}]", "[\"slot\",{\"slot\":-9}]"] {
+        receive(mut w, 1, junk, "")
+    }
+    assert w.players.len() == 1
+}

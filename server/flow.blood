@@ -1,0 +1,325 @@
+/// Lobby, countdown, match start, match end and the party awards.
+namespace royale
+
+pub const DIFF_NAMES: [str; 3] = ["easy", "normal", "hard"]
+
+pub fn is_human(p: Player) -> bool { !p.bot && p.joined }
+
+/// Humans who hold one of the four player places.
+pub fn active_count(w: World) -> u64 {
+    let n: u64 = 0
+    for p in w.players {
+        if is_human(p) && !p.spectator { n += 1 }
+    }
+    n
+}
+
+pub fn lobby_json(w: World) -> str {
+    let rows: Vec<str> = []
+    for p in w.players {
+        if !is_human(p) { continue }
+        let name: str = CHARS[p.chr].clone()
+        let skin: str = SKINS[p.skin].clone()
+        let row: str = "{\"id\":\"${p.id}\",\"name\":${jstr(p.name)},\"color\":${jstr(p.color)},\"char\":\"$name\",\"skin\":\"$skin\",\"variant\":${p.variant},\"ready\":${jbool(p.ready)},\"wins\":${p.wins},\"kills\":${p.total_kills},\"spectator\":${jbool(p.spectator)}"
+        if p.away { row.push(",\"away\":true") }
+        row.push("}")
+        rows.push(row)
+    }
+    let diff: str = DIFF_NAMES[w.difficulty].clone()
+    "{\"players\":${jarr(rows)},\"hostId\":${host_json(w)},\"phase\":\"${phase_name(w.phase)}\",\"bots\":${w.bot_count},\"difficulty\":\"$diff\"}"
+}
+
+pub fn host_json(w: World) -> str {
+    if find_player(w, w.host) is .Some(i) { jstr(w.players[i].id) } else { "null" }
+}
+
+pub fn broadcast_lobby(mut w: World) {
+    let body: str = lobby_json(w)
+    emit(mut w, "lobby", body)
+}
+
+pub fn pick_char(w: World, wanted: str, self_pid: u64) -> u64 {
+    let taken: [bool; 6] = [false, false, false, false, false, false]
+    for p in w.players {
+        if is_human(p) && !p.spectator && p.pid != self_pid { taken[p.chr] = true }
+    }
+    for i in 0..6u64 {
+        if CHARS[i] == wanted && !taken[i] { return i }
+    }
+    for i in 0..6u64 {
+        if !taken[i] { return i }
+    }
+    0
+}
+
+/// Keeps letters, numbers, spaces and `_-!.'`, at most 12 characters.
+pub fn clean_name(raw: str) -> str {
+    let out: str = ""
+    let n: u64 = 0
+    for c: u32 in raw.trim().chars() {
+        let code: u32 = c
+        let ascii: bool = (code >= 'a' && code <= 'z') || (code >= 'A' && code <= 'Z') || (code >= '0' && code <= '9')
+        let extra: bool = code == ' ' || code == '_' || code == '-' || code == '!' || code == '.' || code == '\''
+        // letters of other alphabets: keep anything above the punctuation and symbol blocks
+        let letter: bool = (code >= 192 && code < 8192 && code != 215 && code != 247) || (code >= 12352 && code < 55296)
+        if (ascii || extra || letter) && n < 12 {
+            std.text.push_scalar(mut out, code)
+            n += 1
+        }
+    }
+    if out.len() == 0 { "Guest" } else { out }
+}
+
+pub fn promote_spectators(mut w: World) {
+    if w.phase != .Lobby { return }
+    for i in 0..w.players.len() {
+        if is_human(w.players[i]) && w.players[i].spectator && active_count(w) < MAX_PLAYERS {
+            w.players[i].spectator = false
+            let wanted: str = CHARS[w.players[i].chr].clone()
+            w.players[i].chr = pick_char(w, wanted, w.players[i].pid)
+        }
+    }
+}
+
+/// Clears everything a match left behind and builds a new arena.
+pub fn reset_for_match(mut w: World) {
+    w.builds.clear()
+    remove_bots(mut w)
+    new_arena(mut w)
+    w.supply = Crate {}
+    w.storm = Storm {}
+    w.bus = Bus {}
+    w.votes.clear()
+    w.loot.clear()
+    w.loot_counter = 0
+    for i in 0..w.players.len() {
+        w.players[i].aboard = false
+        w.players[i].use_kind = 0
+        w.players[i].roam = Roam {}
+        w.players[i].hist.clear()
+    }
+    w.lobby_dirty = true
+}
+
+priv fn spawn_point(k: u64) -> (f64, f64) {
+    let a: f64 = (k % 12).to_f64() * TAU / 12.0
+    (r2(a.cos() * 5.0), r2(a.sin() * 5.0))
+}
+
+pub fn start_countdown(mut w: World) {
+    let humans: Vec<u64> = []
+    for p in w.players {
+        if is_human(p) && !p.spectator && !p.away { humans.push(p.pid) }
+    }
+    if humans.len() == 0 { return }
+    reset_for_match(mut w)
+    let room: u64 = 12 - humans.len()
+    let bots: u64 = if w.bot_count < room { w.bot_count } else { room }
+    w.phase = .Countdown
+    w.solo = humans.len() == 1 && bots == 0
+    w.t0 = w.now + 5000.0
+    w.ends_at = w.t0
+    let offset: u64 = w.rng.below(12)
+    for i in 0..w.players.len() {
+        w.players[i].in_match = false
+        w.players[i].alive = false
+    }
+    let spawns: Vec<str> = []
+    let n: u64 = 0
+    for pid in humans {
+        let .Some(i) = find_player(w, pid) else { continue }
+        let (x, z): (f64, f64) = spawn_point(offset + n * 3)
+        n += 1
+        w.players[i].in_match = true
+        w.players[i].alive = true
+        w.players[i].hp = 100.0
+        w.players[i].sh = 0.0
+        w.players[i].crown = false
+        w.players[i].pos = v3(x, 0.0, z)
+        w.players[i].yaw = x.atan2(z)
+        w.players[i].pitch = 0.0
+        w.players[i].anim = 0
+        w.players[i].slot = 0
+        w.players[i].inv = fresh_inv()
+        w.players[i].reload_slot = 4
+        w.players[i].last_shot = [0.0, 0.0, 0.0, 0.0]
+        w.players[i].kills = 0
+        w.players[i].dmg_dealt = 0.0
+        w.players[i].place = 0
+        w.players[i].ready = false
+        w.players[i].pick = false
+        w.players[i].weak_id = ""
+        w.players[i].aboard = false
+        w.players[i].land_at = 0.0
+        w.players[i].eject_at = 0.0
+        w.players[i].mv_at = 0.0
+        w.players[i].headshots = 0
+        w.players[i].builds = 0
+        w.players[i].storm_dmg = 0.0
+        w.players[i].died_at = 0.0
+        w.players[i].last_hit_by = 0
+        spawns.push("\"${w.players[i].id}\":[$x,$z]")
+    }
+    create_bots(mut w, bots)
+    spawn_match_loot(mut w)
+    emit_tiles_reset(mut w)
+    let chests: Vec<str> = []
+    for t in w.tiles {
+        for c in t.chests {
+            chests.push("{\"id\":${jstr(c.id)},\"open\":${jbool(c.open)},\"y\":${c.y},\"variant\":\"${c.variant}\"}")
+        }
+    }
+    let spawn_body: str = ""
+    for k in 0..spawns.len() {
+        if k > 0 { spawn_body.push(",") }
+        spawn_body.push(spawns[k])
+    }
+    let mode: str = if w.classic { "classic" } else { "arena" }
+    let diff: str = DIFF_NAMES[w.difficulty].clone()
+    let body: str = "{\"t0\":${w.t0},\"now\":${w.now},\"solo\":${jbool(w.solo)},\"mode\":\"$mode\",\"difficulty\":\"$diff\",\"spawns\":{$spawn_body},\"chests\":${jarr(chests)},\"loot\":${loot_list_json(w)},\"bots\":${bots_json(w)}}"
+    emit(mut w, "matchStart", body)
+    for i in 0..w.players.len() {
+        if w.players[i].in_match && !w.players[i].bot { send_inv(mut w, i) }
+    }
+    broadcast_lobby(mut w)
+}
+
+pub fn begin_playing(mut w: World) {
+    w.phase = .Playing
+    w.play_at = w.now
+    new_storm(mut w, w.now + BUS_MS)
+    new_bus(mut w)
+    let bp: V3 = bus_pos(w)
+    for i in 0..w.players.len() {
+        if !w.players[i].in_match || !w.players[i].alive { continue }
+        w.players[i].aboard = true
+        w.players[i].pos = v3(r2(bp.x), r2(bp.y), r2(bp.z))
+        w.players[i].weak_id = ""
+        if w.players[i].bot { bot_board(mut w, i) }
+    }
+    emit(mut w, "phase", "{\"phase\":\"PLAYING\",\"solo\":${jbool(w.solo)},\"bus\":${bus_json(w)},\"busT0\":${w.bus.t0},\"now\":${w.now}}")
+    check_end(mut w)
+}
+
+const AWARD_IDS: [str; 4] = ["sharpshooter", "builder", "damage", "survivor"]
+const AWARD_TITLES: [str; 4] = ["Sharpshooter", "Master Builder", "Damage Leader", "Survivor"]
+const AWARD_MIN: [f64; 4] = [1.0, 5.0, 1.0, 30.0]
+
+priv fn award_value(p: Player, k: u64, survived: f64) -> f64 {
+    if k == 0 { p.headshots.to_f64() } else if k == 1 { p.builds.to_f64() } else if k == 2 { p.dmg_dealt.round() } else { survived }
+}
+
+priv fn award_label(k: u64, v: f64) -> str {
+    let n: u64 = v.to_u64()
+    if k == 0 {
+        if n == 1 { "1 headshot" } else { "$n headshots" }
+    } else if k == 1 {
+        "$n pieces built"
+    } else if k == 2 {
+        "$n damage"
+    } else {
+        let secs: u64 = n % 60
+        let pad: str = if secs < 10 { "0" } else { "" }
+        "${n / 60}:$pad$secs alive"
+    }
+}
+
+pub fn end_match(mut w: World, winner: u64, reason: str) {
+    if w.phase != .Playing { return }
+    w.phase = .Ended
+    clear_crate_box(mut w)
+    w.supply.holder = 0
+    w.ends_at = w.now + 10000.0
+    let parts: Vec<u64> = participants(w)
+    for i in parts { cancel_use(mut w, i) }
+    let next: u64 = 1
+    if find_player(w, winner) is .Some(i) {
+        w.players[i].place = 1
+        w.players[i].wins += 1
+        w.players[i].crown = true
+        next = 2
+    }
+    // anyone still standing without a place ranks after the winner
+    for i in parts {
+        if w.players[i].place == 0 {
+            w.players[i].place = next
+            next += 1
+        }
+    }
+    // best placed first
+    let order: Vec<u64> = []
+    for place in 1..40u64 {
+        for i in parts {
+            if w.players[i].place == place { order.push(i) }
+        }
+    }
+    let survived: Vec<f64> = []
+    let stats: Vec<str> = []
+    for i in order {
+        let until: f64 = if w.players[i].alive || w.players[i].died_at == 0.0 { w.now } else { w.players[i].died_at }
+        let secs: f64 = maxf(0.0, ((until - w.play_at) / 100.0).round() / 10.0)
+        survived.push(secs)
+        let name: str = CHARS[w.players[i].chr].clone()
+        stats.push("{\"id\":\"${w.players[i].id}\",\"name\":${jstr(w.players[i].name)},\"color\":${jstr(w.players[i].color)},\"char\":\"$name\",\"kills\":${w.players[i].kills},\"dmg\":${w.players[i].dmg_dealt.round()},\"place\":${w.players[i].place},\"headshots\":${w.players[i].headshots},\"builds\":${w.players[i].builds},\"survived\":$secs,\"stormDmg\":${w.players[i].storm_dmg.round()}}")
+    }
+    let awards: Vec<str> = []
+    let got: Vec<u64> = []
+    for i in order { got.push(0) }
+    for k in 0..4u64 {
+        let best: u64 = 99
+        let top: f64 = -1.0
+        for n in 0..order.len() {
+            let v: f64 = award_value(w.players[order[n]], k, survived[n])
+            if v < AWARD_MIN[k] || got[n] >= 2 { continue }
+            if v > top {
+                top = v
+                best = n
+            }
+        }
+        if best < order.len() {
+            got[best] += 1
+            let i: u64 = order[best]
+            let id: str = AWARD_IDS[k].clone()
+            let title: str = AWARD_TITLES[k].clone()
+            let value: f64 = top.round()
+            awards.push("{\"id\":\"$id\",\"title\":\"$title\",\"playerId\":\"${w.players[i].id}\",\"name\":${jstr(w.players[i].name)},\"value\":$value,\"label\":\"${award_label(k, top)}\"}")
+        }
+    }
+    let win: str = if find_player(w, winner) is .Some(i) { jstr(w.players[i].id) } else { "null" }
+    w.end_json = "{\"winner\":$win,\"reason\":${jstr(reason)},\"stats\":${jarr(stats)},\"awards\":${jarr(awards)},\"next\":\"lobby\",\"solo\":${jbool(w.solo)}"
+    let body: str = "${w.end_json},\"in\":10}"
+    emit(mut w, "end", body)
+    broadcast_lobby(mut w)
+}
+
+pub fn back_to_lobby(mut w: World) {
+    w.phase = .Lobby
+    reset_for_match(mut w)
+    for i in 0..w.players.len() {
+        w.players[i].in_match = false
+        w.players[i].alive = false
+        w.players[i].ready = false
+        w.players[i].crown = false
+    }
+    promote_spectators(mut w)
+    emit_tiles_reset(mut w)
+    emit(mut w, "phase", "{\"phase\":\"LOBBY\"}")
+    broadcast_lobby(mut w)
+}
+
+pub fn check_end(mut w: World) {
+    if w.phase != .Playing { return }
+    let n: u64 = 0
+    let last: u64 = 0
+    for p in w.players {
+        if p.in_match && p.alive {
+            n += 1
+            last = p.pid
+        }
+    }
+    if w.solo {
+        if n == 0 { end_match(mut w, 0, "Test run over") }
+    } else if n <= 1 {
+        end_match(mut w, last, if n == 1 { "" } else { "Nobody survived!" })
+    }
+}

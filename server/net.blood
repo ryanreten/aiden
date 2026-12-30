@@ -1,0 +1,356 @@
+/// One small web server: the game's files over HTTP and the live connection over WebSocket, on one port.
+namespace royale
+
+const MAX_HEADERS: u64 = 16384
+const MAX_FRAME: u64 = 65536
+const MAX_BACKLOG: u64 = 8388608
+const SNAP_BACKLOG: u64 = 65536
+const MAX_CONNS: u64 = 200
+const TICK_MS: f64 = 50.0
+
+linear struct Conn {
+    id: u64
+    fd: std.os.Fd
+    rx: std.bytes.Bytes
+    tx: std.bytes.Bytes
+    sent: u64 = 0
+    ws: bool = false
+    greeted: bool = false
+    closing: bool = false
+    dead: bool = false
+    writing: bool = false
+    seen: f64 = 0.0
+}
+
+pub fn now_ms() -> f64 needs { std.sys.Clock } { std.time.wall_ns().to_f64() / 1000000.0 }
+
+priv fn hex(bytes: Vec<u8>) -> str {
+    let digits: str = "0123456789abcdef"
+    let out: str = ""
+    for b in bytes {
+        std.text.push_scalar(mut out, digits.byte((b >> 4).to_u64()).to_u32())
+        std.text.push_scalar(mut out, digits.byte((b & 15).to_u64()).to_u32())
+    }
+    out
+}
+
+priv fn fresh_token() -> str needs { std.sys.Random } {
+    let bytes: Vec<u8> = std.sys.Random.bytes(18) catch { _ => [] }
+    hex(bytes)
+}
+
+priv fn mime(path: str) -> str {
+    if path.ends_with(".html") { return "text/html; charset=utf-8" }
+    if path.ends_with(".js") || path.ends_with(".mjs") { return "text/javascript; charset=utf-8" }
+    if path.ends_with(".css") { return "text/css; charset=utf-8" }
+    if path.ends_with(".json") { return "application/json" }
+    if path.ends_with(".png") { return "image/png" }
+    if path.ends_with(".jpg") || path.ends_with(".jpeg") { return "image/jpeg" }
+    if path.ends_with(".webp") { return "image/webp" }
+    if path.ends_with(".svg") { return "image/svg+xml" }
+    if path.ends_with(".glb") { return "model/gltf-binary" }
+    if path.ends_with(".mp3") { return "audio/mpeg" }
+    if path.ends_with(".ogg") { return "audio/ogg" }
+    "application/octet-stream"
+}
+
+priv fn respond(mut c: Conn, status: str, kind: str, cache: str, body: [u8], head_only: bool) {
+    c.tx.push_str("HTTP/1.1 $status\r\nContent-Type: $kind\r\nContent-Length: ${body.len()}\r\nCache-Control: $cache\r\nX-Content-Type-Options: nosniff\r\n\r\n")
+    if !head_only { c.tx.push_bytes(body) }
+}
+
+priv fn refuse(mut c: Conn, status: str) {
+    let body: str = status.clone()
+    respond(mut c, status, "text/plain", "no-store", std.bytes.of_str(body).view_of(), false)
+    c.closing = true
+}
+
+/// Serves a file below `root`. Anything that tries to climb out is refused.
+priv fn serve_file(mut c: Conn, root: str, path: str, head_only: bool) needs { std.sys.Fs } {
+    if path.contains("..") || path.contains("\\") || path.contains("//") || !path.starts_with("/") {
+        refuse(mut c, "404 Not Found")
+        return
+    }
+    let rel: str = if path == "/" { "/index.html" } else { path.clone() }
+    let full: str = "$root$rel"
+    let body: std.bytes.Bytes = std.sys.Fs.read_regular_bounded(full, 33554432) catch {
+        _ => {
+            refuse(mut c, "404 Not Found")
+            return
+        }
+    }
+    let cache: str = if rel.ends_with(".html") || rel.ends_with(".js") { "no-cache" } else { "public, max-age=86400" }
+    respond(mut c, "200 OK", mime(rel), cache, body, head_only)
+}
+
+priv fn head_end(rx: std.bytes.Bytes) -> u64 {
+    let n: u64 = rx.len()
+    if n < 4 { return 0 }
+    for i in 0..n - 3 {
+        if rx.byte(i) == 13 && rx.byte(i + 1) == 10 && rx.byte(i + 2) == 13 && rx.byte(i + 3) == 10 { return i + 4 }
+    }
+    0
+}
+
+/// Handles one HTTP request if the buffer holds a whole one. Returns false when more bytes are needed.
+priv fn http_step(mut c: Conn, mut w: World, root: str) -> bool needs { std.sys.Fs } {
+    let end: u64 = head_end(c.rx)
+    if end == 0 {
+        if c.rx.len() > MAX_HEADERS { refuse(mut c, "431 Request Header Fields Too Large") }
+        return false
+    }
+    let head: http.RequestHead = http.parse_head(c.rx, end) catch {
+        _ => {
+            refuse(mut c, "400 Bad Request")
+            return false
+        }
+    }
+    if head.content_length > 0 || head.chunked {
+        refuse(mut c, "405 Method Not Allowed")
+        return false
+    }
+    let path: str = http.path(c.rx, head)
+    let head_only: bool = head.method == .Head
+    if path == "/ws" && http.is_upgrade_request(c.rx, head) {
+        let span: std.bytes.Span = http.header(c.rx, head, "sec-websocket-key") catch {
+            _ => {
+                refuse(mut c, "400 Bad Request")
+                return false
+            }
+        }
+        let key: str = c.rx.to_str_range(span.off.to_u64(), span.off.to_u64() + span.len.to_u64()) ?? ""
+        let accept: str = http.websocket_accept_key(key)
+        c.tx.push_str("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n")
+        c.rx.consume(end)
+        c.ws = true
+        let _ = connect(mut w, c.id)
+        return true
+    }
+    if head.method != .Get && !head_only {
+        refuse(mut c, "405 Method Not Allowed")
+        return false
+    }
+    if path == "/health" {
+        let humans: u64 = 0
+        for p in w.players {
+            if is_human(p) { humans += 1 }
+        }
+        let body: str = "{\"ok\":true,\"phase\":\"${phase_name(w.phase)}\",\"players\":$humans}"
+        respond(mut c, "200 OK", "application/json", "no-store", std.bytes.of_str(body).view_of(), head_only)
+    } else {
+        serve_file(mut c, root, path, head_only)
+    }
+    let keep: bool = head.keep_alive
+    c.rx.consume(end)
+    if !keep { c.closing = true }
+    keep
+}
+
+priv fn frame(mut c: Conn, opcode: u8, payload: [u8]) {
+    http.ws_encode_frame_into(mut c.tx, true, opcode, payload, .None)
+}
+
+/// Decodes one WebSocket frame. Returns false when more bytes are needed.
+priv fn ws_step(mut c: Conn, mut w: World) -> bool needs { std.sys.Random } {
+    match http.ws_decode_frame(c.rx, MAX_FRAME) {
+        .Incomplete => false,
+        .TooLarge { .. } => {
+            c.dead = true
+            false
+        }
+        .Malformed => {
+            c.dead = true
+            false
+        }
+        .Frame { frame: f, consumed } => {
+            // browsers always mask; fragments are never needed for messages this small
+            if !f.masked || !f.fin {
+                c.dead = true
+                false
+            } else {
+                c.rx.consume(consumed)
+                if f.opcode == 1 {
+                    let body: std.bytes.Bytes = std.bytes.Bytes.from_vec(f.payload.clone())
+                    let text: str = body.to_str() ?? ""
+                    let token: str = if text.starts_with("[\"join\"") { fresh_token() } else { "" }
+                    receive(mut w, c.id, text, token)
+                    c.greeted = true
+                } else if f.opcode == 8 {
+                    frame(mut c, 8, [])
+                    c.closing = true
+                } else if f.opcode == 9 {
+                    let payload: Vec<u8> = f.payload.clone()
+                    frame(mut c, 10, payload)
+                }
+                true
+            }
+        }
+    }
+}
+
+priv fn read_some(mut c: Conn) needs { std.sys.Net } {
+    loop (rounds: u64 = 0) {
+        if rounds >= 16 { break () }
+        let got: u64 = std.sys.Net.recv_upto(c.fd, mut c.rx, 16384) catch {
+            std.sys.IoError { kind, .. } => {
+                if !(kind is std.sys.IoKind.WouldBlock) { c.dead = true }
+                break
+            }
+        }
+        if got == 0 {
+            c.dead = true
+            break
+        }
+        continue(rounds + 1)
+    }
+}
+
+priv fn write_some(mut c: Conn) needs { std.sys.Net } {
+    while c.sent < c.tx.len() {
+        let n: u64 = std.sys.Net.send_from(c.fd, c.tx, c.sent) catch {
+            std.sys.IoError { kind, .. } => {
+                if !(kind is std.sys.IoKind.WouldBlock) { c.dead = true }
+                break
+            }
+        }
+        if n == 0 { break }
+        c.sent += n
+    }
+    if c.sent >= c.tx.len() {
+        c.tx.clear()
+        c.sent = 0
+    } else if c.sent > 262144 {
+        c.tx.consume(c.sent)
+        c.sent = 0
+    }
+}
+
+priv fn prepare(fd: std.os.Fd, mut poll: std.sys.Poller, token: u64) -> bool needs { std.sys.Net, std.sys.Poll } {
+    std.sys.Net.set_nonblocking(fd, true) catch { _ => return false }
+    std.sys.Poll.register_fd(mut poll, fd.borrow(), std.sys.Token { raw: token }, std.sys.Interest.of(.Readable)) catch { _ => return false }
+    true
+}
+
+priv fn accept_all(listener: std.os.Fd, mut poll: std.sys.Poller, mut conns: Vec<Conn>, mut next: u64, now: f64) needs { std.sys.Net, std.sys.Poll } {
+    loop {
+        let fd: std.os.Fd = std.sys.Net.accept_nonblocking(listener) catch { _ => break }
+        if conns.len() >= MAX_CONNS {
+            std.sys.Net.close_quiet(move fd)
+            continue
+        }
+        let ready: bool = prepare(fd, mut poll, next)
+        if !ready {
+            std.sys.Net.close_quiet(move fd)
+            continue
+        }
+        conns.push(Conn { id: next, fd: move fd, rx: std.bytes.Bytes.new(), tx: std.bytes.Bytes.new(), seen: now })
+        next += 1
+    }
+}
+
+/// Hands queued game messages to the sockets they are for.
+priv fn deliver(mut w: World, mut conns: Vec<Conn>) {
+    for m in w.out {
+        for i in 0..conns.len() {
+            if !conns[i].ws || conns[i].closing || (m.conn != 0 && conns[i].id != m.conn) || (m.conn == 0 && !conns[i].greeted) { continue }
+            if m.droppable && conns[i].tx.len() - conns[i].sent > SNAP_BACKLOG { continue }
+            if m.text.len() > 0 {
+                let body: str = m.text.clone()
+                frame(mut conns[i], 1, std.bytes.of_str(body).view_of())
+            }
+            if m.close {
+                frame(mut conns[i], 8, [])
+                conns[i].closing = true
+            }
+        }
+    }
+    w.out.clear()
+}
+
+priv fn close_conn(move c: Conn, mut poll: std.sys.Poller) needs { std.sys.Net, std.sys.Poll } {
+    let Conn { fd, .. } = move c
+    let _ = try std.sys.Poll.deregister_fd(mut poll, fd.borrow())
+    std.sys.Net.close_quiet(move fd)
+}
+
+/// Runs the server until the process is stopped.
+pub fn serve(port: u16, root: str) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Fs, std.sys.Random, std.sys.Stdio } fails { std.sys.IoError } {
+    let address: std.sys.SocketAddr = std.sys.SocketAddr.v4(std.sys.Ipv4Addr.UNSPECIFIED, port)
+    let poll: std.sys.Poller = std.sys.Poll.open()?
+    let listener: std.os.Fd = std.sys.Net.listen(address, std.sys.ListenOptions {})?
+    if !prepare(listener, mut poll, 0) {
+        std.sys.Net.close_quiet(move listener)
+        std.sys.Stdio.eprintln("could not watch the listening socket")
+        return
+    }
+    let _ = try std.sys.Stdio.write_out("Aiden's Birthday Royale is running on port $port\n")
+    run(listener, mut poll, root)
+    std.sys.Net.close_quiet(move listener)
+}
+
+priv fn run(listener: std.os.Fd, mut poll: std.sys.Poller, root: str) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Fs, std.sys.Random } {
+    let start: f64 = now_ms()
+    let world: World = new_world(start.to_u64())
+    world.now = start
+    let conns: Vec<Conn> = []
+    let next: u64 = 1
+    let due: f64 = start + TICK_MS
+    let events: Vec<std.sys.PollEvent> = []
+    // token ids never wrap to 0 (the listener), so this runs until the process is stopped
+    while next != 0 {
+        let wait: f64 = clampf(due - now_ms(), 0.0, TICK_MS)
+        events.clear()
+        let _ = std.sys.Poll.wait(mut poll, mut events, .Some((wait * 1000000.0).to_u64())) catch { _ => 0 }
+        let now: f64 = now_ms()
+        world.now = now
+        for e in events {
+            if e.token.raw == 0 {
+                accept_all(listener, mut poll, mut conns, mut next, now)
+                continue
+            }
+            for i in 0..conns.len() {
+                if conns[i].id != e.token.raw { continue }
+                if e.readable || e.hangup || e.error {
+                    read_some(mut conns[i])
+                    conns[i].seen = now
+                    loop {
+                        if conns[i].closing || conns[i].rx.len() == 0 { break }
+                        let more: bool = if conns[i].ws { ws_step(mut conns[i], mut world) } else { http_step(mut conns[i], mut world, root) }
+                        if !more { break }
+                    }
+                }
+                break
+            }
+        }
+        if now >= due {
+            tick(mut world, now)
+            due += TICK_MS
+            if due < now { due = now + TICK_MS }
+        }
+        deliver(mut world, mut conns)
+        loop (i: u64 = 0) {
+            if i >= conns.len() { break () }
+            if !conns[i].dead { write_some(mut conns[i]) }
+            let pending: bool = conns[i].tx.len() > conns[i].sent
+            if conns[i].tx.len() - conns[i].sent > MAX_BACKLOG && conns[i].ws { conns[i].dead = true }
+            // idle plain-HTTP sockets and ones that never drain are not kept
+            if !conns[i].ws && now - conns[i].seen > 30000.0 { conns[i].dead = true }
+            if conns[i].dead || (conns[i].closing && !pending) {
+                let gone: Conn = conns.swap_remove(i) catch { _ => break () }
+                if gone.ws { disconnect(mut world, gone.id, false) }
+                close_conn(move gone, mut poll)
+                continue(i)
+            }
+            if pending != conns[i].writing {
+                conns[i].writing = pending
+                let interest: std.sys.Interest = if pending { std.sys.Interest.of(.Readable).with(.Writable) } else { std.sys.Interest.of(.Readable) }
+                std.sys.Poll.modify_fd(mut poll, conns[i].fd.borrow(), std.sys.Token { raw: conns[i].id }, interest) catch { _ => { conns[i].dead = true } }
+            }
+            continue(i + 1)
+        }
+        deliver(mut world, mut conns)
+    }
+    for c in move conns {
+        close_conn(move c, mut poll)
+    }
+}

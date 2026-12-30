@@ -1,0 +1,446 @@
+/// Floating arena tiles and what stands on them. The server builds each tile and sends it to clients.
+namespace royale
+
+pub const TILE: f64 = 24.0
+pub const TILE_NEED: f64 = 14.0
+pub const TILE_RISE_MS: f64 = 2500.0
+pub const TILE_WARN_MS: f64 = 4000.0
+pub const TILE_GRACE_MS: f64 = 800.0
+
+@derive(std.Json)
+pub struct House {
+    id: str
+    x: f64
+    z: f64
+    w: f64
+    d: f64
+    h: f64
+    doorN: bool
+    color: str
+    roof: str
+}
+
+/// A tree, rock, scrap pile or cactus.
+@derive(std.Json)
+pub struct Thing { id: str, x: f64, z: f64, s: f64 }
+
+@derive(std.Json)
+pub struct Prop { t: str, x: f64, z: f64, rot: f64, s: f64 }
+
+@derive(std.Json)
+pub struct Tower { x: f64, z: f64, w: f64, d: f64, h: f64, rot: f64, c1: str, c2: str }
+
+@derive(std.Json)
+pub struct Chest { id: str, x: f64, z: f64, open: bool = false, variant: str, y: f64 = 0.0 }
+
+@derive(std.Json)
+pub struct Stair { id: str, x: f64, z: f64, dir: u64, n: u64, w: f64, run: f64, rise: f64, house: str }
+
+/// A collision box and the house it belongs to ("" when none, "drop" for the supply drop).
+pub struct Solid { b: Box3, house: str }
+
+pub struct Tile {
+    gx: i64
+    gz: i64
+    kind: str
+    seed: u64
+    appear_at: f64 = 0.0
+    drop_at: f64 = 0.0
+    warn_at: f64 = 0.0
+    rising: bool = false
+    loot_done: bool = false
+    houses: Vec<House> = []
+    solids: Vec<Solid> = []
+    trees: Vec<Thing> = []
+    rocks: Vec<Thing> = []
+    scrap: Vec<Thing> = []
+    cacti: Vec<Thing> = []
+    props: Vec<Prop> = []
+    towers: Vec<Tower> = []
+    chests: Vec<Chest> = []
+    stairs: Vec<Stair> = []
+}
+
+pub fn tile_key(gx: i64, gz: i64) -> str { "$gx,$gz" }
+
+pub fn tile_idx(v: f64) -> i64 { ((v + TILE / 2.0) / TILE).floor().to_i64() }
+
+/// Props, their half sizes at rot 0 (long side along x) and height.
+pub fn prop_dims(t: str) -> (f64, f64, f64) {
+    match t {
+        "fence" => (1.5, 0.15, 1.2),
+        "sandbags" => (1.1, 0.45, 0.9),
+        "stall" => (1.6, 0.8, 1.1),
+        "billboard" => (3.0, 0.2, 8.5),
+        "windmill" => (0.8, 0.8, 9.0),
+        "barrelstack" => (0.7, 0.7, 1.6),
+        "bench" => (0.8, 0.25, 0.5),
+        "lamp" => (0.15, 0.15, 4.5),
+        "arch" => (3.2, 0.6, 6.2),
+        _ => (0.5, 0.5, 1.0),
+    }
+}
+
+const KINDS: [str; 7] = ["town", "plaza", "mesa", "grove", "yard", "canyon", "market"]
+const KIND_WT: [f64; 7] = [36.0, 8.0, 13.0, 15.0, 12.0, 10.0, 10.0]
+const HOUSE_COLORS: [str; 5] = ["#f1ead9", "#c9553d", "#3e78c2", "#e3b64a", "#8c9f5b"]
+const TOWER_COLORS: [str; 6] = ["#3e78c2", "#8c9f5b", "#c9553d", "#f1ead9", "#8a8f98", "#e3b64a"]
+
+pub fn pick_kind(mut r: Rng) -> str {
+    let v: f64 = r.next() * 104.0
+    for i in 0..7u64 {
+        v -= KIND_WT[i]
+        if v < 0.0 { return KINDS[i].clone() }
+    }
+    "town"
+}
+
+/// Builder state while filling one tile: footprints already taken and the next object number.
+struct Gen {
+    cx: f64
+    cz: f64
+    rng: Rng
+    taken: Vec<Box3> = []
+    n: u64 = 0
+}
+
+priv fn gen_id(mut g: Gen, t: Tile) -> str {
+    let id: str = "t${t.gx}_${t.gz}_${g.n}"
+    g.n += 1
+    id
+}
+
+priv fn free_area(g: Gen, x0: f64, z0: f64, x1: f64, z1: f64, m: f64) -> bool {
+    for f in g.taken {
+        if x0 - m < f.x1 && x1 + m > f.x0 && z0 - m < f.z1 && z1 + m > f.z0 { return false }
+    }
+    true
+}
+
+priv fn reserve(mut g: Gen, x0: f64, z0: f64, x1: f64, z1: f64) {
+    g.taken.push(Box3 { x0, y0: 0.0, z0, x1, y1: 0.0, z1 })
+}
+
+/// Finds and reserves a free spot for a footprint of half size (hw, hd).
+priv fn spot(mut g: Gen, hw: f64, hd: f64, m: f64) -> Option<(f64, f64)> {
+    for i in 0..80u64 {
+        let x: f64 = g.cx + g.rng.spread() * (10.5 - hw)
+        let z: f64 = g.cz + g.rng.spread() * (10.5 - hd)
+        if free_area(g, x - hw, z - hd, x + hw, z + hd, m) {
+            reserve(mut g, x - hw, z - hd, x + hw, z + hd)
+            return .Some((x, z))
+        }
+    }
+    .None
+}
+
+priv fn solid(mut t: Tile, x0: f64, y0: f64, z0: f64, x1: f64, y1: f64, z1: f64, house: str) {
+    t.solids.push(Solid { b: box3(x0, y0, z0, x1, y1, z1), house: house.clone() })
+}
+
+priv fn block(mut t: Tile, x: f64, z: f64, hw: f64, hd: f64, h: f64) {
+    solid(mut t, x - hw, 0.0, z - hd, x + hw, h, z + hd, "")
+}
+
+priv fn add_chest(mut g: Gen, mut t: Tile) {
+    if spot(mut g, 0.6, 0.6, 1.2) is .Some((x, z)) {
+        let id: str = gen_id(mut g, t)
+        let variant: str = if g.rng.coin(0.3) { "pinata" } else { "chest" }
+        t.chests.push(Chest { id, x: r2(x), z: r2(z), variant })
+    }
+}
+
+/// kind: 0 tree, 1 rock, 2 scrap, 3 cactus
+priv fn add_things(mut g: Gen, mut t: Tile, kind: u64, count: u64, s_min: f64, s_range: f64) {
+    for i in 0..count {
+        let s: f64 = r2(s_min + g.rng.next() * s_range)
+        let half: f64 = if kind == 0 { 0.5 * s } else if kind == 1 { s } else if kind == 2 { 0.9 * s } else { 0.5 }
+        let margin: f64 = if kind == 0 { 1.3 } else if kind == 3 { 0.6 } else { 0.8 }
+        if spot(mut g, half, half, margin) is .Some((x, z)) {
+            let thing: Thing = Thing { id: gen_id(mut g, t), x: r2(x), z: r2(z), s }
+            if kind == 0 {
+                t.trees.push(move thing)
+                block(mut t, x, z, 0.4 * s, 0.4 * s, 4.0 * s)
+            } else if kind == 1 {
+                t.rocks.push(move thing)
+                block(mut t, x, z, s, s, 1.3 * s)
+            } else if kind == 2 {
+                t.scrap.push(move thing)
+                block(mut t, x, z, 0.9 * s, 0.9 * s, 1.0 * s)
+            } else {
+                t.cacti.push(move thing)
+                block(mut t, x, z, 0.35 * s, 0.35 * s, 2.3 * s)
+            }
+        }
+    }
+}
+
+priv fn add_prop(mut g: Gen, mut t: Tile, name: str, hw: f64, hd: f64, h: f64, m: f64, rot: f64) {
+    if spot(mut g, hw, hd, m) is .Some((x, z)) {
+        t.props.push(Prop { t: name.clone(), x: r2(x), z: r2(z), rot, s: 1.0 })
+        block(mut t, x, z, hw, hd, h)
+    }
+}
+
+/// A contract prop with fixed dimensions. `at` places it exactly instead of looking for a spot.
+priv fn add_fixed(mut g: Gen, mut t: Tile, name: str, rot: f64, m: f64, at: Option<(f64, f64)>) {
+    let (dw, dd, dh): (f64, f64, f64) = prop_dims(name)
+    let q: bool = absf(rot.sin()) > 0.7
+    let hw: f64 = if q { dd } else { dw }
+    let hd: f64 = if q { dw } else { dd }
+    let found: Option<(f64, f64)> = if at is .Some((ax, az)) {
+        reserve(mut g, ax - hw, az - hd, ax + hw, az + hd)
+        .Some((ax, az))
+    } else {
+        spot(mut g, hw, hd, m)
+    }
+    if found is .Some((px, pz)) {
+        let x: f64 = r2(px)
+        let z: f64 = r2(pz)
+        t.props.push(Prop { t: name.clone(), x, z, rot, s: 1.0 })
+        if name == "billboard" {
+            block(mut t, x, z, 0.25, 0.25, 7.0)
+            solid(mut t, x - hw, 5.5, z - hd, x + hw, 8.5, z + hd, "")
+        } else if name == "arch" {
+            let ox: f64 = if q { 0.0 } else { 2.5 }
+            let oz: f64 = if q { 2.5 } else { 0.0 }
+            solid(mut t, x - ox - 0.6, 0.0, z - oz - 0.6, x - ox + 0.6, 5.0, z - oz + 0.6, "")
+            solid(mut t, x + ox - 0.6, 0.0, z + oz - 0.6, x + ox + 0.6, 5.0, z + oz + 0.6, "")
+            solid(mut t, x - hw, 5.0, z - hd, x + hw, 6.2, z + hd, "")
+        } else {
+            block(mut t, x, z, hw, hd, dh)
+        }
+    }
+}
+
+priv fn rot_q(mut g: Gen) -> f64 { if g.rng.coin(0.5) { 0.0 } else { PI / 2.0 } }
+
+priv fn town_houses(mut g: Gen, mut t: Tile) {
+    let slots: Vec<(f64, f64)> = [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)]
+    loop (i: u64 = 3) {
+        if i == 0 { break () }
+        let j: u64 = g.rng.below(i + 1)
+        let a: (f64, f64) = slots[i]
+        slots[i] = slots[j]
+        slots[j] = a
+        continue(i - 1)
+    }
+    let count: u64 = if g.rng.coin(0.5) { 3 } else { 2 }
+    let stair_rects: Vec<Box3> = []
+    for i in 0..count {
+        let w: f64 = if g.rng.coin(0.5) { 8.0 } else { 7.0 }
+        let d: f64 = if g.rng.coin(0.5) { 8.0 } else { 7.0 }
+        let h: f64 = 3.2
+        let th: f64 = 0.3
+        let (sx, sz): (f64, f64) = slots[i]
+        let hx: f64 = g.cx + sx * (10.5 - w / 2.0)
+        let hz: f64 = g.cz + sz * 6.5
+        let door_n: bool = sz < 0.0
+        let id: str = gen_id(mut g, t)
+        let x0: f64 = hx - w / 2.0
+        let x1: f64 = hx + w / 2.0
+        let z0: f64 = hz - d / 2.0
+        let z1: f64 = hz + d / 2.0
+        // front and back walls; the door faces the tile centre
+        for side in 0..2u64 {
+            let za: f64 = if side == 0 { z0 } else { z1 - th }
+            let zb: f64 = if side == 0 { z0 + th } else { z1 }
+            if (side == 1) == door_n {
+                solid(mut t, x0, 0.0, za, hx - 0.8, h, zb, id)
+                solid(mut t, hx + 0.8, 0.0, za, x1, h, zb, id)
+                solid(mut t, hx - 0.8, 2.3, za, hx + 0.8, h, zb, id)
+            } else {
+                solid(mut t, x0, 0.0, za, x1, h, zb, id)
+            }
+        }
+        // side walls, each with a window hole
+        for side in 0..2u64 {
+            let xa: f64 = if side == 0 { x0 } else { x1 - th }
+            let xb: f64 = if side == 0 { x0 + th } else { x1 }
+            solid(mut t, xa, 0.0, z0 + th, xb, h, hz - 0.7, id)
+            solid(mut t, xa, 0.0, hz + 0.7, xb, h, z1 - th, id)
+            solid(mut t, xa, 0.0, hz - 0.7, xb, 1.0, hz + 0.7, id)
+            solid(mut t, xa, 2.0, hz - 0.7, xb, h, hz + 0.7, id)
+        }
+        solid(mut t, x0, h, z0, x1, h + 0.3, z1, id)
+        let deck: bool = g.rng.coin(0.5)
+        let has_stair: bool = false
+        let dir: u64 = if sz < 0.0 { 3 } else { 1 }
+        let low_x: f64 = if sx < 0.0 { x1 + 0.9 } else { x0 - 0.9 }
+        let low_z: f64 = if dir == 3 { z0 + 3.15 } else { z1 - 3.15 }
+        let rect: Box3 = Box3 {
+            x0: low_x - 0.9, y0: 0.0, z0: if dir == 3 { z0 } else { z1 - 3.6 },
+            x1: low_x + 0.9, y1: 0.0, z1: if dir == 3 { z0 + 3.6 } else { z1 },
+        }
+        if deck {
+            let clash: bool = false
+            for q in stair_rects {
+                if rect.x0 - 2.0 < q.x1 && rect.x1 + 2.0 > q.x0 && rect.z0 < q.z1 && rect.z1 > q.z0 { clash = true }
+            }
+            if !clash {
+                stair_rects.push(rect)
+                has_stair = true
+            }
+        }
+        // parapets; a deck house leaves a gap where its stairs arrive
+        let ph0: f64 = h + 0.3
+        let ph1: f64 = h + 0.8
+        solid(mut t, x0, ph0, z0, x1, ph1, z0 + th, id)
+        solid(mut t, x0, ph0, z1 - th, x1, ph1, z1, id)
+        for side in 0..2u64 {
+            let xa: f64 = if side == 0 { x0 } else { x1 - th }
+            let xb: f64 = if side == 0 { x0 + th } else { x1 }
+            let gap: bool = has_stair && (if side == 0 { sx > 0.0 } else { sx < 0.0 })
+            let za: f64 = z0 + th
+            let zb: f64 = z1 - th
+            if !gap {
+                solid(mut t, xa, ph0, za, xb, ph1, zb, id)
+            } else if dir == 3 {
+                solid(mut t, xa, ph0, za + 1.6, xb, ph1, zb, id)
+            } else {
+                solid(mut t, xa, ph0, za, xb, ph1, zb - 1.6, id)
+            }
+        }
+        let color: str = HOUSE_COLORS[g.rng.below(5)].clone()
+        let roof: str = if has_stair { "deck" } else { "plain" }
+        t.houses.push(House { id: id.clone(), x: r2(hx), z: r2(hz), w, d, h, doorN: door_n, color, roof })
+        reserve(mut g, x0 - 0.5, if door_n { z0 - 0.5 } else { z0 - 2.0 }, x1 + 0.5, if door_n { z1 + 2.0 } else { z1 + 0.5 })
+        if has_stair {
+            reserve(mut g, rect.x0, rect.z0, rect.x1, rect.z1)
+            let sid: str = gen_id(mut g, t)
+            t.stairs.push(Stair { id: sid, x: r2(low_x), z: r2(low_z), dir, n: 4, w: 1.8, run: 0.9, rise: 0.8, house: id.clone() })
+            for k in 0..4u64 {
+                let kf: f64 = k.to_f64()
+                let zlo: f64 = if dir == 1 { r2(low_z) - 0.45 + kf * 0.9 } else { r2(low_z) - 0.45 - kf * 0.9 }
+                solid(mut t, r2(low_x) - 0.9, 0.0, zlo, r2(low_x) + 0.9, (kf + 1.0) * 0.8, zlo + 0.9, id)
+            }
+            if g.rng.coin(0.4) {
+                let cid: str = gen_id(mut g, t)
+                let x: f64 = r2(hx + g.rng.spread() * (w / 2.0 - 2.0))
+                let z: f64 = r2(hz + g.rng.spread() * (d / 2.0 - 2.0))
+                t.chests.push(Chest { id: cid, x, z, variant: "chest", y: 3.5 })
+            }
+        }
+        if i == 0 {
+            let cid: str = gen_id(mut g, t)
+            t.chests.push(Chest { id: cid, x: r2(hx + 2.4), z: r2(hz + (if door_n { -1.5 } else { 1.5 })), variant: "chest" })
+        }
+    }
+}
+
+/// Builds the content of one tile from the arena seed.
+pub fn gen_tile(gx: i64, gz: i64, kind: str, seed: u64, appear_at: f64) -> Tile {
+    let tseed: u64 = mix(seed, gx, gz)
+    let cx: f64 = gx.to_f64() * TILE
+    let cz: f64 = gz.to_f64() * TILE
+    let t: Tile = Tile { gx, gz, kind: kind.clone(), seed: tseed % 4294967296, appear_at }
+    let g: Gen = Gen { cx, cz, rng: Rng { s: tseed } }
+    if kind == "start" {
+        t.props.push(Prop { t: "fountain", x: cx, z: cz, rot: 0.0, s: 1.0 })
+        block(mut t, cx, cz, 1.6, 1.6, 0.9)
+        reserve(mut g, cx - 2.0, cz - 2.0, cx + 2.0, cz + 2.0)
+        let turned: [bool; 8] = [true, false, false, true, true, false, false, true]
+        for k in 0..8u64 {
+            let a: f64 = k.to_f64() * PI / 4.0
+            let odd: u64 = if g.rng.coin(0.5) { 0 } else { 1 }
+            let name: str = if (k + odd) % 2 == 0 { "sandbags" } else { "fence" }
+            add_fixed(mut g, mut t, name, if turned[k] { PI / 2.0 } else { 0.0 }, 0.0, .Some((cx + a.cos() * 7.0, cz + a.sin() * 7.0)))
+        }
+    } else if kind == "town" {
+        town_houses(mut g, mut t)
+        for i in 0..(1 + g.rng.below(2)) { add_fixed(mut g, mut t, "fence", rot_q(mut g), 0.8, .None) }
+        add_fixed(mut g, mut t, "lamp", 0.0, 0.8, .None)
+        if g.rng.coin(0.25) { add_fixed(mut g, mut t, "billboard", rot_q(mut g), 0.8, .None) }
+        if g.rng.coin(0.5) { add_fixed(mut g, mut t, "bench", rot_q(mut g), 0.8, .None) }
+        if g.rng.coin(0.15) { add_fixed(mut g, mut t, "windmill", 0.0, 1.0, .None) }
+        add_things(mut g, mut t, 2, 1 + g.rng.below(2), 0.9, 0.4)
+        add_prop(mut g, mut t, "crate", 0.6, 0.6, 1.2, 0.8, 0.0)
+        add_things(mut g, mut t, 3, 2 + g.rng.below(3), 0.8, 0.6)
+        add_things(mut g, mut t, 0, g.rng.below(2), 0.85, 0.4)
+    } else if kind == "plaza" {
+        add_prop(mut g, mut t, "bell", 0.8, 0.8, 5.0, 1.2, 0.0)
+        if g.rng.coin(0.6) { add_prop(mut g, mut t, "tower", 1.7, 1.7, 8.0, 1.5, 0.0) }
+        add_prop(mut g, mut t, "well", 0.9, 0.9, 1.0, 1.2, 0.0)
+        for i in 0..(2 + g.rng.below(2)) { add_fixed(mut g, mut t, "bench", rot_q(mut g), 0.8, .None) }
+        for i in 0..(1 + g.rng.below(2)) { add_fixed(mut g, mut t, "fence", rot_q(mut g), 0.8, .None) }
+        add_fixed(mut g, mut t, "lamp", 0.0, 0.8, .None)
+        for i in 0..(2 + g.rng.below(2)) { add_prop(mut g, mut t, "crate", 0.6, 0.6, 1.2, 0.8, g.rng.next() * PI) }
+        add_chest(mut g, mut t)
+        add_things(mut g, mut t, 2, 1, 0.9, 0.4)
+        add_things(mut g, mut t, 3, 2, 0.8, 0.6)
+    } else if kind == "market" {
+        let slots: Vec<(f64, f64)> = [(-5.5, -4.2), (5.5, -4.2), (-5.5, 4.2), (5.5, 4.2)]
+        loop (i: u64 = 3) {
+            if i == 0 { break () }
+            let j: u64 = g.rng.below(i + 1)
+            let a: (f64, f64) = slots[i]
+            slots[i] = slots[j]
+            slots[j] = a
+            continue(i - 1)
+        }
+        let stalls: u64 = 3 + g.rng.below(2)
+        for i in 0..stalls {
+            let (ox, oz): (f64, f64) = slots[i]
+            add_fixed(mut g, mut t, "stall", if oz < 0.0 { 0.0 } else { PI }, 0.0, .Some((cx + ox, cz + oz)))
+        }
+        for i in 0..2u64 { add_fixed(mut g, mut t, "lamp", 0.0, 0.8, .None) }
+        for i in 0..(2 + g.rng.below(2)) { add_fixed(mut g, mut t, "bench", rot_q(mut g), 0.8, .None) }
+        for i in 0..(3 + g.rng.below(3)) { add_prop(mut g, mut t, "crate", 0.6, 0.6, 1.2, 0.8, g.rng.next() * PI) }
+        add_fixed(mut g, mut t, "barrelstack", 0.0, 0.8, .None)
+        if g.rng.coin(0.4) { add_fixed(mut g, mut t, "billboard", 0.0, 0.8, .None) }
+        add_chest(mut g, mut t)
+        if g.rng.coin(0.5) { add_chest(mut g, mut t) }
+        add_things(mut g, mut t, 3, 1, 0.8, 0.6)
+    } else if kind == "mesa" {
+        add_fixed(mut g, mut t, "arch", rot_q(mut g), 1.0, .None)
+        add_things(mut g, mut t, 1, 1 + g.rng.below(2), 2.1, 0.5)
+        add_things(mut g, mut t, 1, 3 + g.rng.below(2), 0.9, 0.6)
+        add_things(mut g, mut t, 3, 3 + g.rng.below(3), 0.8, 0.6)
+        add_things(mut g, mut t, 0, g.rng.below(2), 0.85, 0.4)
+    } else if kind == "grove" {
+        add_things(mut g, mut t, 0, 5 + g.rng.below(3), 0.85, 0.4)
+        add_things(mut g, mut t, 3, 2 + g.rng.below(3), 0.8, 0.6)
+        add_things(mut g, mut t, 1, 1 + g.rng.below(2), 0.9, 0.5)
+        if g.rng.coin(0.4) { add_fixed(mut g, mut t, "windmill", 0.0, 1.0, .None) }
+        add_chest(mut g, mut t)
+    } else if kind == "yard" {
+        for i in 0..(1 + g.rng.below(2)) {
+            let turned: bool = g.rng.coin(0.5)
+            add_prop(mut g, mut t, "truck", if turned { 1.2 } else { 2.7 }, if turned { 2.7 } else { 1.2 }, 2.6, 1.2, if turned { PI / 2.0 } else { 0.0 })
+        }
+        for i in 0..(1 + g.rng.below(2)) {
+            let turned: bool = g.rng.coin(0.5)
+            add_prop(mut g, mut t, "container", if turned { 1.3 } else { 3.0 }, if turned { 3.0 } else { 1.3 }, 2.6, 1.2, if turned { PI / 2.0 } else { 0.0 })
+        }
+        for i in 0..(2 + g.rng.below(2)) { add_fixed(mut g, mut t, "sandbags", rot_q(mut g), 0.8, .None) }
+        for i in 0..(2 + g.rng.below(2)) { add_fixed(mut g, mut t, "barrelstack", 0.0, 0.8, .None) }
+        if g.rng.coin(0.6) { add_fixed(mut g, mut t, "windmill", 0.0, 1.0, .None) }
+        add_things(mut g, mut t, 2, 2 + g.rng.below(3), 0.9, 0.4)
+        add_chest(mut g, mut t)
+        add_things(mut g, mut t, 3, 1, 0.8, 0.6)
+    } else {
+        // canyon: two tall striped towers along one tile edge
+        let edge: u64 = g.rng.below(4)
+        let horiz: bool = edge < 2
+        let sgn: f64 = if edge % 2 == 0 { 1.0 } else { -1.0 }
+        let i1: u64 = g.rng.below(6)
+        let i2: u64 = g.rng.below(6)
+        if i2 == i1 { i2 = (i1 + 1) % 6 }
+        for k in 0..2u64 {
+            let off: f64 = if k == 0 { -5.4 } else { 5.4 }
+            let tw: f64 = if horiz { 9.0 } else { 8.0 }
+            let td: f64 = if horiz { 8.0 } else { 9.0 }
+            let x: f64 = if horiz { cx + off } else { cx + sgn * 6.5 }
+            let z: f64 = if horiz { cz + sgn * 6.5 } else { cz + off }
+            let h: f64 = r2(22.0 + g.rng.next() * 12.0)
+            t.towers.push(Tower { x: r2(x), z: r2(z), w: tw, d: td, h, rot: 0.0, c1: TOWER_COLORS[i1].clone(), c2: TOWER_COLORS[i2].clone() })
+            block(mut t, x, z, tw / 2.0, td / 2.0, h)
+            reserve(mut g, x - tw / 2.0, z - td / 2.0, x + tw / 2.0, z + td / 2.0)
+        }
+        add_chest(mut g, mut t)
+        add_things(mut g, mut t, 1, 1, 0.9, 0.5)
+        add_things(mut g, mut t, 3, 3 + g.rng.below(3), 0.8, 0.6)
+        add_things(mut g, mut t, 2, 1, 0.9, 0.4)
+    }
+    t
+}
